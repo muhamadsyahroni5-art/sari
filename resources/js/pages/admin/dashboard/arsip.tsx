@@ -6,6 +6,7 @@ import { Icon } from '@iconify/react';
 import { Head } from '@inertiajs/react';
 import type { ApexOptions } from 'apexcharts';
 import Chart from 'react-apexcharts';
+import { formatDate, formatDateTime } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/admin/dashboard' },
@@ -641,7 +642,7 @@ export default function DashboardArsip({
                                                         </span>
                                                     </div>
                                                     <p className="text-muted-foreground mt-0.5 text-xs">{act.description}</p>
-                                                    <p className="text-muted-foreground/50 mt-0.5 text-[10px]">{act.created_at}</p>
+                                                    <p className="text-muted-foreground/50 mt-0.5 text-[10px]">{formatDateTime(act.created_at)}</p>
                                                 </div>
                                             </div>
                                         );
@@ -840,7 +841,7 @@ export default function DashboardArsip({
                                                         {a.status}
                                                     </Badge>
                                                 </td>
-                                                <td className="text-muted-foreground px-2 py-3 text-right text-xs">{a.created_at}</td>
+                                                <td className="text-muted-foreground px-2 py-3 text-right text-xs">{formatDate(a.created_at)}</td>
                                             </tr>
                                         ))}
                                     </tbody>

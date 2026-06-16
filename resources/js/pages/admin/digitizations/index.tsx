@@ -10,6 +10,7 @@ import { type BreadcrumbItem } from '@/types';
 import { Icon } from '@iconify/react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { formatDate } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Alih Media', href: '/admin/digitizations' },
@@ -285,7 +286,7 @@ export default function DigitizationsIndex({
                                                         )}
                                                     </TableCell>
                                                     <TableCell className="text-muted-foreground">
-                                                        {d.created_at}
+                                                        {formatDate(d.created_at)}
                                                     </TableCell>
                                                     <TableCell className="text-right">
                                                         <div className="flex items-center justify-end gap-1">

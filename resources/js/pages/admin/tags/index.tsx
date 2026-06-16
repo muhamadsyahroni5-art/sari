@@ -7,6 +7,7 @@ import { type BreadcrumbItem } from '@/types';
 import { Icon } from '@iconify/react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { formatDate } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Master Data', href: '/admin/tags' },
@@ -149,7 +150,7 @@ export default function TagsIndex({
                                                     </Link>
                                                 </td>
                                                 <td className="text-muted-foreground px-6 py-3.5 font-mono text-xs">{tag.slug}</td>
-                                                <td className="text-muted-foreground px-6 py-3.5 text-xs">{tag.created_at}</td>
+                                                <td className="text-muted-foreground px-6 py-3.5 text-xs">{formatDate(tag.created_at)}</td>
                                                 <td className="px-6 py-3.5 text-right">
                                                     <div className="flex items-center justify-end gap-1">
                                                         <Link

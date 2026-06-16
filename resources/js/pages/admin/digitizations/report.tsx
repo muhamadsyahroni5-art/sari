@@ -2,6 +2,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
 import { FileText, Printer, Scan } from 'lucide-react';
+import { formatDateTime } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Alih Media', href: '/admin/digitizations' },
@@ -173,7 +174,7 @@ export default function DigitizationReport({ digitization }: { digitization: Dig
                                                 <span>
                                                     Confidence: {ocr.confidence_score !== null ? `${(ocr.confidence_score * 100).toFixed(1)}%` : '-'}
                                                 </span>
-                                                <span className="ml-3">{ocr.created_at}</span>
+                                                <span className="ml-3">{formatDateTime(ocr.created_at)}</span>
                                             </div>
                                         </div>
                                         {ocr.extracted_text && (
@@ -216,7 +217,7 @@ export default function DigitizationReport({ digitization }: { digitization: Dig
                                                 {qc.status}
                                             </span>
                                             <div className="text-muted-foreground text-xs">
-                                                <span>{qc.created_at}</span>
+                                                <span>{formatDateTime(qc.created_at)}</span>
                                                 {qc.user && <span className="ml-3">oleh: {qc.user.name}</span>}
                                             </div>
                                         </div>

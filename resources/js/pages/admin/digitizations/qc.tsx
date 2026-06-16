@@ -3,6 +3,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, CheckCircle, FileText, Plus, RefreshCw, Scan, XCircle } from 'lucide-react';
+import { formatDateTime } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Alih Media', href: '/admin/digitizations' },
@@ -292,7 +293,7 @@ export default function DigitizationQc({ digitization }: { digitization: Digitiz
                                                 >
                                                     {qc.status}
                                                 </span>
-                                                <span className="text-muted-foreground text-xs">{qc.created_at}</span>
+                                                <span className="text-muted-foreground text-xs">{formatDateTime(qc.created_at)}</span>
                                             </div>
                                             {qc.notes && <p className="text-muted-foreground mt-1 text-xs">{qc.notes}</p>}
                                             {qc.user && <p className="text-muted-foreground mt-1 text-xs">oleh: {qc.user.name}</p>}

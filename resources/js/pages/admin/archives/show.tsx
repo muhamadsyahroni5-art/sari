@@ -4,6 +4,7 @@ import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { formatDateTime } from '@/lib/utils';
 import {
     ArrowLeft,
     BookOpen,
@@ -584,7 +585,7 @@ export default function ArchivesShow({ archive, can }: { archive: Archive; can: 
                         )}
                         <div className="space-y-1">
                             <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Dibuat pada</p>
-                            <p className="text-sm font-medium">{archive.created_at}</p>
+                            <p className="text-sm font-medium">{formatDateTime(archive.created_at)}</p>
                         </div>
                     </div>
 

@@ -3,6 +3,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, Calendar, CheckCircle, Scan, Settings, ShieldCheck, Users, XCircle } from 'lucide-react';
+import { formatDateTime } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Alih Media', href: '/admin/digitizations' },
@@ -158,7 +159,7 @@ export default function DigitizationsShow({ digitization }: { digitization: Digi
                         </div>
                         <div className="space-y-1">
                             <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Tanggal dibuat</p>
-                            <p className="text-sm font-medium">{digitization.created_at}</p>
+                            <p className="text-sm font-medium">{formatDateTime(digitization.created_at)}</p>
                         </div>
                         {digitization.verified_by && (
                             <div className="space-y-1">

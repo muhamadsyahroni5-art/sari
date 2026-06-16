@@ -258,7 +258,7 @@ export default function DispositionsIndex({ dispositions, stats, filters, units 
                                                     </span>
                                                 ) : <span className="text-muted-foreground/50 text-xs">-</span>}
                                             </TableCell>
-                                            <TableCell className="text-muted-foreground text-xs">{d.created_at?.split(' ')[0]}</TableCell>
+                                            <TableCell className="text-muted-foreground text-xs">{d.created_at ? new Date(d.created_at).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-'}</TableCell>
                                             <TableCell className="text-right">
                                                 <div className="inline-flex items-center gap-1">
                                                     <Button variant="ghost" size="icon" className="size-8 rounded-full" asChild>

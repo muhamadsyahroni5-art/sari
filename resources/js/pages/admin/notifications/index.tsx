@@ -4,6 +4,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { Bell, CheckCheck, Mail, MailOpen } from 'lucide-react';
+import { formatDateTime } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Notifikasi', href: '/admin/notifications' }];
 
@@ -72,7 +73,7 @@ export default function NotificationsIndex({ notifications }: { notifications: P
                                 </div>
                                 <div className="min-w-0 flex-1">
                                     <p className="text-sm font-medium">{notif.data.message}</p>
-                                    <p className="text-muted-foreground mt-1 text-xs">{notif.created_at}</p>
+                                    <p className="text-muted-foreground mt-1 text-xs">{formatDateTime(notif.created_at)}</p>
                                 </div>
                                 <div className="flex shrink-0 items-center gap-2">
                                     {!notif.read_at && (

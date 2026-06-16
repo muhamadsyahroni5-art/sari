@@ -5,6 +5,7 @@ import { type BreadcrumbItem } from '@/types';
 import { Icon } from '@iconify/react';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
+import { formatDateTime } from '@/lib/utils';
 
 interface LocationData {
     id: number;
@@ -100,7 +101,7 @@ export default function StorageLocationsShow({
                         <div className="relative z-10 flex items-center justify-between">
                             <div>
                                 <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Dibuat</p>
-                                <p className="text-info mt-1 text-sm font-bold tracking-tight">{location.created_at}</p>
+                                <p className="text-info mt-1 text-sm font-bold tracking-tight">{formatDateTime(location.created_at)}</p>
                             </div>
                             <span className="from-info/20 to-info/5 flex size-12 items-center justify-center rounded-lg bg-gradient-to-br">
                                 <Icon icon="solar:calendar-linear" className="text-info size-6" />
@@ -160,7 +161,7 @@ export default function StorageLocationsShow({
                                         <Icon icon="solar:calendar-linear" className="text-muted-foreground mt-0.5 size-4" />
                                         <div>
                                             <p className="text-muted-foreground text-xs">Tanggal Dibuat</p>
-                                            <p className="text-sm">{location.created_at}</p>
+                                            <p className="text-sm">{formatDateTime(location.created_at)}</p>
                                         </div>
                                     </div>
                                 </div>

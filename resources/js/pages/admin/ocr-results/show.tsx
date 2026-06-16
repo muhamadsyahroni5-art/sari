@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Icon } from '@iconify/react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { formatDateTime } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Alih Media', href: '/admin/ocr-results' },
@@ -93,7 +94,7 @@ export default function OcrResultsShow({ ocrResult }: { ocrResult: OcrResult }) 
                                 </div>
                                 <div className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
                                     <span className="text-muted-foreground text-xs">Tanggal</span>
-                                    <span className="text-sm font-medium">{ocrResult.created_at}</span>
+                                    <span className="text-sm font-medium">{formatDateTime(ocrResult.created_at)}</span>
                                 </div>
                                 <div className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
                                     <span className="text-muted-foreground text-xs">Arsip</span>

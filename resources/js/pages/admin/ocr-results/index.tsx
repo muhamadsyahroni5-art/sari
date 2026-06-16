@@ -10,6 +10,7 @@ import { type BreadcrumbItem } from '@/types';
 import { Icon } from '@iconify/react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { formatDate } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Alih Media', href: '/admin/ocr-results' },
@@ -197,7 +198,7 @@ export default function OcrResultsIndex({ ocrResults, stats, filters }: { ocrRes
                                                     <TableCell className="text-muted-foreground">
                                                         {ocr.confidence_score !== null ? `${(ocr.confidence_score * 100).toFixed(1)}%` : '-'}
                                                     </TableCell>
-                                                    <TableCell className="text-muted-foreground">{ocr.created_at}</TableCell>
+                                                    <TableCell className="text-muted-foreground">{formatDate(ocr.created_at)}</TableCell>
                                                     <TableCell className="text-right">
                                                         <div className="flex items-center justify-end gap-1">
                                                             <Button variant="lightprimary" size="icon" className="size-8! rounded-full" asChild>

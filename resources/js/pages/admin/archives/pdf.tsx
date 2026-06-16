@@ -3,6 +3,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
 import { Printer } from 'lucide-react';
+import { formatDateTime } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Arsip', href: '/admin/archives' },
@@ -166,7 +167,7 @@ export default function ArchivesPdf({ archive }: { archive: Archive }) {
                             )}
                             <div>
                                 <p className="text-muted-foreground text-xs">Tanggal Dibuat</p>
-                                <p className="text-sm font-medium">{archive.created_at}</p>
+                                <p className="text-sm font-medium">{formatDateTime(archive.created_at)}</p>
                             </div>
                         </div>
                     </div>

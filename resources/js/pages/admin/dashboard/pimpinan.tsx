@@ -6,6 +6,7 @@ import { Icon } from '@iconify/react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import type { ApexOptions } from 'apexcharts';
 import Chart from 'react-apexcharts';
+import { formatDateTime } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/admin/dashboard' },
@@ -418,7 +419,7 @@ export default function DashboardPimpinan({
                                                             </p>
                                                             <p className="text-muted-foreground mt-0.5 flex items-center gap-1 text-xs">
                                                                 <Icon icon="solar:clock-circle-linear" className="size-3" />
-                                                                {item.created_at}
+                                                                {formatDateTime(item.created_at)}
                                                             </p>
                                                         </div>
                                                     </div>
@@ -526,7 +527,7 @@ export default function DashboardPimpinan({
                                             <p className="text-sm font-medium">{log.user?.name ?? 'System'}</p>
                                             <p className="text-muted-foreground text-xs">{log.description ?? log.action}</p>
                                         </div>
-                                        <span className="text-muted-foreground shrink-0 pt-0.5 text-xs" title={log.created_at}>
+                                        <span className="text-muted-foreground shrink-0 pt-0.5 text-xs" title={formatDateTime(log.created_at)}>
                                             {timeAgo(log.created_at)}
                                         </span>
                                     </div>

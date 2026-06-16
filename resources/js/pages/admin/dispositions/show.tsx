@@ -99,8 +99,8 @@ export default function DispositionsShow({ disposition }: { disposition: Disposi
                                     ['Jenis Instruksi', jenisInstruksiLabel[disposition.jenis_instruksi] ?? disposition.jenis_instruksi],
                                     ['Tujuan Lainnya', disposition.tujuan_lainnya ?? <span key="tl" className="text-muted-foreground/50 text-xs italic">-</span>],
                                     ['Deadline', deadline ? <span key="dl" className={isOverdue ? 'text-error text-xs font-medium' : 'text-xs'}>{deadline.toLocaleDateString('id-ID')}</span> : <span key="dl" className="text-muted-foreground/50 text-xs italic">-</span>],
-                                    ['Tanggal Buat', disposition.created_at?.split(' ')[0]],
-                                    ['Selesai', disposition.completed_at ? disposition.completed_at.split(' ')[0] : <span key="ca" className="text-muted-foreground/50 text-xs italic">Belum</span>],
+                                    ['Tanggal Buat', disposition.created_at ? new Date(disposition.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-'],
+                                    ['Selesai', disposition.completed_at ? new Date(disposition.completed_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : <span key="ca" className="text-muted-foreground/50 text-xs italic">Belum</span>],
                                 ].map(([label, value]) => (
                                     <div key={String(label)} className="flex items-center justify-between py-3 first:pt-0">
                                         <span className="text-muted-foreground text-xs">{String(label)}</span>
@@ -154,7 +154,7 @@ export default function DispositionsShow({ disposition }: { disposition: Disposi
                                                 <div className="min-w-0 flex-1 pt-0.5">
                                                     <p className="text-sm font-medium capitalize">{log.aksi}</p>
                                                     <p className="text-muted-foreground text-xs">
-                                                        {log.user?.name ?? 'System'} &middot; {log.created_at}
+                                                        {log.user?.name ?? 'System'} &middot; {new Date(log.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })}
                                                     </p>
                                                     {log.keterangan && <p className="text-muted-foreground mt-1 text-xs">{log.keterangan}</p>}
                                                 </div>

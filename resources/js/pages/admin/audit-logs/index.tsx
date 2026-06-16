@@ -5,6 +5,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/react';
 import { ScrollText } from 'lucide-react';
+import { formatDateTime } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Monitoring', href: '/admin/audit-logs' },
@@ -67,7 +68,7 @@ export default function AuditLogsIndex({ logs }: { logs: PaginatedLogs }) {
                                         </td>
                                         <td className="text-muted-foreground px-6 py-3.5">{log.module}</td>
                                         <td className="max-w-xs truncate px-6 py-3.5">{log.description ?? '-'}</td>
-                                        <td className="text-muted-foreground px-6 py-3.5 text-xs">{log.created_at}</td>
+                                        <td className="text-muted-foreground px-6 py-3.5 text-xs">{formatDateTime(log.created_at)}</td>
                                         <td className="text-muted-foreground px-6 py-3.5 font-mono text-xs">{log.ip_address ?? '-'}</td>
                                     </tr>
                                 ))}

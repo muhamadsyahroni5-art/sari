@@ -97,7 +97,7 @@ export default function DisposalsIndex({ disposals }: { disposals: PaginatedData
                             {disposals.data.map((d) => (
                                 <tr key={d.id} className="hover:bg-muted/20 transition-colors">
                                     <td className="px-6 py-3.5 font-medium">{d.archive?.judul_arsip ?? '-'}</td>
-                                    <td className="text-muted-foreground px-6 py-3.5">{d.created_at?.split(' ')[0]}</td>
+                                    <td className="text-muted-foreground px-6 py-3.5">{d.created_at ? new Date(d.created_at).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-'}</td>
                                     <td className="px-6 py-3.5">
                                         <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadge(d.status)}`}>
                                             {d.status}

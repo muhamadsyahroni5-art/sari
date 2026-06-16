@@ -7,6 +7,7 @@ import { type BreadcrumbItem } from '@/types';
 import { Icon } from '@iconify/react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { formatDate } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Master Data', href: '/admin/storage-locations' },
@@ -164,7 +165,7 @@ export default function StorageLocationsIndex({
                                                 <td className="text-muted-foreground px-6 py-3.5">{loc.rak ?? '-'}</td>
                                                 <td className="text-muted-foreground px-6 py-3.5">{loc.box ?? '-'}</td>
                                                 <td className="text-muted-foreground px-6 py-3.5">{loc.map ?? '-'}</td>
-                                                <td className="text-muted-foreground px-6 py-3.5 text-xs">{loc.created_at}</td>
+                                                <td className="text-muted-foreground px-6 py-3.5 text-xs">{formatDate(loc.created_at)}</td>
                                                 <td className="px-6 py-3.5 text-right">
                                                     <div className="flex items-center justify-end gap-1">
                                                         <Link

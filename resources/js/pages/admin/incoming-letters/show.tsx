@@ -7,6 +7,7 @@ import { type BreadcrumbItem } from '@/types';
 import { Icon } from '@iconify/react';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useRef, useState } from 'react';
+import { formatDateTime } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Surat Menyurat', href: '/admin/incoming-letters' },
@@ -324,7 +325,7 @@ export default function IncomingLettersShow({ letter, units }: { letter: Incomin
                                                 <div className="min-w-0 flex-1 pt-0.5">
                                                     <p className="text-sm font-medium capitalize">{log.action}</p>
                                                     <p className="text-muted-foreground text-xs">
-                                                        {log.user?.name ?? 'System'} &middot; {log.created_at}
+                                                        {log.user?.name ?? 'System'} &middot; {formatDateTime(log.created_at)}
                                                     </p>
                                                 </div>
                                             </div>

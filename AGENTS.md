@@ -36,6 +36,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - You must follow all existing code conventions used in this application. When creating or editing a file, check sibling files for the correct structure, approach, and naming.
 - Use descriptive names for variables and methods. For example, `isRegisteredForDiscounts`, not `discount()`.
 - Check for existing components to reuse before writing a new one.
+- Every timestamp display must use `import { formatDate, formatDateTime } from '@/lib/utils';` — use `formatDateTime` for full datetime, `formatDate` for date-only display, and `formatTime` for time-only. Jangan pernah render `created_at` / `updated_at` / timestamp mentah secara langsung.
 
 ## Verification Scripts
 

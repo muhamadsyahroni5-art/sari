@@ -4,6 +4,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/react';
 import { Activity } from 'lucide-react';
+import { formatDateTime } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Monitoring', href: '/admin/monitoring/activities' },
@@ -79,7 +80,7 @@ export default function ActivitiesIndex({ activities }: { activities: PaginatedD
                                         </td>
                                         <td className="text-muted-foreground px-4 py-3">{activity.module}</td>
                                         <td className="max-w-xs truncate px-4 py-3">{activity.description ?? '-'}</td>
-                                        <td className="text-muted-foreground px-4 py-3 text-xs">{activity.created_at}</td>
+                                        <td className="text-muted-foreground px-4 py-3 text-xs">{formatDateTime(activity.created_at)}</td>
                                     </tr>
                                 ))}
                             </tbody>
