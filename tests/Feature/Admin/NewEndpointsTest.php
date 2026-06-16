@@ -1,0 +1,563 @@
+<?php
+
+use App\Models\Archive;
+use App\Models\ArchiveDisposal;
+use App\Models\ArchiveTag;
+use App\Models\Digitization;
+use App\Models\Disposition;
+use App\Models\IncomingLetter;
+use App\Models\LoginHistory;
+use App\Models\OcrResult;
+use App\Models\SecurityLevel;
+use App\Models\Setting;
+use App\Models\Unit;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(fn () => $this->seed(DatabaseSeeder::class));
+
+beforeEach(function () {
+    $this->superAdmin = User::where('email', 'superadmin@siadi.test')->first();
+    $this->adminArsip = User::where('email', 'admin@siadi.test')->first();
+    $this->pimpinan = User::where('email', 'pimpinan@siadi.test')->first();
+    $this->petugas = User::where('email', 'petugas@siadi.test')->first();
+});
+
+function makeArchive(): Archive
+{
+    $securityLevel = SecurityLevel::first();
+
+    return Archive::create([
+        'nomor_arsip' => 'ARSIP-TEST-'.Str::random(6),
+        'kode_klasifikasi' => '610',
+        'judul_arsip' => 'Arsip Test',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $securityLevel->id,
+        'created_by' => User::where('email', 'superadmin@siadi.test')->first()->id,
+    ]);
+}
+
+function makeDigitization(): Digitization
+{
+    $archive = makeArchive();
+
+    return Digitization::create([
+        'nomor_register' => 'REG-TEST-'.Str::random(6),
+        'archive_id' => $archive->id,
+        'status' => 'register',
+        'created_by' => User::where('email', 'superadmin@siadi.test')->first()->id,
+    ]);
+}
+
+function makeDisposition(): Disposition
+{
+    $user = User::where('email', 'superadmin@siadi.test')->first();
+    $letter = IncomingLetter::create([
+        'nomor_agenda' => 'AGENDA-TEST-'.Str::random(6),
+        'nomor_surat' => 'SURAT-TEST-'.Str::random(6),
+        'tanggal_surat' => now(),
+        'tanggal_diterima' => now(),
+        'pengirim' => 'Test Pengirim',
+        'perihal' => 'Test Perihal',
+        'kode_klasifikasi' => '610',
+        'kode_unit_tujuan' => 'UK-001',
+        'status' => 'verified',
+        'created_by' => $user->id,
+    ]);
+
+    $unit = Unit::where('kode_unit', 'UK-008')->first();
+
+    return Disposition::create([
+        'nomor_disposisi' => 'DSP-TEST-'.Str::random(6),
+        'incoming_letter_id' => $letter->id,
+        'dari_user_id' => $user->id,
+        'kepada_kode_unit' => $unit->kode_unit,
+        'catatan_instruksi' => 'Test Instruksi',
+        'status' => 'new',
+    ]);
+}
+
+function makeDisposal(): ArchiveDisposal
+{
+    $archive = makeArchive();
+
+    return ArchiveDisposal::create([
+        'nomor_usul' => 'USUL-TEST-'.Str::random(6),
+        'archive_id' => $archive->id,
+        'jenis' => 'musnah',
+        'status' => 'proposed',
+        'alasan' => 'Test alasan penyusutan',
+        'created_by' => User::where('email', 'superadmin@siadi.test')->first()->id,
+    ]);
+}
+
+// ==================== DASHBOARD ====================
+
+test('dashboard pimpinan page displayed', function () {
+    $response = $this->actingAs($this->pimpinan)->get(route('admin.dashboard.pimpinan'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/dashboard/pimpinan'));
+});
+
+test('dashboard arsip page displayed', function () {
+    $response = $this->actingAs($this->adminArsip)->get(route('admin.dashboard.arsip'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/dashboard/arsip'));
+});
+
+// ==================== ARCHIVES ====================
+
+test('archives aktif page displayed', function () {
+    $response = $this->actingAs($this->superAdmin)->get(route('admin.archives.aktif'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/archives/aktif'));
+});
+
+test('archives inaktif page displayed', function () {
+    $response = $this->actingAs($this->superAdmin)->get(route('admin.archives.inaktif'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/archives/inaktif'));
+});
+
+test('archive can generate qr', function () {
+    $archive = makeArchive();
+
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.archives.generate-qr', $archive));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/archives/qr'));
+});
+
+test('archive export pdf page displayed', function () {
+    $archive = makeArchive();
+
+    $response = $this->actingAs($this->superAdmin)
+        ->get(route('admin.archives.export-pdf', $archive));
+
+    $response->assertOk();
+    $response->assertHeader('Content-Type', 'application/pdf');
+});
+
+// ==================== DIGITIZATION WORKFLOW ====================
+
+test('digitization can be scanned', function () {
+    $digitization = makeDigitization();
+
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.digitizations.scan', $digitization));
+
+    $response->assertSessionHas('success');
+    $this->assertDatabaseHas('digitizations', [
+        'id' => $digitization->id,
+        'status' => 'scan',
+    ]);
+});
+
+test('digitization can be ocr processed', function () {
+    $digitization = makeDigitization();
+
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.digitizations.ocr', $digitization));
+
+    $response->assertSessionHas('success');
+    $this->assertDatabaseHas('digitizations', [
+        'id' => $digitization->id,
+        'status' => 'ocr',
+    ]);
+    $this->assertDatabaseHas('ocr_results', [
+        'digitization_id' => $digitization->id,
+    ]);
+});
+
+test('digitization qc page displayed', function () {
+    $digitization = makeDigitization();
+
+    $response = $this->actingAs($this->superAdmin)
+        ->get(route('admin.digitizations.qc', $digitization));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/digitizations/qc'));
+});
+
+test('digitization qc can be approved', function () {
+    $digitization = makeDigitization();
+
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.digitizations.qc-approve', $digitization));
+
+    $response->assertSessionHas('success');
+});
+
+test('digitization report page displayed', function () {
+    $digitization = makeDigitization();
+
+    $response = $this->actingAs($this->superAdmin)
+        ->get(route('admin.digitizations.report', $digitization));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/digitizations/report'));
+});
+
+// ==================== DISPOSITIONS ====================
+
+test('disposition edit page displayed', function () {
+    $disposition = makeDisposition();
+
+    $response = $this->actingAs($this->superAdmin)
+        ->get(route('admin.dispositions.edit', $disposition));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/dispositions/edit'));
+});
+
+test('disposition can be updated', function () {
+    $disposition = makeDisposition();
+    $unit = Unit::where('kode_unit', '!=', $disposition->kepada_kode_unit)->first();
+
+    $response = $this->actingAs($this->superAdmin)
+        ->put(route('admin.dispositions.update', $disposition), [
+            'catatan_instruksi' => 'Instruksi terbaru',
+            'kepada_kode_unit' => $unit->kode_unit,
+            'deadline_tindak_lanjut' => now()->addDays(7)->format('Y-m-d'),
+        ]);
+
+    $response->assertRedirect(route('admin.dispositions.index'));
+    $response->assertSessionHas('success');
+});
+
+test('disposition can be cancelled', function () {
+    $disposition = makeDisposition();
+
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.dispositions.cancel', $disposition));
+
+    $response->assertSessionHas('success');
+    $this->assertDatabaseHas('dispositions', [
+        'id' => $disposition->id,
+        'status' => 'cancelled',
+    ]);
+});
+
+// ==================== DISPOSALS ====================
+
+test('disposal can be destroyed by super_admin', function () {
+    $archiveDisposal = makeDisposal();
+
+    $response = $this->actingAs($this->superAdmin)
+        ->from(route('admin.disposals.index'))
+        ->post(route('admin.disposals.destroy', $archiveDisposal));
+
+    if ($response->isForbidden()) {
+        dump($response->content());
+        throw new RuntimeException('Forbidden: '.$response->status());
+    }
+
+    $response->assertSessionHas('success');
+    $this->assertDatabaseHas('archive_disposals', [
+        'id' => $archiveDisposal->id,
+        'status' => 'destroyed',
+    ]);
+});
+
+test('disposal cannot be destroyed by pimpinan', function () {
+    $archiveDisposal = makeDisposal();
+
+    $response = $this->actingAs($this->pimpinan)
+        ->post(route('admin.disposals.destroy', $archiveDisposal));
+
+    $response->assertForbidden();
+});
+
+test('disposal can be transferred by super_admin', function () {
+    $archiveDisposal = makeDisposal();
+
+    $response = $this->actingAs($this->superAdmin)
+        ->from(route('admin.disposals.index'))
+        ->post(route('admin.disposals.transfer', $archiveDisposal));
+
+    if ($response->isForbidden()) {
+        dump($response->content());
+        throw new RuntimeException('Forbidden: '.$response->status());
+    }
+
+    $response->assertSessionHas('success');
+    $this->assertDatabaseHas('archive_disposals', [
+        'id' => $archiveDisposal->id,
+        'status' => 'transferred',
+    ]);
+});
+
+test('disposal cannot be transferred by admin_arsip', function () {
+    $archiveDisposal = makeDisposal();
+
+    $response = $this->actingAs($this->adminArsip)
+        ->post(route('admin.disposals.transfer', $archiveDisposal));
+
+    $response->assertForbidden();
+});
+
+// ==================== SETTINGS ====================
+
+test('settings backup by super_admin', function () {
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.settings.backup'));
+
+    // SQLite in-memory backup fails gracefully, MySQL succeeds
+    if (config('database.default') === 'sqlite') {
+        $response->assertSessionHas('error');
+    } else {
+        $response->assertSessionHas('success');
+    }
+});
+
+test('settings restore by super_admin', function () {
+    // Create a setting first so there's something to log
+    Setting::create(['key' => 'app_name', 'value' => 'SIADI', 'group' => 'general']);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.settings.restore'));
+
+    // SQLite in-memory restore fails gracefully, MySQL succeeds
+    if (config('database.default') === 'sqlite') {
+        $response->assertSessionHas('error');
+    } else {
+        $response->assertSessionHas('success');
+    }
+});
+
+test('settings backup forbidden for pimpinan', function () {
+    $response = $this->actingAs($this->pimpinan)
+        ->post(route('admin.settings.backup'));
+
+    $response->assertForbidden();
+});
+
+// ==================== REPORTS ====================
+
+test('report export pdf page displayed', function () {
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.reports.export-pdf'));
+
+    $response->assertOk();
+    $response->assertHeader('Content-Type', 'application/pdf');
+});
+
+test('report export excel page displayed', function () {
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.reports.export-excel'));
+
+    $response->assertOk();
+    $response->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+});
+
+// ==================== AUDIT LOGS ====================
+
+test('audit log export page displayed', function () {
+    $response = $this->actingAs($this->superAdmin)
+        ->get(route('admin.audit-logs.export'));
+
+    $response->assertOk();
+    $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+});
+
+// ==================== TAGS ====================
+
+test('tags index page displayed', function () {
+    $response = $this->actingAs($this->superAdmin)->get(route('admin.tags.index'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/tags/index'));
+});
+
+test('tag create page displayed', function () {
+    $response = $this->actingAs($this->superAdmin)->get(route('admin.tags.create'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/tags/create'));
+});
+
+test('tag can be created', function () {
+    $response = $this->actingAs($this->superAdmin)->post(route('admin.tags.store'), [
+        'nama_tag' => 'Tag Test Baru',
+    ]);
+
+    $response->assertRedirect(route('admin.tags.index'));
+    $this->assertDatabaseHas('archive_tags', [
+        'nama_tag' => 'Tag Test Baru',
+    ]);
+});
+
+test('tag edit page displayed', function () {
+    $tag = ArchiveTag::create(['nama_tag' => 'Tag Edit Test']);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->get(route('admin.tags.edit', $tag));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/tags/edit'));
+});
+
+test('tag can be updated', function () {
+    $tag = ArchiveTag::create(['nama_tag' => 'Tag Update Test']);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->put(route('admin.tags.update', $tag), [
+            'nama_tag' => 'Tag Updated',
+        ]);
+
+    $response->assertRedirect(route('admin.tags.index'));
+    $this->assertDatabaseHas('archive_tags', [
+        'id' => $tag->id,
+        'nama_tag' => 'Tag Updated',
+    ]);
+});
+
+test('tag can be deleted', function () {
+    $tag = ArchiveTag::create(['nama_tag' => 'Tag To Delete']);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->delete(route('admin.tags.destroy', $tag));
+
+    $response->assertRedirect(route('admin.tags.index'));
+    $this->assertDatabaseMissing('archive_tags', ['id' => $tag->id]);
+});
+
+// ==================== OCR RESULTS ====================
+
+test('ocr results index page displayed', function () {
+    $response = $this->actingAs($this->superAdmin)->get(route('admin.ocr-results.index'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/ocr-results/index'));
+});
+
+test('ocr result show page displayed', function () {
+    $digitization = makeDigitization();
+    $ocrResult = OcrResult::create([
+        'digitization_id' => $digitization->id,
+        'status' => 'pending',
+        'confidence_score' => 0,
+    ]);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->get(route('admin.ocr-results.show', $ocrResult));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/ocr-results/show'));
+});
+
+test('ocr result can be reprocessed', function () {
+    $digitization = makeDigitization();
+    $ocrResult = OcrResult::create([
+        'digitization_id' => $digitization->id,
+        'status' => 'pending',
+        'confidence_score' => 0,
+    ]);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.ocr-results.reprocess', $ocrResult));
+
+    $response->assertSessionHas('success');
+});
+
+// ==================== NOTIFICATIONS ====================
+
+test('notifications index page displayed', function () {
+    $response = $this->actingAs($this->superAdmin)->get(route('admin.notifications.index'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/notifications/index'));
+});
+
+test('notification can be marked as read', function () {
+    $notification = $this->superAdmin->notifications()->create([
+        'id' => (string) Str::uuid(),
+        'type' => 'App\Notifications\TestNotification',
+        'data' => ['message' => 'Test notification'],
+    ]);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.notifications.read', $notification->id));
+
+    $response->assertSessionHas('success');
+    $this->assertNotNull($notification->fresh()->read_at);
+});
+
+test('all notifications can be marked as read', function () {
+    $this->superAdmin->notifications()->create([
+        'id' => (string) Str::uuid(),
+        'type' => 'App\Notifications\TestNotification',
+        'data' => ['message' => 'Test 1'],
+    ]);
+    $this->superAdmin->notifications()->create([
+        'id' => (string) Str::uuid(),
+        'type' => 'App\Notifications\TestNotification',
+        'data' => ['message' => 'Test 2'],
+    ]);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.notifications.read-all'));
+
+    $response->assertSessionHas('success');
+    expect($this->superAdmin->notifications()->whereNull('read_at')->count())->toBe(0);
+});
+
+// ==================== MONITORING ====================
+
+test('monitoring activities page displayed', function () {
+    $response = $this->actingAs($this->superAdmin)
+        ->get(route('admin.monitoring.activities'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/monitoring/activities'));
+});
+
+// ==================== LOGIN HISTORY ====================
+
+test('login history page displayed', function () {
+    LoginHistory::create([
+        'user_id' => $this->superAdmin->id,
+        'ip_address' => '127.0.0.1',
+        'user_agent' => 'Test',
+        'status' => 'success',
+        'login_at' => now(),
+    ]);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->get(route('admin.monitoring.login-history'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/monitoring/login-history'));
+});
+
+test('guest redirected for login history', function () {
+    $this->get(route('admin.monitoring.login-history'))->assertRedirect(route('login'));
+});
+
+// ==================== GUEST ====================
+
+test('guest redirected for dashboard variants', function () {
+    $this->get(route('admin.dashboard.pimpinan'))->assertRedirect(route('login'));
+    $this->get(route('admin.dashboard.arsip'))->assertRedirect(route('login'));
+});
+
+test('guest redirected for monitoring', function () {
+    $this->get(route('admin.monitoring.activities'))->assertRedirect(route('login'));
+});
+
+test('guest redirected for tags', function () {
+    $this->get(route('admin.tags.index'))->assertRedirect(route('login'));
+    $this->get(route('admin.tags.create'))->assertRedirect(route('login'));
+});
+
+test('guest redirected for notifications', function () {
+    $this->get(route('admin.notifications.index'))->assertRedirect(route('login'));
+});

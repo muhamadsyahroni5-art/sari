@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Position;
+use App\Models\Unit;
+use App\Models\User;
+use App\Services\ActivityLogService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Spatie\Permission\Models\Role;
+
+class UserController extends Controller
+{
+    public function __construct(
+        private readonly ActivityLogService $activityLog,
+    ) {}
+
+    public function index()
+    {
+        $users = User::with(['unit', 'position', 'roles'])
+            ->orderBy('name')
+            ->paginate(20);
+
+        return Inertia::render('admin/users/index', [
+            'users' => $users,
+        ]);
+    }
+
+    public function create()
+    {
+        return Inertia::render('admin/users/create', [
+            'roles' => Role::all(),
+            'units' => Unit::where('status', 'aktif')->get(),
+            'positions' => Position::all(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|string|min:8',
+            'kode_unit' => 'nullable|exists:units,kode_unit',
+            'position_id' => 'nullable|exists:positions,id',
+            'role' => 'required|exists:roles,name',
+        ]);
+
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+            'kode_unit' => $data['kode_unit'],
+            'position_id' => $data['position_id'],
+        ]);
+        $user->assignRole($data['role']);
+
+        $this->activityLog->log('create', 'users', $user);
+
+        return redirect()->route('admin.users.index')
+            ->with('success', 'User berhasil ditambahkan');
+    }
+
+    public function edit(User $user)
+    {
+        $user->load('roles');
+
+        return Inertia::render('admin/users/edit', [
+            'user' => $user,
+            'roles' => Role::all(),
+            'units' => Unit::where('status', 'aktif')->get(),
+            'positions' => Position::all(),
+        ]);
+    }
+
+    public function update(Request $request, User $user)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email,'.$user->id,
+            'kode_unit' => 'nullable|exists:units,kode_unit',
+            'position_id' => 'nullable|exists:positions,id',
+            'role' => 'required|exists:roles,name',
+            'is_active' => 'boolean',
+        ]);
+
+        $user->update($data);
+        $user->syncRoles([$data['role']]);
+
+        $this->activityLog->log('update', 'users', $user);
+
+        return redirect()->route('admin.users.index')
+            ->with('success', 'User berhasil diperbarui');
+    }
+
+    public function destroy(User $user)
+    {
+        $this->activityLog->log('delete', 'users', $user);
+        $user->delete();
+
+        return redirect()->route('admin.users.index')
+            ->with('success', 'User berhasil dihapus');
+    }
+
+    public function activate(User $user)
+    {
+        $user->update(['is_active' => true]);
+        $this->activityLog->log('activate', 'users', $user);
+
+        return back()->with('success', 'User diaktifkan');
+    }
+
+    public function deactivate(User $user)
+    {
+        $user->update(['is_active' => false]);
+        $this->activityLog->log('deactivate', 'users', $user);
+
+        return back()->with('success', 'User dinonaktifkan');
+    }
+
+    public function resetPassword(User $user)
+    {
+        $password = Str::random(12);
+        $user->update(['password' => Hash::make($password)]);
+        $this->activityLog->log('reset_password', 'users', $user);
+
+        return back()->with('success', 'Password baru: '.$password);
+    }
+}

@@ -1,0 +1,181 @@
+DATABASE_MIGRATION_PLAN.md
+Migration Order
+Tujuan:
+Menghindari foreign key conflict saat migrate.
+________________________________________
+PHASE 1
+Authentication
+001_create_users_table
+002_create_password_reset_tokens_table
+003_create_sessions_table
+________________________________________
+PHASE 2
+Spatie Permission
+010_create_roles_table
+011_create_permissions_table
+012_create_model_has_roles_table
+013_create_model_has_permissions_table
+014_create_role_has_permissions_table
+________________________________________
+PHASE 3
+Organisasi
+020_create_units_table
+021_create_positions_table
+________________________________________
+PHASE 4
+Master Arsip
+030_create_archive_classifications_table
+031_create_retention_schedules_table
+032_create_security_levels_table
+033_create_archive_tags_table
+________________________________________
+PHASE 5
+Arsip Utama
+040_create_archives_table
+041_create_archive_files_table
+042_create_archive_versions_table
+043_create_archive_locations_table
+044_create_archive_tag_relations_table
+________________________________________
+PHASE 6
+Alih Media
+050_create_digitizations_table
+051_create_digitization_files_table
+052_create_ocr_results_table
+053_create_quality_controls_table
+054_create_digitization_reports_table
+________________________________________
+PHASE 7
+Surat Masuk
+060_create_incoming_letters_table
+061_create_incoming_letter_files_table
+________________________________________
+PHASE 8
+Surat Keluar
+070_create_outgoing_letters_table
+071_create_outgoing_letter_files_table
+________________________________________
+PHASE 9
+Disposisi
+080_create_dispositions_table
+081_create_disposition_logs_table
+________________________________________
+PHASE 10
+Peminjaman
+090_create_archive_borrows_table
+091_create_archive_borrow_histories_table
+________________________________________
+PHASE 11
+Penyusutan
+100_create_archive_disposals_table
+101_create_disposal_approvals_table
+102_create_destruction_reports_table
+103_create_transfer_reports_table
+________________________________________
+PHASE 12
+QR Verification
+110_create_qr_verifications_table
+________________________________________
+PHASE 13
+Notifications
+120_create_notifications_table
+________________________________________
+PHASE 14
+Monitoring
+130_create_activity_logs_table
+131_create_login_histories_table
+________________________________________
+PHASE 15
+System
+140_create_settings_table
+141_create_storage_disks_table
+________________________________________
+Seeder Order
+SecurityLevelSeeder
+RoleSeeder
+PermissionSeeder
+RolePermissionSeeder
+UnitSeeder
+PositionSeeder
+ArchiveClassificationSeeder
+RetentionScheduleSeeder
+AdminUserSeeder
+________________________________________
+Recommended Laravel Structure
+app/
+Actions/
+Enums/
+Events/
+Listeners/
+Policies/
+Services/
+Repositories/
+DTOs/
+Jobs/
+Notifications/
+Observers/
+Traits/
+________________________________________
+Recommended Enum
+ArchiveStatusEnum
+DigitizationStatusEnum
+BorrowStatusEnum
+DispositionStatusEnum
+DisposalStatusEnum
+LetterStatusEnum
+SecurityLevelEnum
+RetentionFinalActionEnum
+________________________________________
+Queue Jobs
+ProcessOCRJob
+GenerateQRCodeJob
+GenerateDisposalCandidateJob
+GenerateRetentionReminderJob
+GenerateDigitizationReportJob
+SendNotificationJob
+GenerateArchiveHashJob
+GeneratePdfReportJob
+BackupDatabaseJob
+BackupStorageJob
+________________________________________
+Scheduled Tasks
+daily
+retention:check
+daily
+borrowing:overdue
+daily
+archive:hash-verify
+daily
+backup:database
+weekly
+backup:storage
+monthly
+archive:statistics
+________________________________________
+Estimated Development Sprint
+Sprint 1
+Authentication RBAC Master Data
+2 Minggu
+________________________________________
+Sprint 2
+Arsip Dinamis
+2 Minggu
+________________________________________
+Sprint 3
+Alih Media OCR
+2 Minggu
+________________________________________
+Sprint 4
+Surat Masuk Surat Keluar Disposisi
+2 Minggu
+________________________________________
+Sprint 5
+Peminjaman Penyusutan
+2 Minggu
+________________________________________
+Sprint 6
+Dashboard Laporan Audit Trail
+2 Minggu
+________________________________________
+Total Estimasi
+12–14 Minggu

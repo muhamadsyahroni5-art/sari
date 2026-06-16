@@ -1,0 +1,5 @@
+.shadcn_sub_menu:hover {
+    background-color: var(--lightprimary);
+    color: var(--sidebar-primary);
+    transform: translateX(0.25rem);
+}

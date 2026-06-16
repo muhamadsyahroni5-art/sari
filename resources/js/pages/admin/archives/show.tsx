@@ -1,0 +1,692 @@
+import AppLayout from '@/layouts/app-layout';
+import { type BreadcrumbItem } from '@/types';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import {
+    ArrowLeft, CheckCircle2, Circle, Download, FileArchive, Pencil, ShieldCheck, Trash2,
+    Upload, Tag, FileText, Calendar, User, BookOpen, MapPin, QrCode, Printer, X, ChevronDown, Eye,
+} from 'lucide-react';
+import CardBox from '@/components/shared/CardBox';
+import ConfirmDialog from '@/components/confirm-dialog';
+import FlashMessages from '@/components/flash-messages';
+import { useRef, useState, useEffect } from 'react';
+
+const breadcrumbs: BreadcrumbItem[] = [
+    { title: 'Arsip', href: '/admin/archives' },
+    { title: 'Daftar Arsip', href: '/admin/archives' },
+    { title: 'Detail', href: '' },
+];
+
+interface Classification { nama_klasifikasi: string; kode_klasifikasi: string; }
+interface Unit { nama_unit: string; }
+interface SecurityLevel { nama_tingkat: string; }
+interface Creator { name: string; }
+interface Verifier { name: string; }
+interface ArchiveFile { id: number; nama_file: string; original_name: string; mime_type: string; file_size: number; }
+interface ArchiveTag { id: number; nama_tag: string; }
+interface StorageLocation { id: number; ruang: string; rak: string | null; box: string | null; map: string | null; display_name: string; }
+interface RetentionScheduleInfo { id: number; jenis_arsip: string; retensi_aktif_tahun: number; retensi_inaktif_tahun: number; nasib_akhir: string; dasar_pertimbangan: string | null; classification: { nama_klasifikasi: string } | null; }
+
+interface Borrow {
+    id: number; status: string; alasan_peminjaman: string;
+    tanggal_pinjam: string | null; tanggal_kembali: string | null; batas_waktu: string | null;
+    catatan_persetujuan: string | null;
+    peminjam: { name: string } | null;
+    penyetuju: { name: string } | null;
+}
+
+interface Disposal {
+    id: number; nomor_usul: string; jenis: string; status: string; alasan: string;
+    referensi_jra: string | null; lembaga_tujuan: string | null;
+    tanggal_destroy: string | null; tanggal_transfer: string | null;
+    creator: { name: string } | null;
+}
+
+interface Digitization {
+    id: number; nomor_register: string; status: string; kondisi_fisik: string | null;
+    catatan: string | null; jumlah_berkas: number; jumlah_lembar: number;
+    creator: { name: string } | null;
+    verifier: { name: string } | null;
+}
+
+interface Location {
+    id: number; gedung: string; ruang: string; rak: string | null; boks: string | null;
+    keterangan_tambahan: string | null; tanggal_masuk: string;
+}
+
+interface Archive {
+    id: number; nomor_arsip: string; judul_arsip: string; uraian: string | null;
+    kode_klasifikasi: string; kode_unit: string; security_level_id: number;
+    status: string; tahun: string; lokasi_fisik: string | null;
+    nomor_boks: string | null; nomor_rak: string | null; jumlah_berkas: number;
+    keterangan: string | null; created_by: number; verified_by: number | null;
+    verified_at: string | null; created_at: string; updated_at: string;
+    satuan: string;
+    classification: Classification | null; unit: Unit | null;
+    security_level: SecurityLevel | null; creator: Creator | null;
+    verifier: Verifier | null; files: ArchiveFile[]; tags: ArchiveTag[];
+    storage_location: StorageLocation | null;
+    retention_schedule: RetentionScheduleInfo | null;
+    borrows: Borrow[]; disposals: Disposal[];
+    digitizations: Digitization[]; locations: Location[];
+}
+
+interface Can {
+    verify: boolean; approve: boolean; reject: boolean;
+    changeStatus: boolean; download: boolean; delete: boolean; update: boolean;
+}
+
+const STATUS_FLOW = [
+    { key: 'draft', label: 'Konsep', desc: 'Arsip baru, masih diisi' },
+    { key: 'verification', label: 'Verifikasi', desc: 'Menunggu pemeriksaan' },
+    { key: 'active', label: 'Aktif', desc: 'Siap digunakan' },
+    { key: 'inactive', label: 'Inaktif', desc: 'Frekuensi rendah' },
+    { key: 'vital', label: 'Vital', desc: 'Nilai guna tinggi' },
+    { key: 'permanent', label: 'Permanen', desc: 'Nilai guna abadi' },
+    { key: 'destroyed', label: 'Musnah', desc: 'Telah dimusnahkan' },
+];
+
+const STATUS_META: Record<string, { class: string; label: string; color: string }> = {
+    draft: { class: 'bg-lightsecondary text-secondary-emphasis', label: 'Konsep', color: 'bg-secondary' },
+    verification: { class: 'bg-lightinfo text-info-emphasis', label: 'Verifikasi', color: 'bg-info' },
+    active: { class: 'bg-lightsuccess text-success-emphasis', label: 'Aktif', color: 'bg-success' },
+    inactive: { class: 'bg-lightwarning text-warning-emphasis', label: 'Inaktif', color: 'bg-warning' },
+    vital: { class: 'bg-lighterror text-error-emphasis', label: 'Vital', color: 'bg-error' },
+    permanent: { class: 'bg-lightinfo text-info-emphasis', label: 'Permanen', color: 'bg-info' },
+    destroyed: { class: 'bg-lighterror text-error-emphasis', label: 'Musnah', color: 'bg-error' },
+};
+
+const BORROW_META: Record<string, { class: string; label: string }> = {
+    requested: { class: 'bg-lightinfo text-info-emphasis', label: 'Diminta' },
+    approved: { class: 'bg-lightsuccess text-success-emphasis', label: 'Disetujui' },
+    borrowed: { class: 'bg-lightwarning text-warning-emphasis', label: 'Dipinjam' },
+    returned: { class: 'bg-lightsecondary text-secondary-emphasis', label: 'Dikembalikan' },
+    rejected: { class: 'bg-lighterror text-error-emphasis', label: 'Ditolak' },
+};
+
+const DISPOSAL_META: Record<string, { class: string; label: string }> = {
+    draft: { class: 'bg-lightsecondary text-secondary-emphasis', label: 'Konsep' },
+    submitted: { class: 'bg-lightinfo text-info-emphasis', label: 'Diajukan' },
+    reviewed: { class: 'bg-lightwarning text-warning-emphasis', label: 'Direview' },
+    approved: { class: 'bg-lightsuccess text-success-emphasis', label: 'Disetujui' },
+    destroyed: { class: 'bg-lighterror text-error-emphasis', label: 'Dimusnahkan' },
+    transferred: { class: 'bg-lightinfo text-info-emphasis', label: 'Dialihkan' },
+    rejected: { class: 'bg-lighterror text-error-emphasis', label: 'Ditolak' },
+};
+
+const DIGITIZATION_META: Record<string, { class: string; label: string }> = {
+    draft: { class: 'bg-lightsecondary text-secondary-emphasis', label: 'Konsep' },
+    scanned: { class: 'bg-lightinfo text-info-emphasis', label: 'Dipindai' },
+    verified: { class: 'bg-lightwarning text-warning-emphasis', label: 'Diverifikasi' },
+    approved: { class: 'bg-lightsuccess text-success-emphasis', label: 'Disetujui' },
+    rejected: { class: 'bg-lighterror text-error-emphasis', label: 'Ditolak' },
+};
+
+const AVAILABLE_STATUSES = ['draft', 'verification', 'active', 'inactive', 'vital', 'permanent', 'destroyed'];
+
+export default function ArchivesShow({ archive, can }: { archive: Archive; can: Can }) {
+    const { props } = usePage();
+    const flash = props.flash as Record<string, string> | undefined;
+    const [uploading, setUploading] = useState(false);
+    const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const [activeTab, setActiveTab] = useState('files');
+
+    const [qrModalOpen, setQrModalOpen] = useState(false);
+    const [qrSvg, setQrSvg] = useState('');
+    const [qrLoading, setQrLoading] = useState(false);
+
+    const [changeStatusOpen, setChangeStatusOpen] = useState(false);
+    const [selectedStatus, setSelectedStatus] = useState('');
+    const [confirmStatusOpen, setConfirmStatusOpen] = useState(false);
+
+    const meta = STATUS_META[archive.status] ?? { class: 'bg-muted text-muted-foreground', label: archive.status, color: 'bg-muted-foreground' };
+    const currentStepIdx = STATUS_FLOW.findIndex(s => s.key === archive.status);
+
+    function handleVerify() { router.post(`/admin/archives/${archive.id}/verify`); }
+    function handleApprove() { router.post(`/admin/archives/${archive.id}/approve`); }
+    function handleReject() { router.post(`/admin/archives/${archive.id}/reject`); }
+
+    async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setUploading(true);
+        try {
+            const fd = new FormData();
+            fd.append('file', file);
+            const xsrf = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+            const headers: Record<string, string> = {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            };
+            if (xsrf) headers['X-XSRF-TOKEN'] = decodeURIComponent(xsrf[1]);
+            const res = await fetch(`/admin/archives/${archive.id}/upload`, {
+                method: 'POST', headers, body: fd, credentials: 'same-origin',
+            });
+            if (res.ok) window.location.reload();
+        } catch {
+            window.location.reload();
+        }
+    }
+
+    function handleDownload(fileId: number) { window.open(`/admin/archive-files/${fileId}/download`, '_blank'); }
+
+    async function handleGenerateQr() {
+        setQrLoading(true);
+        setQrModalOpen(true);
+        try {
+            const res = await fetch(`/admin/archives/${archive.id}/qr-data`);
+            const data = await res.json();
+            setQrSvg(data.qr_svg);
+        } catch {
+            setQrSvg('');
+        } finally {
+            setQrLoading(false);
+        }
+    }
+
+    function handleExportPdf() {
+        window.open(`/admin/archives/${archive.id}/export-pdf`, '_blank');
+    }
+
+    function handleDownloadQr() {
+        const blob = new Blob([qrSvg], { type: 'image/svg+xml' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `qr-${archive.nomor_arsip}.svg`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    function handlePrintQr() {
+        const win = window.open('', '_blank');
+        if (!win) return;
+        win.document.write(`<!DOCTYPE html><html><head><title>QR ${archive.nomor_arsip}</title></head><body style="display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0">${qrSvg}</body></html>`);
+        win.document.close();
+        win.print();
+    }
+
+    function handleChangeStatus() {
+        router.post(`/admin/archives/${archive.id}/change-status/${selectedStatus}`, undefined, {
+            onFinish: () => { setConfirmStatusOpen(false); setChangeStatusOpen(false); setSelectedStatus(''); },
+        });
+    }
+
+    const tabs = [
+        { key: 'files', label: 'File Terlampir', count: archive.files.length, icon: FileText },
+        { key: 'borrows', label: 'Peminjaman', count: archive.borrows.length, icon: BookOpen },
+        { key: 'disposals', label: 'Disposisi', count: archive.disposals.length, icon: Trash2 },
+        { key: 'digitizations', label: 'Digitalisasi', count: archive.digitizations.length, icon: QrCode },
+        { key: 'locations', label: 'Riwayat Lokasi', count: archive.locations.length, icon: MapPin },
+    ];
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title="Detail Arsip" />
+            <div className="flex flex-col gap-6">
+                <div className="flex items-center gap-4">
+                    <Link href="/admin/archives" className="hover:bg-lightprimary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-primary transition-all">
+                        <ArrowLeft className="size-4" />
+                        Kembali
+                    </Link>
+                    <div>
+                        <h1 className="card-title">Detail Arsip</h1>
+                        <p className="text-muted-foreground text-xs mt-0.5">{archive.nomor_arsip}</p>
+                    </div>
+                </div>
+
+                <FlashMessages success={flash?.success} error={flash?.error} />
+
+                <CardBox>
+                    <div className="p-6">
+                        <div className="flex items-center gap-4 mb-6">
+                            <div className="flex size-[60px] items-center justify-center rounded-md bg-opacity-10" style={{ backgroundColor: meta.color.replace('bg-', '').replace('500', '500') + '20' }}>
+                                <FileArchive className="size-7 text-primary" />
+                            </div>
+                            <div className="flex-1">
+                                <p className="text-lg font-semibold">{archive.judul_arsip}</p>
+                                <p className="text-muted-foreground text-xs">Kode: {archive.nomor_arsip}</p>
+                            </div>
+                            <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${meta.class}`}>
+                                <span className={`inline-block size-2 rounded-full ${meta.color}`} />
+                                {meta.label}
+                            </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3">
+                            {can.verify && archive.status === 'draft' && (
+                                <button onClick={handleVerify}
+                                    className="bg-primary text-primary-foreground hover:bg-primary-emphasis inline-flex items-center gap-2 rounded-md px-5 py-2 text-sm font-medium transition-all">
+                                    <ShieldCheck className="size-4" />
+                                    Verifikasi
+                                </button>
+                            )}
+                            {can.approve && archive.status === 'verification' && (
+                                <button onClick={handleApprove}
+                                    className="bg-success text-white hover:bg-success-emphasis inline-flex items-center gap-2 rounded-md px-5 py-2 text-sm font-medium transition-all">
+                                    <ShieldCheck className="size-4" />
+                                    Setujui
+                                </button>
+                            )}
+                            {can.reject && archive.status === 'verification' && (
+                                <button onClick={handleReject}
+                                    className="bg-error text-white hover:bg-error-emphasis inline-flex items-center gap-2 rounded-md px-5 py-2 text-sm font-medium transition-all">
+                                    <X className="size-4" />
+                                    Tolak
+                                </button>
+                            )}
+                            {can.update && archive.status === 'draft' && (
+                                <Link href={`/admin/archives/${archive.id}/edit`}
+                                    className="border border-ld bg-card hover:bg-lightprimary inline-flex items-center gap-2 rounded-md px-5 py-2 text-sm font-medium transition-all">
+                                    <Pencil className="size-4" />
+                                    Edit
+                                </Link>
+                            )}
+                            {can.download && (
+                                <button onClick={() => window.open(`/admin/archives/${archive.id}/download`, '_blank')}
+                                    className="border border-ld bg-card hover:bg-lightprimary inline-flex items-center gap-2 rounded-md px-5 py-2 text-sm font-medium transition-all">
+                                    <Download className="size-4" />
+                                    Download
+                                </button>
+                            )}
+                            <button onClick={handleGenerateQr}
+                                className="border border-ld bg-card hover:bg-lightprimary inline-flex items-center gap-2 rounded-md px-5 py-2 text-sm font-medium transition-all">
+                                <QrCode className="size-4" />
+                                QR
+                            </button>
+                            <button onClick={handleExportPdf}
+                                className="border border-ld bg-card hover:bg-lightprimary inline-flex items-center gap-2 rounded-md px-5 py-2 text-sm font-medium transition-all">
+                                <Printer className="size-4" />
+                                PDF
+                            </button>
+                            {can.changeStatus && (
+                                <div className="relative">
+                                    <button onClick={() => setChangeStatusOpen(!changeStatusOpen)}
+                                        className="border border-ld bg-card hover:bg-lightprimary inline-flex items-center gap-2 rounded-md px-5 py-2 text-sm font-medium transition-all">
+                                        <ChevronDown className="size-4" />
+                                    Ubah Status
+                                    </button>
+                                    {changeStatusOpen && (
+                                        <div className="absolute right-0 top-full z-50 mt-1 w-48 rounded-lg border border-ld bg-card p-1 shadow-lg">
+                                            {AVAILABLE_STATUSES.filter(s => s !== archive.status).map(s => (
+                                                <button key={s} onClick={() => { setSelectedStatus(s); setConfirmStatusOpen(true); }}
+                                                    className="hover:bg-lightprimary flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors">
+                                                    <span className={`inline-block size-2 rounded-full ${STATUS_META[s]?.color ?? 'bg-muted'}`} />
+                                                    {STATUS_META[s]?.label ?? s}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="relative mt-6">
+                            <div className="absolute top-4 left-0 right-0 h-0.5 bg-muted-foreground/20" />
+                            <div className="relative flex justify-between">
+                                {STATUS_FLOW.map((step, idx) => {
+                                    const isPast = idx < currentStepIdx;
+                                    const isCurrent = idx === currentStepIdx;
+                                    const isUpcoming = idx > currentStepIdx;
+                                    return (
+                                        <div key={step.key} className={`flex flex-col items-center text-center ${isUpcoming ? 'opacity-40' : ''}`} style={{ width: `${100 / STATUS_FLOW.length}%` }}>
+                                            <div className={`relative z-10 flex size-8 items-center justify-center rounded-full border-2 text-xs font-bold transition-all ${
+                                                isPast ? 'border-success bg-success text-white' :
+                                                isCurrent ? `border-current ${meta.color} text-white` :
+                                                'border-muted-foreground/30 bg-card text-muted-foreground'
+                                            }`}>
+                                                {isPast ? <CheckCircle2 className="size-4" /> : isCurrent ? <Circle className="size-4" /> : idx + 1}
+                                            </div>
+                                            <p className={`mt-1.5 text-xs font-medium ${isCurrent ? 'text-foreground' : 'text-muted-foreground'}`}>{step.label}</p>
+                                            <p className="text-muted-foreground mt-0.5 text-[10px] leading-tight">{step.desc}</p>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    </div>
+                </CardBox>
+
+                <CardBox>
+                    <div className="px-6 py-4 border-b border-ld">
+                        <p className="card-title">Informasi Arsip</p>
+                    </div>
+                    <div className="grid gap-x-8 gap-y-5 p-6 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="space-y-1">
+                            <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Klasifikasi</p>
+                            <p className="text-sm font-medium">{archive.classification?.nama_klasifikasi ?? '-'}</p>
+                            <p className="text-muted-foreground text-[10px]">{archive.kode_klasifikasi}</p>
+                        </div>
+                        <div className="space-y-1">
+                            <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Unit / Pengolah</p>
+                            <p className="text-sm font-medium">{archive.unit?.nama_unit ?? '-'}</p>
+                        </div>
+                        <div className="space-y-1">
+                            <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Tingkat Keamanan</p>
+                            <p className="text-sm font-medium">{archive.security_level?.nama_tingkat ?? '-'}</p>
+                        </div>
+                        {(archive.storage_location || archive.lokasi_fisik) && (
+                            <div className="space-y-1">
+                                <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Lokasi Penyimpanan</p>
+                                {archive.storage_location ? (
+                                    <div className="space-y-0.5">
+                                        <p className="text-sm font-medium">{archive.storage_location.display_name}</p>
+                                        <div className="flex gap-3 text-muted-foreground text-[10px]">
+                                            {archive.storage_location.ruang && <span>Ruang: {archive.storage_location.ruang}</span>}
+                                            {archive.storage_location.rak && <span>Rak: {archive.storage_location.rak}</span>}
+                                            {archive.storage_location.box && <span>Box: {archive.storage_location.box}</span>}
+                                            {archive.storage_location.map && <span>Map: {archive.storage_location.map}</span>}
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <p className="text-sm font-medium">{archive.lokasi_fisik}</p>
+                                )}
+                            </div>
+                        )}
+                        <div className="space-y-1">
+                            <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Boks / Rak</p>
+                            <p className="text-sm font-medium">{archive.nomor_boks ? `Boks ${archive.nomor_boks}` : '-'}{archive.nomor_rak ? ` / Rak ${archive.nomor_rak}` : ''}</p>
+                        </div>
+                        <div className="space-y-1">
+                            <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Jumlah</p>
+                            <p className="text-sm font-medium">{archive.jumlah_berkas ? `${archive.jumlah_berkas} ${archive.satuan ?? 'Berkas'}` : '-'}</p>
+                        </div>
+                        {archive.retention_schedule && (
+                            <div className="space-y-1 sm:col-span-2 lg:col-span-3">
+                                <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">JRA — Jadwal Retensi Arsip</p>
+                                <div className="mt-1 flex flex-wrap gap-3">
+                                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-lightprimary px-3 py-1.5 text-xs font-medium text-primary">Aktif: {archive.retention_schedule.retensi_aktif_tahun} thn</span>
+                                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-lightwarning px-3 py-1.5 text-xs font-medium text-warning-emphasis">Inaktif: {archive.retention_schedule.retensi_inaktif_tahun} thn</span>
+                                    <span className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${archive.retention_schedule.nasib_akhir === 'permanen' ? 'bg-lightinfo text-info-emphasis' : 'bg-lighterror text-error-emphasis'}`}>Nasib: {archive.retention_schedule.nasib_akhir}</span>
+                                </div>
+                                {archive.retention_schedule.dasar_pertimbangan && (
+                                    <p className="text-muted-foreground mt-1 text-[10px] italic">{archive.retention_schedule.dasar_pertimbangan}</p>
+                                )}
+                            </div>
+                        )}
+                        <div className="space-y-1">
+                            <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Tahun</p>
+                            <p className="text-sm font-medium">{archive.tahun ?? '-'}</p>
+                        </div>
+                        <div className="space-y-1">
+                            <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Dibuat oleh</p>
+                            <p className="text-sm font-medium">{archive.creator?.name ?? '-'}</p>
+                        </div>
+                        {archive.verified_by && (
+                            <div className="space-y-1">
+                                <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Diverifikasi oleh</p>
+                                <p className="text-sm font-medium">{archive.verifier?.name ?? '-'}</p>
+                            </div>
+                        )}
+                        <div className="space-y-1">
+                            <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Dibuat pada</p>
+                            <p className="text-sm font-medium">{archive.created_at}</p>
+                        </div>
+                    </div>
+
+                    {archive.uraian && (
+                        <div className="border-t border-ld px-6 py-5">
+                            <p className="text-muted-foreground mb-1.5 text-xs font-medium uppercase tracking-wider">Uraian</p>
+                            <p className="text-sm leading-relaxed">{archive.uraian}</p>
+                        </div>
+                    )}
+
+                    {archive.keterangan && (
+                        <div className="border-t border-ld px-6 py-5">
+                            <p className="text-muted-foreground mb-1.5 text-xs font-medium uppercase tracking-wider">Keterangan</p>
+                            <p className="text-sm leading-relaxed">{archive.keterangan}</p>
+                        </div>
+                    )}
+
+                    {archive.tags.length > 0 && (
+                        <div className="border-t border-ld px-6 py-5">
+                            <p className="text-muted-foreground mb-2 text-xs font-medium uppercase tracking-wider">Tag</p>
+                            <div className="flex flex-wrap gap-2">
+                                {archive.tags.map((tag) => (
+                                    <span key={tag.id} className="bg-lightprimary text-primary inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium">
+                                        <Tag className="size-3" />
+                                        {tag.nama_tag}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </CardBox>
+
+                <CardBox>
+                    <div className="border-b border-ld">
+                        <div className="flex">
+                            {tabs.map(tab => {
+                                const Icon = tab.icon;
+                                return (
+                                    <button key={tab.key} onClick={() => setActiveTab(tab.key)}
+                                        className={`inline-flex items-center gap-2 px-5 py-3.5 text-sm font-medium transition-all border-b-2 ${
+                                            activeTab === tab.key
+                                                ? 'border-primary text-primary'
+                                                : 'border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/30'
+                                        }`}>
+                                        <Icon className="size-4" />
+                                        {tab.label}
+                                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                            activeTab === tab.key ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
+                                        }`}>{tab.count}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    <div className="p-6">
+                        {activeTab === 'files' && (
+                            <>
+                                {archive.files.length > 0 ? (
+                                    <div className="space-y-2">
+                                        {archive.files.map((file) => (
+                                            <div key={file.id} className="bg-muted flex items-center gap-3 rounded-lg px-4 py-2.5">
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-sm font-medium truncate">{file.original_name}</p>
+                                                    <p className="text-muted-foreground text-xs">{file.mime_type} — {(file.file_size / 1024).toFixed(1)} KB</p>
+                                                </div>
+                                                <button onClick={() => window.open(`/admin/archive-files/${file.id}/view`, '_blank')} className="text-muted-foreground hover:text-primary inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors" title="Lihat"><Eye className="size-4" /></button>
+                                                <button onClick={() => handleDownload(file.id)} className="text-muted-foreground hover:text-primary inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors" title="Download"><Download className="size-4" /></button>
+                                                <button onClick={() => setDeleteTarget(file.id)} className="text-muted-foreground hover:text-error inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors" title="Hapus"><Trash2 className="size-4" /></button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="flex flex-col items-center gap-2 py-6 text-center">
+                                        <Upload className="size-8 text-muted-foreground/40" />
+                                        <p className="text-muted-foreground text-sm">Belum ada file terlampir</p>
+                                    </div>
+                                )}
+
+                                <div className="mt-4 flex items-center gap-3">
+                                    <input ref={fileInputRef} type="file" onChange={handleUpload} disabled={uploading}
+                                        className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-lightprimary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary hover:file:bg-primary hover:file:text-primary-foreground" />
+                                    {uploading && <span className="text-muted-foreground shrink-0 text-sm">Mengunggah...</span>}
+                                    {!uploading && <Upload className="size-4 shrink-0 text-muted-foreground" />}
+                                </div>
+                            </>
+                        )}
+
+                        {activeTab === 'borrows' && (
+                            archive.borrows.length > 0 ? (
+                                <div className="space-y-3">
+                                    {archive.borrows.map((borrow) => {
+                                        const bm = BORROW_META[borrow.status] ?? { class: 'bg-muted text-muted-foreground', label: borrow.status };
+                                        return (
+                                            <div key={borrow.id} className="bg-muted rounded-lg px-4 py-3">
+                                                <div className="flex items-center justify-between mb-2">
+                                                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${bm.class}`}>{bm.label}</span>
+                                                    <span className="text-muted-foreground text-xs">{borrow.tanggal_pinjam ?? '-'}</span>
+                                                </div>
+                                                <p className="text-sm"><span className="text-muted-foreground">Peminjam:</span> {borrow.peminjam?.name ?? '-'}</p>
+                                                {borrow.alasan_peminjaman && <p className="text-muted-foreground text-xs mt-0.5">{borrow.alasan_peminjaman}</p>}
+                                                {borrow.penyetuju && <p className="text-muted-foreground text-xs mt-0.5">Disetujui oleh: {borrow.penyetuju.name}</p>}
+                                                {borrow.batas_waktu && <p className="text-muted-foreground text-xs mt-0.5">Batas: {borrow.batas_waktu}</p>}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <div className="flex flex-col items-center gap-2 py-6 text-center">
+                                    <BookOpen className="size-8 text-muted-foreground/40" />
+                                    <p className="text-muted-foreground text-sm">Belum ada riwayat peminjaman</p>
+                                </div>
+                            )
+                        )}
+
+                        {activeTab === 'disposals' && (
+                            archive.disposals.length > 0 ? (
+                                <div className="space-y-3">
+                                    {archive.disposals.map((disposal) => {
+                                        const dm = DISPOSAL_META[disposal.status] ?? { class: 'bg-muted text-muted-foreground', label: disposal.status };
+                                        return (
+                                            <div key={disposal.id} className="bg-muted rounded-lg px-4 py-3">
+                                                <div className="flex items-center justify-between mb-2">
+                                                    <span className="font-medium text-sm">{disposal.nomor_usul}</span>
+                                                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${dm.class}`}>{dm.label}</span>
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground mt-1">
+                                                    <span>Jenis: {disposal.jenis}</span>
+                                                    <span>Dibuat oleh: {disposal.creator?.name ?? '-'}</span>
+                                                </div>
+                                                {disposal.alasan && <p className="text-muted-foreground text-xs mt-1">{disposal.alasan}</p>}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <div className="flex flex-col items-center gap-2 py-6 text-center">
+                                    <Trash2 className="size-8 text-muted-foreground/40" />
+                                    <p className="text-muted-foreground text-sm">Belum ada riwayat disposisi</p>
+                                </div>
+                            )
+                        )}
+
+                        {activeTab === 'digitizations' && (
+                            archive.digitizations.length > 0 ? (
+                                <div className="space-y-3">
+                                    {archive.digitizations.map((dig) => {
+                                        const dgm = DIGITIZATION_META[dig.status] ?? { class: 'bg-muted text-muted-foreground', label: dig.status };
+                                        return (
+                                            <div key={dig.id} className="bg-muted rounded-lg px-4 py-3">
+                                                <div className="flex items-center justify-between mb-2">
+                                                    <span className="font-medium text-sm">{dig.nomor_register}</span>
+                                                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${dgm.class}`}>{dgm.label}</span>
+                                                </div>
+                                                <div className="grid grid-cols-3 gap-2 text-xs text-muted-foreground mt-1">
+                                                    {dig.jumlah_berkas > 0 && <span>Berkas: {dig.jumlah_berkas}</span>}
+                                                    {dig.jumlah_lembar > 0 && <span>Lembar: {dig.jumlah_lembar}</span>}
+                                                    <span>Oleh: {dig.creator?.name ?? '-'}</span>
+                                                </div>
+                                                {dig.kondisi_fisik && <p className="text-muted-foreground text-xs mt-1">Kondisi: {dig.kondisi_fisik}</p>}
+                                                {dig.catatan && <p className="text-muted-foreground text-xs mt-0.5 italic">{dig.catatan}</p>}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <div className="flex flex-col items-center gap-2 py-6 text-center">
+                                    <QrCode className="size-8 text-muted-foreground/40" />
+                                    <p className="text-muted-foreground text-sm">Belum ada digitalisasi</p>
+                                </div>
+                            )
+                        )}
+
+                        {activeTab === 'locations' && (
+                            archive.locations.length > 0 ? (
+                                <div className="space-y-3">
+                                    {archive.locations.map((loc) => (
+                                        <div key={loc.id} className="bg-muted rounded-lg px-4 py-3">
+                                            <div className="flex items-center justify-between mb-1">
+                                                <p className="text-sm font-medium">
+                                                    {[loc.gedung, loc.ruang].filter(Boolean).join(' / ')}
+                                                </p>
+                                                <span className="text-muted-foreground text-xs">{loc.tanggal_masuk}</span>
+                                            </div>
+                                            <div className="flex gap-3 text-xs text-muted-foreground">
+                                                {loc.rak && <span>Rak: {loc.rak}</span>}
+                                                {loc.boks && <span>Boks: {loc.boks}</span>}
+                                            </div>
+                                            {loc.keterangan_tambahan && (
+                                                <p className="text-muted-foreground text-xs mt-0.5 italic">{loc.keterangan_tambahan}</p>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="flex flex-col items-center gap-2 py-6 text-center">
+                                    <MapPin className="size-8 text-muted-foreground/40" />
+                                    <p className="text-muted-foreground text-sm">Belum ada riwayat lokasi</p>
+                                </div>
+                            )
+                        )}
+                    </div>
+                </CardBox>
+
+                <ConfirmDialog
+                    open={deleteTarget !== null}
+                    onClose={() => setDeleteTarget(null)}
+                    onConfirm={() => { if (deleteTarget !== null) { router.delete(`/admin/archive-files/${deleteTarget}`); setDeleteTarget(null); } }}
+                    title="Hapus File"
+                    message="Apakah Anda yakin ingin menghapus file ini?"
+                    confirmLabel="Ya, hapus"
+                />
+
+                {qrModalOpen && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => { setQrModalOpen(false); setQrSvg(''); }}>
+                        <div className="mx-4 w-full max-w-sm rounded-xl bg-white p-6 shadow-xl dark:bg-gray-900" onClick={e => e.stopPropagation()}>
+                            <div className="flex items-center justify-between mb-4">
+                                <p className="text-lg font-semibold">QR Code</p>
+                                <button onClick={() => { setQrModalOpen(false); setQrSvg(''); }} className="text-muted-foreground hover:text-foreground">
+                                    <X className="size-5" />
+                                </button>
+                            </div>
+                            <div className="flex items-center justify-center py-4">
+                                {qrLoading ? (
+                                    <div className="flex items-center gap-2 text-muted-foreground text-sm">
+                                        <div className="size-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                                        Memproses...
+                                    </div>
+                                ) : qrSvg ? (
+                                    <div className="w-56 h-56" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+                                ) : (
+                                    <p className="text-muted-foreground text-sm">Gagal memproses QR</p>
+                                )}
+                            </div>
+                            {qrSvg && (
+                                <div className="mt-4 flex justify-center gap-3">
+                                    <button onClick={handleDownloadQr}
+                                        className="bg-primary text-primary-foreground hover:bg-primary-emphasis inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-all">
+                                        <Download className="size-4" />
+                                        Download
+                                    </button>
+                                    <button onClick={handlePrintQr}
+                                        className="border border-ld bg-card hover:bg-lightprimary inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-all">
+                                        <Printer className="size-4" />
+                                        Cetak
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
+
+                <ConfirmDialog
+                    open={confirmStatusOpen}
+                    onClose={() => { setConfirmStatusOpen(false); setSelectedStatus(''); }}
+                    onConfirm={handleChangeStatus}
+                    title="Ubah Status Arsip"
+                    message={`Apakah Anda yakin ingin mengubah status arsip menjadi "${STATUS_META[selectedStatus]?.label ?? selectedStatus}"?`}
+                    confirmLabel="Ya, ubah"
+                />
+            </div>
+
+            {changeStatusOpen && (
+                <div className="fixed inset-0 z-40" onClick={() => { setChangeStatusOpen(false); setSelectedStatus(''); }} />
+            )}
+        </AppLayout>
+    );
+}

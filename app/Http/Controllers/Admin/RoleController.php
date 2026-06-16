@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Services\ActivityLogService;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+
+class RoleController extends Controller
+{
+    public function __construct(
+        private readonly ActivityLogService $activityLog,
+    ) {}
+
+    public function index()
+    {
+        $roles = Role::with('permissions')
+            ->orderBy('name')
+            ->paginate(20);
+
+        return Inertia::render('admin/roles/index', [
+            'roles' => $roles,
+        ]);
+    }
+
+    public function create()
+    {
+        return Inertia::render('admin/roles/create', [
+            'permissions' => Permission::orderBy('name')->get(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255|unique:roles,name',
+            'permissions' => 'array',
+            'permissions.*' => 'exists:permissions,name',
+        ]);
+
+        $role = Role::create(['name' => $data['name']]);
+        $role->syncPermissions($data['permissions'] ?? []);
+        $this->activityLog->log('create', 'roles', $role);
+
+        return redirect()->route('admin.roles.index')
+            ->with('success', 'Role berhasil ditambahkan');
+    }
+
+    public function edit(Role $role)
+    {
+        $role->load('permissions');
+
+        return Inertia::render('admin/roles/edit', [
+            'role' => $role,
+            'permissions' => Permission::orderBy('name')->get(),
+        ]);
+    }
+
+    public function update(Request $request, Role $role)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255|unique:roles,name,'.$role->id,
+            'permissions' => 'array',
+            'permissions.*' => 'exists:permissions,name',
+        ]);
+
+        $role->update(['name' => $data['name']]);
+        $role->syncPermissions($data['permissions'] ?? []);
+        $this->activityLog->log('update', 'roles', $role);
+
+        return redirect()->route('admin.roles.index')
+            ->with('success', 'Role berhasil diperbarui');
+    }
+
+    public function destroy(Role $role)
+    {
+        if ($role->users()->count() > 0) {
+            return back()->with('error', 'Role masih digunakan oleh user');
+        }
+
+        $this->activityLog->log('delete', 'roles', $role);
+        $role->delete();
+
+        return redirect()->route('admin.roles.index')
+            ->with('success', 'Role berhasil dihapus');
+    }
+}

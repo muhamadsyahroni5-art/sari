@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\DigitizationStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreDigitizationRequest;
+use App\Models\Archive;
+use App\Models\Digitization;
+use App\Services\ActivityLogService;
+use Inertia\Inertia;
+
+class DigitizationController extends Controller
+{
+    public function __construct(
+        private readonly ActivityLogService $activityLog,
+    ) {}
+
+    public function index()
+    {
+        $digitizations = Digitization::with(['creator', 'archive'])
+            ->orderBy('created_at', 'desc')
+            ->paginate(20);
+
+        return Inertia::render('admin/digitizations/index', [
+            'digitizations' => $digitizations,
+        ]);
+    }
+
+    public function create()
+    {
+        return Inertia::render('admin/digitizations/create', [
+            'archives' => Archive::select('id', 'nomor_arsip', 'judul_arsip')->get(),
+        ]);
+    }
+
+    public function store(StoreDigitizationRequest $request)
+    {
+        $digitization = Digitization::create(array_merge(
+            $request->validated(),
+            ['created_by' => auth()->id(), 'status' => DigitizationStatus::Register->value]
+        ));
+        $this->activityLog->log('create', 'digitizations', $digitization);
+
+        return redirect()->route('admin.digitizations.index')
+            ->with('success', 'Registrasi alih media berhasil');
+    }
+
+    public function show(Digitization $digitization)
+    {
+        $digitization->load(['creator', 'verifier', 'archive', 'files', 'ocrResults', 'qualityControls']);
+
+        return Inertia::render('admin/digitizations/show', [
+            'digitization' => $digitization,
+        ]);
+    }
+
+    public function verify(Digitization $digitization)
+    {
+        $this->authorize('verify', $digitization);
+        $digitization->update(['status' => DigitizationStatus::Verification->value]);
+        $this->activityLog->log('verify', 'digitizations', $digitization);
+
+        return back()->with('success', 'Dokumen telah diverifikasi');
+    }
+
+    public function approve(Digitization $digitization)
+    {
+        $this->authorize('approve', $digitization);
+        $digitization->update([
+            'status' => DigitizationStatus::Approved->value,
+            'verified_by' => auth()->id(),
+            'verified_at' => now(),
+        ]);
+        $this->activityLog->log('approve', 'digitizations', $digitization);
+
+        return back()->with('success', 'Dokumen alih media disetujui');
+    }
+
+    public function reject(Digitization $digitization)
+    {
+        $this->authorize('approve', $digitization);
+        $digitization->update(['status' => DigitizationStatus::Revision->value]);
+        $this->activityLog->log('reject', 'digitizations', $digitization);
+
+        return back()->with('success', 'Dokumen dikembalikan ke revisi');
+    }
+
+    public function scan(Digitization $digitization)
+    {
+        $this->authorize('scan', $digitization);
+        $digitization->update(['status' => DigitizationStatus::Scan->value]);
+        $this->activityLog->log('scan', 'digitizations', $digitization);
+
+        return back()->with('success', 'Dokumen masuk proses scanning');
+    }
+
+    public function ocr(Digitization $digitization)
+    {
+        $this->authorize('ocr', $digitization);
+        $digitization->update(['status' => DigitizationStatus::Ocr->value]);
+        $digitization->ocrResults()->create([
+            'status' => 'pending',
+            'confidence_score' => 0,
+        ]);
+        $this->activityLog->log('ocr', 'digitizations', $digitization);
+
+        return back()->with('success', 'OCR processing dimulai');
+    }
+
+    public function qc(Digitization $digitization)
+    {
+        $this->authorize('qc', $digitization);
+        $digitization->loadMissing('qualityControls');
+
+        return Inertia::render('admin/digitizations/qc', [
+            'digitization' => $digitization,
+        ]);
+    }
+
+    public function qcApprove(Digitization $digitization)
+    {
+        $this->authorize('qcApprove', $digitization);
+        $digitization->qualityControls()->create([
+            'qc_by' => auth()->id(),
+            'hasil' => 'approved',
+            'qc_at' => now(),
+        ]);
+        $digitization->update(['status' => DigitizationStatus::Qc->value]);
+        $this->activityLog->log('qc_approve', 'digitizations', $digitization);
+
+        return back()->with('success', 'QC lulus');
+    }
+
+    public function generateReport(Digitization $digitization)
+    {
+        $this->authorize('report', $digitization);
+        $digitization->load(['creator', 'archive', 'files', 'ocrResults', 'qualityControls']);
+
+        return Inertia::render('admin/digitizations/report', [
+            'digitization' => $digitization,
+        ]);
+    }
+}

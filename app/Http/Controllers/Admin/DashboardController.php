@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
+use App\Models\Archive;
+use App\Models\ArchiveDisposal;
+use App\Models\ArchiveFile;
+use App\Models\Digitization;
+use App\Models\OutgoingLetter;
+use App\Services\DashboardService;
+use Inertia\Inertia;
+
+class DashboardController extends Controller
+{
+    public function __construct(
+        private readonly DashboardService $dashboardService,
+    ) {}
+
+    public function index()
+    {
+        $summary = $this->dashboardService->getExecutiveSummary();
+        $archiveStats = $this->dashboardService->getArchiveStats();
+
+        return Inertia::render('admin/dashboard/index', [
+            'summary' => $summary,
+            'archiveStats' => $archiveStats,
+        ]);
+    }
+
+    public function pimpinan()
+    {
+        $summary = $this->dashboardService->getExecutiveSummary();
+
+        $pendingDigitizations = Digitization::whereIn('status', ['verified', 'qc'])
+            ->with('archive')
+            ->latest()
+            ->take(5)
+            ->get()
+            ->map(fn ($d) => [
+                'id' => $d->id,
+                'type' => 'digitization',
+                'description' => 'Digitasi: '.($d->archive?->judul_arsip ?? $d->nomor_register),
+                'created_at' => $d->created_at->format('Y-m-d H:i'),
+            ]);
+
+        $pendingDisposals = ArchiveDisposal::whereIn('status', ['proposed', 'reviewed'])
+            ->with('archive')
+            ->latest()
+            ->take(5)
+            ->get()
+            ->map(fn ($d) => [
+                'id' => $d->id,
+                'type' => 'disposal',
+                'description' => 'Penyusutan: '.($d->archive?->judul_arsip ?? $d->nomor_usul),
+                'created_at' => $d->created_at->format('Y-m-d H:i'),
+            ]);
+
+        $pendingLetters = OutgoingLetter::where('status', 'pending')
+            ->latest()
+            ->take(5)
+            ->get()
+            ->map(fn ($l) => [
+                'id' => $l->id,
+                'type' => 'outgoing_letter',
+                'description' => 'Surat: '.($l->nomor_surat ?? $l->perihal ?? $l->isi_surat ?? ''),
+                'created_at' => $l->created_at->format('Y-m-d H:i'),
+            ]);
+
+        $pendingApprovals = $pendingDigitizations->concat($pendingDisposals)->concat($pendingLetters);
+        $recentLogs = ActivityLog::with('user')
+            ->latest()
+            ->take(10)
+            ->get();
+
+        $monthlyArchiveTrend = $this->dashboardService->getMonthlyArchiveTrend();
+        $monthlyDigitizationTrend = $this->dashboardService->getMonthlyDigitizationTrend();
+        $monthlySuratTrend = $this->dashboardService->getMonthlySuratTrend();
+        $storageInfo = $this->dashboardService->getStorageInfo();
+        $topUnits = $this->dashboardService->getTopUnits();
+        $overdueBorrows = $this->dashboardService->getOverdueBorrows();
+
+        return Inertia::render('admin/dashboard/pimpinan', [
+            'summary' => $summary,
+            'pendingApprovals' => $pendingApprovals,
+            'recentLogs' => $recentLogs,
+            'monthlyArchiveTrend' => $monthlyArchiveTrend,
+            'monthlyDigitizationTrend' => $monthlyDigitizationTrend,
+            'monthlySuratTrend' => $monthlySuratTrend,
+            'storageInfo' => $storageInfo,
+            'topUnits' => $topUnits,
+            'overdueBorrows' => $overdueBorrows,
+        ]);
+    }
+
+    public function arsip()
+    {
+        $archiveStats = $this->dashboardService->getArchiveStats();
+        $storageInfo = [
+            'total_archives' => Archive::count(),
+            'total_files' => ArchiveFile::distinct('archive_id')->count('archive_id'),
+            'digital_percentage' => Archive::count() > 0
+                ? round(ArchiveFile::distinct('archive_id')->count('archive_id') / Archive::count() * 100, 1)
+                : 0,
+        ];
+        $recentArchives = Archive::with(['classification', 'unit'])
+            ->latest()
+            ->take(10)
+            ->get();
+
+        $monthlyArchiveTrend = $this->dashboardService->getMonthlyArchiveTrend();
+        $topUnits = $this->dashboardService->getTopUnits();
+        $topClassifications = $this->dashboardService->getTopClassifications();
+        $securityLevelDistribution = $this->dashboardService->getSecurityLevelDistribution();
+
+        // Prioritas 2 – Manajerial
+        $storageByLocation = $this->dashboardService->getStorageByLocation();
+        $retentionAlerts = $this->dashboardService->getRetentionAlerts();
+        $recentArchiveActivities = $this->dashboardService->getRecentArchiveActivities();
+
+        // Prioritas 3 – Detail
+        $digitalPerUnit = $this->dashboardService->getDigitalPerUnit();
+        $verificationProgress = $this->dashboardService->getVerificationProgress();
+        $locationDensity = $this->dashboardService->getLocationDensity();
+
+        return Inertia::render('admin/dashboard/arsip', [
+            'archiveStats' => $archiveStats,
+            'storageInfo' => $storageInfo,
+            'recentArchives' => $recentArchives,
+            'monthlyArchiveTrend' => $monthlyArchiveTrend,
+            'topUnits' => $topUnits,
+            'topClassifications' => $topClassifications,
+            'securityLevelDistribution' => $securityLevelDistribution,
+            'storageByLocation' => $storageByLocation,
+            'retentionAlerts' => $retentionAlerts,
+            'recentArchiveActivities' => $recentArchiveActivities,
+            'digitalPerUnit' => $digitalPerUnit,
+            'verificationProgress' => $verificationProgress,
+            'locationDensity' => $locationDensity,
+        ]);
+    }
+}

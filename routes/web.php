@@ -1,0 +1,263 @@
+<?php
+
+use App\Http\Controllers\Admin\ArchiveController;
+use App\Http\Controllers\Admin\ArchiveFileController;
+use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\BorrowController;
+use App\Http\Controllers\Admin\ClassificationController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DigitizationController;
+use App\Http\Controllers\Admin\DisposalController;
+use App\Http\Controllers\Admin\DispositionController;
+use App\Http\Controllers\Admin\IncomingLetterController;
+use App\Http\Controllers\Admin\LoginHistoryController;
+use App\Http\Controllers\Admin\MonitoringController;
+use App\Http\Controllers\Admin\NotificationController;
+use App\Http\Controllers\Admin\OcrResultController;
+use App\Http\Controllers\Admin\OutgoingLetterController;
+use App\Http\Controllers\Admin\PositionController;
+use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\RetentionScheduleController;
+use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SecurityLevelController;
+use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\StorageLocationController;
+use App\Http\Controllers\Admin\TagController;
+use App\Http\Controllers\Admin\UnitController;
+use App\Http\Controllers\Admin\UserController;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+
+Route::get('/', function () {
+    return Inertia::render('welcome');
+})->name('home');
+
+Route::middleware(['auth'])->group(function () {
+    Route::redirect('dashboard', '/admin/dashboard')->name('dashboard');
+});
+
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|admin_arsip|pimpinan|petugas_pengolah'])->group(function () {
+
+    // Dashboard — all roles
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
+    Route::get('dashboard/pimpinan', [DashboardController::class, 'pimpinan'])->name('dashboard.pimpinan');
+    Route::get('dashboard/arsip', [DashboardController::class, 'arsip'])->name('dashboard.arsip');
+
+    // Master Data: Unit Kerja — super_admin, admin_arsip
+    Route::middleware('role:super_admin|admin_arsip')->group(function () {
+        Route::get('units', [UnitController::class, 'index'])->name('units.index');
+        Route::get('units/create', [UnitController::class, 'create'])->name('units.create');
+        Route::post('units', [UnitController::class, 'store'])->name('units.store');
+        Route::get('units/{unit}', [UnitController::class, 'show'])->name('units.show');
+        Route::get('units/{unit}/edit', [UnitController::class, 'edit'])->name('units.edit');
+        Route::put('units/{unit}', [UnitController::class, 'update'])->name('units.update');
+        Route::delete('units/{unit}', [UnitController::class, 'destroy'])->name('units.destroy');
+
+        Route::get('positions', [PositionController::class, 'index'])->name('positions.index');
+        Route::get('positions/create', [PositionController::class, 'create'])->name('positions.create');
+        Route::post('positions', [PositionController::class, 'store'])->name('positions.store');
+        Route::get('positions/{position}', [PositionController::class, 'show'])->name('positions.show');
+        Route::get('positions/{position}/edit', [PositionController::class, 'edit'])->name('positions.edit');
+        Route::put('positions/{position}', [PositionController::class, 'update'])->name('positions.update');
+        Route::delete('positions/{position}', [PositionController::class, 'destroy'])->name('positions.destroy');
+    });
+
+    // Master Data: Klasifikasi — all roles (view), super_admin|admin_arsip (write)
+    Route::get('classifications', [ClassificationController::class, 'index'])->name('classifications.index');
+    Route::get('classifications/create', [ClassificationController::class, 'create'])->name('classifications.create')->middleware('role:super_admin|admin_arsip');
+    Route::post('classifications', [ClassificationController::class, 'store'])->name('classifications.store')->middleware('role:super_admin|admin_arsip');
+    Route::get('classifications/{classification}', [ClassificationController::class, 'show'])->name('classifications.show');
+    Route::get('classifications/{classification}/edit', [ClassificationController::class, 'edit'])->name('classifications.edit')->middleware('role:super_admin|admin_arsip');
+    Route::put('classifications/{classification}', [ClassificationController::class, 'update'])->name('classifications.update')->middleware('role:super_admin|admin_arsip');
+    Route::delete('classifications/{classification}', [ClassificationController::class, 'destroy'])->name('classifications.destroy')->middleware('role:super_admin|admin_arsip');
+
+    // Master Data: JRA — super_admin, admin_arsip, pimpinan
+    Route::get('retentions', [RetentionScheduleController::class, 'index'])->name('retentions.index');
+    Route::get('retentions/create', [RetentionScheduleController::class, 'create'])->name('retentions.create')->middleware('role:super_admin|admin_arsip');
+    Route::post('retentions', [RetentionScheduleController::class, 'store'])->name('retentions.store')->middleware('role:super_admin|admin_arsip');
+    Route::get('retentions/{retention}', [RetentionScheduleController::class, 'show'])->name('retentions.show');
+    Route::get('retentions/{retention}/edit', [RetentionScheduleController::class, 'edit'])->name('retentions.edit')->middleware('role:super_admin|admin_arsip');
+    Route::put('retentions/{retention}', [RetentionScheduleController::class, 'update'])->name('retentions.update')->middleware('role:super_admin|admin_arsip');
+    Route::delete('retentions/{retention}', [RetentionScheduleController::class, 'destroy'])->name('retentions.destroy')->middleware('role:super_admin|admin_arsip');
+
+    // Master Data: SKKA — super_admin, admin_arsip, pimpinan
+    Route::get('security-levels', [SecurityLevelController::class, 'index'])->name('security-levels.index');
+    Route::get('security-levels/create', [SecurityLevelController::class, 'create'])->name('security-levels.create')->middleware('role:super_admin|admin_arsip');
+    Route::post('security-levels', [SecurityLevelController::class, 'store'])->name('security-levels.store')->middleware('role:super_admin|admin_arsip');
+    Route::get('security-levels/{securityLevel}', [SecurityLevelController::class, 'show'])->name('security-levels.show');
+    Route::get('security-levels/{securityLevel}/edit', [SecurityLevelController::class, 'edit'])->name('security-levels.edit')->middleware('role:super_admin|admin_arsip');
+    Route::put('security-levels/{securityLevel}', [SecurityLevelController::class, 'update'])->name('security-levels.update')->middleware('role:super_admin|admin_arsip');
+    Route::delete('security-levels/{securityLevel}', [SecurityLevelController::class, 'destroy'])->name('security-levels.destroy')->middleware('role:super_admin|admin_arsip');
+
+    // Arsip Dinamis — all roles
+    Route::get('archives', [ArchiveController::class, 'index'])->name('archives.index');
+    Route::get('archives/create', [ArchiveController::class, 'create'])->name('archives.create');
+    Route::post('archives', [ArchiveController::class, 'store'])->name('archives.store');
+    Route::get('archives/generate-number', [ArchiveController::class, 'generateNumber'])->name('archives.generate-number');
+    Route::get('archives/aktif', [ArchiveController::class, 'aktif'])->name('archives.aktif');
+    Route::get('archives/inaktif', [ArchiveController::class, 'inaktif'])->name('archives.inaktif');
+    Route::get('archives/{archive}', [ArchiveController::class, 'show'])->name('archives.show');
+    Route::get('archives/{archive}/edit', [ArchiveController::class, 'edit'])->name('archives.edit');
+    Route::put('archives/{archive}', [ArchiveController::class, 'update'])->name('archives.update');
+    Route::delete('archives/{archive}', [ArchiveController::class, 'destroy'])->name('archives.destroy');
+    Route::post('archives/{archive}/verify', [ArchiveController::class, 'verify'])->name('archives.verify');
+    Route::post('archives/{archive}/approve', [ArchiveController::class, 'approve'])->name('archives.approve');
+    Route::post('archives/{archive}/reject', [ArchiveController::class, 'reject'])->name('archives.reject');
+    Route::get('archives/{archive}/download', [ArchiveController::class, 'download'])->name('archives.download');
+    Route::post('archives/{archive}/change-status/{status}', [ArchiveController::class, 'changeStatus'])->name('archives.change-status');
+    Route::get('archives/{archive}/qr-data', [ArchiveController::class, 'qrData'])->name('archives.qr-data');
+    Route::post('archives/{archive}/generate-qr', [ArchiveController::class, 'generateQr'])->name('archives.generate-qr');
+    Route::get('archives/{archive}/export-pdf', [ArchiveController::class, 'exportPdf'])->name('archives.export-pdf');
+
+    // Alih Media — all roles
+    Route::get('digitizations', [DigitizationController::class, 'index'])->name('digitizations.index');
+    Route::get('digitizations/create', [DigitizationController::class, 'create'])->name('digitizations.create');
+    Route::post('digitizations', [DigitizationController::class, 'store'])->name('digitizations.store');
+    Route::get('digitizations/{digitization}', [DigitizationController::class, 'show'])->name('digitizations.show');
+    Route::post('digitizations/{digitization}/verify', [DigitizationController::class, 'verify'])->name('digitizations.verify');
+    Route::post('digitizations/{digitization}/approve', [DigitizationController::class, 'approve'])->name('digitizations.approve');
+    Route::post('digitizations/{digitization}/reject', [DigitizationController::class, 'reject'])->name('digitizations.reject');
+    Route::post('digitizations/{digitization}/scan', [DigitizationController::class, 'scan'])->name('digitizations.scan');
+    Route::post('digitizations/{digitization}/ocr', [DigitizationController::class, 'ocr'])->name('digitizations.ocr');
+    Route::get('digitizations/{digitization}/qc', [DigitizationController::class, 'qc'])->name('digitizations.qc');
+    Route::post('digitizations/{digitization}/qc-approve', [DigitizationController::class, 'qcApprove'])->name('digitizations.qc-approve');
+    Route::get('digitizations/{digitization}/report', [DigitizationController::class, 'generateReport'])->name('digitizations.report');
+
+    // Surat Masuk — all roles
+    Route::get('incoming-letters', [IncomingLetterController::class, 'index'])->name('incoming-letters.index');
+    Route::get('incoming-letters/create', [IncomingLetterController::class, 'create'])->name('incoming-letters.create');
+    Route::post('incoming-letters', [IncomingLetterController::class, 'store'])->name('incoming-letters.store');
+    Route::get('incoming-letters/{incomingLetter}', [IncomingLetterController::class, 'show'])->name('incoming-letters.show');
+    Route::post('incoming-letters/{incomingLetter}/verify', [IncomingLetterController::class, 'verify'])->name('incoming-letters.verify');
+
+    // Surat Keluar — all roles
+    Route::get('outgoing-letters', [OutgoingLetterController::class, 'index'])->name('outgoing-letters.index');
+    Route::get('outgoing-letters/create', [OutgoingLetterController::class, 'create'])->name('outgoing-letters.create');
+    Route::post('outgoing-letters', [OutgoingLetterController::class, 'store'])->name('outgoing-letters.store');
+    Route::get('outgoing-letters/{outgoingLetter}', [OutgoingLetterController::class, 'show'])->name('outgoing-letters.show');
+    Route::post('outgoing-letters/{outgoingLetter}/review', [OutgoingLetterController::class, 'review'])->name('outgoing-letters.review');
+    Route::post('outgoing-letters/{outgoingLetter}/approve', [OutgoingLetterController::class, 'approve'])->name('outgoing-letters.approve');
+    Route::post('outgoing-letters/{outgoingLetter}/sign', [OutgoingLetterController::class, 'sign'])->name('outgoing-letters.sign');
+    Route::post('outgoing-letters/{outgoingLetter}/send', [OutgoingLetterController::class, 'send'])->name('outgoing-letters.send');
+
+    // Disposisi — all roles
+    Route::get('dispositions', [DispositionController::class, 'index'])->name('dispositions.index');
+    Route::get('dispositions/create', [DispositionController::class, 'create'])->name('dispositions.create');
+    Route::post('dispositions', [DispositionController::class, 'store'])->name('dispositions.store');
+    Route::post('dispositions/{disposition}/complete', [DispositionController::class, 'complete'])->name('dispositions.complete');
+    Route::get('dispositions/{disposition}/edit', [DispositionController::class, 'edit'])->name('dispositions.edit');
+    Route::put('dispositions/{disposition}', [DispositionController::class, 'update'])->name('dispositions.update');
+    Route::post('dispositions/{disposition}/cancel', [DispositionController::class, 'cancel'])->name('dispositions.cancel');
+
+    // Peminjaman — all roles
+    Route::get('borrows', [BorrowController::class, 'index'])->name('borrows.index');
+    Route::get('borrows/create', [BorrowController::class, 'create'])->name('borrows.create');
+    Route::post('borrows', [BorrowController::class, 'store'])->name('borrows.store');
+    Route::post('borrows/{archiveBorrow}/approve', [BorrowController::class, 'approve'])->name('borrows.approve');
+    Route::post('borrows/{archiveBorrow}/reject', [BorrowController::class, 'reject'])->name('borrows.reject');
+    Route::post('borrows/{archiveBorrow}/return', [BorrowController::class, 'return'])->name('borrows.return');
+
+    // Penyusutan — super_admin, admin_arsip, pimpinan
+    Route::middleware('role:super_admin|admin_arsip|pimpinan')->group(function () {
+        Route::get('disposals', [DisposalController::class, 'index'])->name('disposals.index');
+        Route::get('disposals/create', [DisposalController::class, 'create'])->name('disposals.create');
+        Route::post('disposals', [DisposalController::class, 'store'])->name('disposals.store');
+        Route::post('disposals/{archiveDisposal}/submit', [DisposalController::class, 'submit'])->name('disposals.submit');
+        Route::post('disposals/{archiveDisposal}/review', [DisposalController::class, 'review'])->name('disposals.review');
+        Route::post('disposals/{archiveDisposal}/approve', [DisposalController::class, 'approve'])->name('disposals.approve');
+        Route::post('disposals/{archiveDisposal}/destroy', [DisposalController::class, 'destroy'])->name('disposals.destroy');
+        Route::post('disposals/{archiveDisposal}/transfer', [DisposalController::class, 'transfer'])->name('disposals.transfer');
+    });
+
+    // Laporan — all roles
+    Route::get('reports/archives', [ReportController::class, 'archives'])->name('reports.archives');
+    Route::get('reports/digitizations', [ReportController::class, 'digitizations'])->name('reports.digitizations');
+    Route::get('reports/disposals', [ReportController::class, 'disposals'])->name('reports.disposals');
+    Route::get('reports/borrowings', [ReportController::class, 'borrowings'])->name('reports.borrowings');
+    Route::get('reports/export-pdf', [ReportController::class, 'showExportPdf'])->name('reports.show-export-pdf');
+    Route::get('reports/export-excel', [ReportController::class, 'showExportExcel'])->name('reports.show-export-excel');
+    Route::post('reports/export-pdf', [ReportController::class, 'exportPdf'])->name('reports.export-pdf');
+    Route::post('reports/export-excel', [ReportController::class, 'exportExcel'])->name('reports.export-excel');
+
+    // Audit Trail — super_admin, admin_arsip, pimpinan
+    Route::middleware('role:super_admin|admin_arsip|pimpinan')->group(function () {
+        Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+        Route::get('audit-logs/export', [AuditLogController::class, 'export'])->name('audit-logs.export');
+    });
+
+    // Settings — super_admin only
+    Route::middleware('role:super_admin')->group(function () {
+        Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
+        Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
+        Route::post('settings/backup', [SettingController::class, 'backup'])->name('settings.backup');
+        Route::post('settings/restore', [SettingController::class, 'restore'])->name('settings.restore');
+    });
+
+    // User Management — super_admin only
+    Route::middleware('role:super_admin')->group(function () {
+        Route::get('users', [UserController::class, 'index'])->name('users.index');
+        Route::get('users/create', [UserController::class, 'create'])->name('users.create');
+        Route::post('users', [UserController::class, 'store'])->name('users.store');
+        Route::get('users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
+        Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::delete('users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+        Route::patch('users/{user}/activate', [UserController::class, 'activate'])->name('users.activate');
+        Route::patch('users/{user}/deactivate', [UserController::class, 'deactivate'])->name('users.deactivate');
+        Route::patch('users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
+    });
+
+    // Role Management — super_admin only
+    Route::middleware('role:super_admin')->group(function () {
+        Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
+        Route::get('roles/create', [RoleController::class, 'create'])->name('roles.create');
+        Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
+        Route::get('roles/{role}/edit', [RoleController::class, 'edit'])->name('roles.edit');
+        Route::put('roles/{role}', [RoleController::class, 'update'])->name('roles.update');
+        Route::delete('roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
+    });
+
+    // File Arsip
+    Route::post('archives/{archive}/upload', [ArchiveFileController::class, 'upload'])->name('archives.upload');
+    Route::delete('archive-files/{archiveFile}', [ArchiveFileController::class, 'destroy'])->name('archive-files.destroy');
+    Route::get('archive-files/{archiveFile}/download', [ArchiveFileController::class, 'download'])->name('archive-files.download');
+    Route::get('archive-files/{archiveFile}/view', [ArchiveFileController::class, 'view'])->name('archive-files.view');
+    Route::get('archives/{archive}/files', [ArchiveFileController::class, 'versions'])->name('archive-files.versions');
+    Route::post('archive-files/{archiveFile}/restore-version', [ArchiveFileController::class, 'restoreVersion'])->name('archive-files.restore-version');
+
+    // OCR
+    Route::get('ocr-results', [OcrResultController::class, 'index'])->name('ocr-results.index');
+    Route::get('ocr-results/{ocrResult}', [OcrResultController::class, 'show'])->name('ocr-results.show');
+    Route::post('ocr-results/{ocrResult}/reprocess', [OcrResultController::class, 'reprocess'])->name('ocr-results.reprocess');
+
+    // Notifications
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/{id}/read', [NotificationController::class, 'read'])->name('notifications.read');
+    Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+
+    // Tags
+    Route::get('tags', [TagController::class, 'index'])->name('tags.index');
+    Route::get('tags/create', [TagController::class, 'create'])->name('tags.create');
+    Route::post('tags', [TagController::class, 'store'])->name('tags.store');
+    Route::get('tags/{archiveTag}', [TagController::class, 'show'])->name('tags.show');
+    Route::get('tags/{archiveTag}/edit', [TagController::class, 'edit'])->name('tags.edit');
+    Route::put('tags/{archiveTag}', [TagController::class, 'update'])->name('tags.update');
+    Route::delete('tags/{archiveTag}', [TagController::class, 'destroy'])->name('tags.destroy');
+
+    // Lokasi Penyimpanan — super_admin, admin_arsip
+    Route::middleware('role:super_admin|admin_arsip')->group(function () {
+        Route::get('storage-locations', [StorageLocationController::class, 'index'])->name('storage-locations.index');
+        Route::get('storage-locations/create', [StorageLocationController::class, 'create'])->name('storage-locations.create');
+        Route::post('storage-locations', [StorageLocationController::class, 'store'])->name('storage-locations.store');
+        Route::get('storage-locations/{storageLocation}', [StorageLocationController::class, 'show'])->name('storage-locations.show');
+        Route::get('storage-locations/{storageLocation}/edit', [StorageLocationController::class, 'edit'])->name('storage-locations.edit');
+        Route::put('storage-locations/{storageLocation}', [StorageLocationController::class, 'update'])->name('storage-locations.update');
+        Route::delete('storage-locations/{storageLocation}', [StorageLocationController::class, 'destroy'])->name('storage-locations.destroy');
+    });
+
+    // Monitoring
+    Route::get('monitoring/activities', [MonitoringController::class, 'activities'])->name('monitoring.activities');
+    Route::get('monitoring/login-history', [LoginHistoryController::class, 'index'])->name('monitoring.login-history');
+});
+
+require __DIR__.'/settings.php';
+require __DIR__.'/auth.php';

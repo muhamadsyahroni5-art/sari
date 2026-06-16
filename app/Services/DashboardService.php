@@ -1,0 +1,339 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\ArchiveStatus;
+use App\Enums\BorrowStatus;
+use App\Enums\DigitizationStatus;
+use App\Enums\DisposalStatus;
+use App\Models\ActivityLog;
+use App\Models\Archive;
+use App\Models\ArchiveBorrow;
+use App\Models\ArchiveClassification;
+use App\Models\ArchiveDisposal;
+use App\Models\ArchiveFile;
+use App\Models\Digitization;
+use App\Models\IncomingLetter;
+use App\Models\OutgoingLetter;
+use App\Models\SecurityLevel;
+use App\Models\StorageLocation;
+use App\Models\Unit;
+use Carbon\Carbon;
+
+class DashboardService
+{
+    public function getExecutiveSummary(): array
+    {
+        return [
+            'total_archives' => Archive::count(),
+            'active_archives' => Archive::where('status', ArchiveStatus::Active->value)->count(),
+            'inactive_archives' => Archive::where('status', ArchiveStatus::Inactive->value)->count(),
+            'digitizations' => Digitization::count(),
+            'pending_qc' => Digitization::where('status', DigitizationStatus::Qc->value)->count(),
+            'active_borrows' => ArchiveBorrow::where('status', BorrowStatus::Borrowed->value)->count(),
+            'active_archives_borrowed' => ArchiveBorrow::where('status', BorrowStatus::Borrowed->value)->count(),
+            'pending_borrows' => ArchiveBorrow::where('status', BorrowStatus::Requested->value)->count(),
+            'pending_disposals' => ArchiveDisposal::whereIn('status', [DisposalStatus::Proposed->value, DisposalStatus::Reviewed->value])->count(),
+            'incoming_letters_today' => IncomingLetter::whereDate('created_at', today())->count(),
+            'outgoing_letters_today' => OutgoingLetter::whereDate('created_at', today())->count(),
+        ];
+    }
+
+    public function getArchiveStats(): array
+    {
+        return [
+            'by_status' => Archive::selectRaw('status, count(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status')
+                ->toArray(),
+            'by_unit' => Archive::selectRaw('kode_unit, count(*) as total')
+                ->groupBy('kode_unit')
+                ->pluck('total', 'kode_unit')
+                ->toArray(),
+            'by_year' => Archive::selectRaw('tahun, count(*) as total')
+                ->groupBy('tahun')
+                ->orderBy('tahun')
+                ->pluck('total', 'tahun')
+                ->toArray(),
+        ];
+    }
+
+    private function monthlyCounts(string $modelClass, int $months = 12, ?string $dateField = 'created_at'): array
+    {
+        $start = Carbon::now()->subMonths($months - 1)->startOfMonth();
+
+        $raw = $modelClass::where($dateField, '>=', $start)
+            ->get()
+            ->groupBy(fn ($item) => $item->{$dateField}->format('Y-m'))
+            ->map(fn ($group) => $group->count());
+
+        $labels = [];
+        $values = [];
+        for ($i = 0; $i < $months; $i++) {
+            $date = Carbon::now()->subMonths($months - 1 - $i);
+            $key = $date->format('Y-m');
+            $labels[] = $date->isoFormat('MMM Y');
+            $values[] = (int) ($raw[$key] ?? 0);
+        }
+
+        return ['labels' => $labels, 'values' => $values];
+    }
+
+    public function getMonthlyArchiveTrend(int $months = 12): array
+    {
+        return $this->monthlyCounts(Archive::class, $months);
+    }
+
+    public function getMonthlyDigitizationTrend(int $months = 12): array
+    {
+        return $this->monthlyCounts(Digitization::class, $months);
+    }
+
+    public function getMonthlySuratTrend(int $months = 12): array
+    {
+        $start = Carbon::now()->subMonths($months - 1)->startOfMonth();
+
+        $masuk = IncomingLetter::where('created_at', '>=', $start)
+            ->get()
+            ->groupBy(fn ($item) => $item->created_at->format('Y-m'))
+            ->map(fn ($group) => $group->count());
+
+        $keluar = OutgoingLetter::where('created_at', '>=', $start)
+            ->get()
+            ->groupBy(fn ($item) => $item->created_at->format('Y-m'))
+            ->map(fn ($group) => $group->count());
+
+        $labels = [];
+        $masukValues = [];
+        $keluarValues = [];
+
+        for ($i = 0; $i < $months; $i++) {
+            $date = Carbon::now()->subMonths($months - 1 - $i);
+            $key = $date->format('Y-m');
+            $labels[] = $date->isoFormat('MMM Y');
+            $masukValues[] = (int) ($masuk[$key] ?? 0);
+            $keluarValues[] = (int) ($keluar[$key] ?? 0);
+        }
+
+        return [
+            'labels' => $labels,
+            'incoming' => $masukValues,
+            'outgoing' => $keluarValues,
+        ];
+    }
+
+    public function getStorageInfo(): array
+    {
+        $totalArchives = Archive::count();
+        $totalFiles = ArchiveFile::distinct('archive_id')->count('archive_id');
+        $totalFileSize = ArchiveFile::sum('file_size') ?? 0;
+        $digitalPercentage = $totalArchives > 0
+            ? round($totalFiles / $totalArchives * 100, 1)
+            : 0;
+
+        $fileSizeMB = round($totalFileSize / 1048576, 1);
+        $fileSizeGB = round($totalFileSize / 1073741824, 2);
+
+        $capacityMB = 5120; // asumsi 5GB kapasitas — bisa disesuaikan
+
+        return [
+            'total_archives' => $totalArchives,
+            'total_files' => $totalFiles,
+            'digital_percentage' => $digitalPercentage,
+            'file_size_mb' => $fileSizeMB,
+            'file_size_gb' => $fileSizeGB,
+            'capacity_mb' => $capacityMB,
+            'usage_percentage' => $capacityMB > 0 ? round(min(($fileSizeMB / $capacityMB) * 100, 100), 1) : 0,
+        ];
+    }
+
+    public function getTopUnits(int $limit = 5): array
+    {
+        return Archive::selectRaw('kode_unit, count(*) as total')
+            ->groupBy('kode_unit')
+            ->orderByDesc('total')
+            ->limit($limit)
+            ->get()
+            ->map(fn ($item) => [
+                'kode_unit' => $item->kode_unit,
+                'total' => $item->total,
+            ])
+            ->toArray();
+    }
+
+    public function getOverdueBorrows(): int
+    {
+        return ArchiveBorrow::where('status', BorrowStatus::Borrowed->value)
+            ->whereDate('batas_waktu', '<', today())
+            ->count();
+    }
+
+    public function getTopClassifications(int $limit = 5): array
+    {
+        return ArchiveClassification::selectRaw('archive_classifications.nama_klasifikasi, count(*) as total')
+            ->join('archives', 'archives.kode_klasifikasi', '=', 'archive_classifications.kode_klasifikasi')
+            ->groupBy('archive_classifications.id', 'archive_classifications.nama_klasifikasi')
+            ->orderByDesc('total')
+            ->limit($limit)
+            ->pluck('total', 'nama_klasifikasi')
+            ->toArray();
+    }
+
+    public function getSecurityLevelDistribution(): array
+    {
+        $raw = SecurityLevel::selectRaw('security_levels.nama_tingkat, count(archives.id) as total')
+            ->leftJoin('archives', 'archives.security_level_id', '=', 'security_levels.id')
+            ->groupBy('security_levels.id', 'security_levels.nama_tingkat')
+            ->orderByDesc('total')
+            ->pluck('total', 'nama_tingkat');
+
+        $result = [];
+        foreach ($raw as $name => $count) {
+            $result[] = ['name' => $name, 'total' => (int) $count];
+        }
+
+        return $result;
+    }
+
+    // ─── Prioritas 2 (Manajerial) ───────────────────────────────
+
+    public function getStorageByLocation(): array
+    {
+        return StorageLocation::withCount('archives')
+            ->orderByDesc('archives_count')
+            ->get()
+            ->filter(fn ($loc) => $loc->archives_count > 0)
+            ->values()
+            ->map(fn ($loc) => [
+                'location' => $loc->display_name,
+                'ruang' => $loc->ruang,
+                'rak' => $loc->rak,
+                'box' => $loc->box,
+                'total' => $loc->archives_count,
+            ])
+            ->toArray();
+    }
+
+    public function getRetentionAlerts(int $limit = 10): array
+    {
+        $now = Carbon::now()->year;
+
+        $alerts = Archive::whereNotNull('retention_schedule_id')
+            ->whereNotNull('tahun')
+            ->with('retentionSchedule')
+            ->get()
+            ->filter(function ($archive) use ($now) {
+                $schedule = $archive->retentionSchedule;
+                if (! $schedule) {
+                    return false;
+                }
+
+                $yearsSince = $now - (int) $archive->tahun;
+                $batasAktif = (int) $schedule->retensi_aktif_tahun;
+                $batasInaktif = (int) $schedule->retensi_inaktif_tahun;
+
+                if ($archive->status === ArchiveStatus::Active) {
+                    return $yearsSince >= ($batasAktif - 1);
+                }
+
+                if ($archive->status === ArchiveStatus::Inactive) {
+                    return $yearsSince >= ($batasAktif + $batasInaktif - 1);
+                }
+
+                return false;
+            })
+            ->sortByDesc(fn ($a) => $a->tahun)
+            ->take($limit)
+            ->values()
+            ->map(fn ($a) => [
+                'id' => $a->id,
+                'nomor_arsip' => $a->nomor_arsip,
+                'judul_arsip' => $a->judul_arsip,
+                'status' => $a->status->value,
+                'tahun' => $a->tahun,
+                'nasib_akhir' => $a->retentionSchedule?->nasib_akhir,
+                'keterangan' => $a->retentionSchedule
+                    ? sprintf('Retensi aktif %d th, inaktif %d th', $a->retentionSchedule->retensi_aktif_tahun, $a->retentionSchedule->retensi_inaktif_tahun)
+                    : '',
+            ])
+            ->toArray();
+
+        return $alerts;
+    }
+
+    public function getRecentArchiveActivities(int $limit = 10): array
+    {
+        return ActivityLog::whereIn('module', ['archive', 'digitization', 'archive_borrow', 'archive_disposal'])
+            ->with('user')
+            ->latest()
+            ->take($limit)
+            ->get()
+            ->map(fn ($log) => [
+                'id' => $log->id,
+                'user' => $log->user?->name ?? 'System',
+                'action' => $log->action,
+                'module' => $log->module,
+                'description' => $log->description,
+                'created_at' => $log->created_at->diffForHumans(),
+            ])
+            ->toArray();
+    }
+
+    // ─── Prioritas 3 (Detail) ───────────────────────────────────
+
+    public function getDigitalPerUnit(): array
+    {
+        $units = Unit::whereHas('archives')->withCount('archives')->get();
+
+        $result = [];
+        foreach ($units as $unit) {
+            $totalArchives = $unit->archives_count;
+            $digitalCount = ArchiveFile::whereHas('archive', fn ($q) => $q->where('kode_unit', $unit->kode_unit))
+                ->distinct('archive_id')
+                ->count('archive_id');
+
+            $result[] = [
+                'kode_unit' => $unit->kode_unit,
+                'nama_unit' => $unit->nama_unit,
+                'total' => $totalArchives,
+                'digital' => $digitalCount,
+                'fisik' => $totalArchives - $digitalCount,
+                'persentase_digital' => $totalArchives > 0 ? round($digitalCount / $totalArchives * 100, 1) : 0,
+            ];
+        }
+
+        usort($result, fn ($a, $b) => $b['total'] <=> $a['total']);
+
+        return $result;
+    }
+
+    public function getVerificationProgress(): array
+    {
+        $total = Archive::count();
+        $verified = Archive::whereNotNull('verified_by')->count();
+        $pending = $total - $verified;
+
+        return [
+            'total' => $total,
+            'verified' => $verified,
+            'pending' => $pending,
+            'persentase' => $total > 0 ? round($verified / $total * 100, 1) : 0,
+        ];
+    }
+
+    public function getLocationDensity(): array
+    {
+        return StorageLocation::withCount('archives')
+            ->orderByDesc('archives_count')
+            ->get()
+            ->filter(fn ($loc) => $loc->archives_count > 0)
+            ->values()
+            ->map(fn ($loc) => [
+                'location' => $loc->display_name,
+                'ruang' => $loc->ruang,
+                'rak' => $loc->rak,
+                'total' => $loc->archives_count,
+            ])
+            ->toArray();
+    }
+}

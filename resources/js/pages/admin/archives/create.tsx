@@ -1,0 +1,310 @@
+import AppLayout from '@/layouts/app-layout';
+import { type BreadcrumbItem } from '@/types';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { ArrowLeft, Clock, FileArchive, Save, ShieldCheck } from 'lucide-react';
+import CardBox from '@/components/shared/CardBox';
+import FlashMessages from '@/components/flash-messages';
+import { useMemo, useEffect, useState } from 'react';
+
+const breadcrumbs: BreadcrumbItem[] = [
+    { title: 'Arsip', href: '/admin/archives' },
+    { title: 'Daftar Arsip', href: '/admin/archives' },
+    { title: 'Tambah', href: '/admin/archives/create' },
+];
+
+interface Option { id: number; [key: string]: unknown; }
+interface Classification extends Option { kode_klasifikasi: string; nama_klasifikasi: string; }
+interface SecurityLevel extends Option { nama_tingkat: string; }
+interface Unit { kode_unit: string; nama_unit: string; }
+interface StorageLocation { id: number; ruang: string; rak: string | null; box: string | null; map: string | null; display_name: string; }
+interface RetentionSchedule { id: number; classification_id: number | null; kode_klasifikasi: string; jenis_arsip: string; retensi_aktif_tahun: number; retensi_inaktif_tahun: number; nasib_akhir: string; dasar_pertimbangan: string | null; classification: { id: number; nama_klasifikasi: string } | null; }
+
+export default function ArchivesCreate({
+    classifications, securityLevels, units, storageLocations, retentionSchedules,
+}: { classifications: Classification[]; securityLevels: SecurityLevel[]; units: Unit[]; storageLocations: StorageLocation[]; retentionSchedules: RetentionSchedule[] }) {
+    const { props } = usePage();
+    const flash = props.flash as Record<string, string> | undefined;
+    const { data, setData, post, processing, errors } = useForm({
+        nomor_arsip: '', judul_arsip: '', uraian: '', kode_klasifikasi: '', kode_unit: '',
+        security_level_id: '', tahun: '', storage_location_id: '', retention_schedule_id: '',
+        jumlah_berkas: '', satuan: 'berkas', keterangan: '', status: 'active',
+        selected_classification_id: '',
+    });
+
+    const [generating, setGenerating] = useState(false);
+
+    const matchingJra = useMemo(() =>
+        retentionSchedules.filter(rs => rs.kode_klasifikasi === data.kode_klasifikasi),
+        [retentionSchedules, data.kode_klasifikasi]
+    );
+
+    useEffect(() => {
+        if (matchingJra.length === 1 && data.retention_schedule_id !== String(matchingJra[0].id)) {
+            setData('retention_schedule_id', String(matchingJra[0].id));
+        }
+        if (matchingJra.length !== 1 && data.retention_schedule_id) {
+            setData('retention_schedule_id', '');
+        }
+    }, [data.kode_klasifikasi, matchingJra]);
+
+    useEffect(() => {
+        if (!data.kode_klasifikasi || !data.tahun) return;
+
+        let cancelled = false;
+        setGenerating(true);
+
+        fetch(`/admin/archives/generate-number?kode_klasifikasi=${encodeURIComponent(data.kode_klasifikasi)}&tahun=${encodeURIComponent(data.tahun)}`)
+            .then(res => res.json())
+            .then(json => {
+                if (!cancelled && json.number) {
+                    setData('nomor_arsip', json.number);
+                }
+            })
+            .finally(() => { if (!cancelled) setGenerating(false); });
+
+        return () => { cancelled = true; };
+    }, [data.kode_klasifikasi, data.tahun]);
+
+    function submit(e: React.FormEvent) {
+        e.preventDefault();
+        post('/admin/archives');
+    }
+
+    function inputClass(error?: string) {
+        return `rounded-md border border-input bg-transparent dark:bg-transparent w-full text-sm px-3 py-2.5 focus:border-primary dark:focus:border-primary outline-hidden shadow-none ring-offset-0 ring-transparent ${error ? 'border-error' : ''}`;
+    }
+
+    function label(text: string, required?: boolean) {
+        return <label className="text-sm font-medium text-foreground">{text}{required && <span className="text-error"> *</span>}</label>;
+    }
+
+    function errorMsg(msg?: string) {
+        return msg ? <p className="text-xs text-error mt-1">{msg}</p> : null;
+    }
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title="Tambah Arsip" />
+            <div className="flex flex-col gap-6">
+                <div className="flex items-center gap-4">
+                    <Link href="/admin/archives" className="hover:bg-lightprimary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-primary transition-all">
+                        <ArrowLeft className="size-4" />
+                        Kembali
+                    </Link>
+                    <div>
+                        <h1 className="card-title">Tambah Arsip</h1>
+                        <p className="text-muted-foreground text-xs mt-0.5">Buat data arsip baru</p>
+                    </div>
+                </div>
+
+                <FlashMessages success={flash?.success} error={flash?.error} />
+
+                <CardBox className="border-l-4 border-l-primary">
+                    <div className="p-4">
+                        <h3 className="text-sm font-semibold text-primary">Klasifikasi Arsip — KMA 808/2024</h3>
+                        <ul className="space-y-1.5 text-xs text-muted-foreground mt-2">
+                            <li className="flex items-start gap-2"><span className="mt-1 inline-block size-1.5 shrink-0 rounded-full bg-primary" /><strong>Arsip Dinamis</strong> — Arsip yang masih dipergunakan langsung dalam kegiatan pencipta arsip</li>
+                            <li className="flex items-start gap-2 pl-4"><span className="mt-1 inline-block size-1.5 shrink-0 rounded-full bg-success" /><strong>Arsip Aktif</strong> — Frekuensi penggunaan tinggi dan/atau terus-menerus</li>
+                            <li className="flex items-start gap-2 pl-4"><span className="mt-1 inline-block size-1.5 shrink-0 rounded-full bg-warning" /><strong>Arsip Inaktif</strong> — Frekuensi penggunaan sudah rendah</li>
+                        </ul>
+                    </div>
+                </CardBox>
+
+                <form onSubmit={submit} className="space-y-6">
+                    <CardBox title="Identitas Arsip" subtitle="Informasi dasar arsip">
+                        <div className="p-6">
+                            <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-3">
+                                <div className="space-y-2 lg:col-span-3">
+                                    {label('Judul Arsip', true)}
+                                    <input id="judul_arsip" type="text" value={data.judul_arsip} onChange={e => setData('judul_arsip', e.target.value)}
+                                        className={inputClass(errors.judul_arsip)}
+                                        placeholder="[Tanggal]_[JenisDokumen]_[NomorRef]_[Deskripsi]" />
+                                    {errorMsg(errors.judul_arsip)}
+                                </div>
+                                <div className="space-y-2">
+                                    {label('Nomor Arsip', true)}
+                                    <div className="relative">
+                                        <input id="nomor_arsip" type="text" value={data.nomor_arsip} readOnly
+                                            className="rounded-md border border-input bg-muted w-full text-sm px-3 py-2.5 outline-hidden"
+                                            placeholder="Otomatis" />
+                                        {generating && <span className="absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">Memuat...</span>}
+                                    </div>
+                                    {errorMsg(errors.nomor_arsip)}
+                                </div>
+                                <div className="space-y-2">
+                                    {label('Klasifikasi', true)}
+                                    <select id="selected_classification_id" value={data.selected_classification_id} onChange={e => {
+                                        const id = e.target.value;
+                                        const c = classifications.find(cl => cl.id.toString() === id);
+                                        setData(data => ({ ...data, selected_classification_id: id, kode_klasifikasi: c?.kode_klasifikasi ?? '' }));
+                                    }} className={inputClass(errors.kode_klasifikasi)}>
+                                        <option value="">Pilih klasifikasi</option>
+                                        {classifications.map((c) => (<option key={c.id} value={c.id}>{c.nama_klasifikasi} ({c.kode_klasifikasi})</option>))}
+                                    </select>
+                                    {errorMsg(errors.kode_klasifikasi)}
+                                </div>
+                                <div className="space-y-2">
+                                    {label('Tahun')}
+                                    <input id="tahun" type="number" value={data.tahun} onChange={e => setData('tahun', e.target.value)}
+                                        className={inputClass(errors.tahun)}
+                                        placeholder="Contoh: 2024" />
+                                    {errorMsg(errors.tahun)}
+                                </div>
+                                <div className="space-y-2 lg:col-span-3">
+                                    {label('Uraian')}
+                                    <textarea id="uraian" value={data.uraian} onChange={e => setData('uraian', e.target.value)} rows={3}
+                                        className="form-control-textarea" placeholder="Deskripsikan isi arsip secara singkat" />
+                                    {errorMsg(errors.uraian)}
+                                </div>
+                            </div>
+                        </div>
+                    </CardBox>
+
+                    {data.kode_klasifikasi && (
+                        <CardBox title="Jadwal Retensi Arsip (JRA)" subtitle="Aturan penyimpanan berdasarkan klasifikasi yang dipilih">
+                            <div className="p-6">
+                                {matchingJra.length > 0 ? (
+                                    <div className="space-y-3">
+                                        {matchingJra.map((jra) => (
+                                            <label key={jra.id} className={`flex cursor-pointer items-start gap-4 rounded-lg border p-4 transition-all ${data.retention_schedule_id === String(jra.id) ? 'border-primary bg-lightprimary' : 'border-input hover:border-primary'}`}>
+                                                <input type="radio" name="retention_schedule_id" value={jra.id} checked={data.retention_schedule_id === String(jra.id)} onChange={e => setData('retention_schedule_id', e.target.value)} className="mt-1 size-4 accent-primary" />
+                                                <div className="flex-1 space-y-2">
+                                                    <p className="text-sm font-semibold text-primary">{jra.jenis_arsip}</p>
+                                                    <div className="grid grid-cols-3 gap-3 text-xs">
+                                                        <div className="rounded-lg bg-lightprimary p-2 text-center">
+                                                            <p className="text-muted-foreground">Retensi Aktif</p>
+                                                            <p className="text-sm font-bold text-primary">{jra.retensi_aktif_tahun} tahun</p>
+                                                        </div>
+                                                        <div className="rounded-lg bg-lightwarning p-2 text-center">
+                                                            <p className="text-muted-foreground">Retensi Inaktif</p>
+                                                            <p className="text-sm font-bold text-warning-emphasis">{jra.retensi_inaktif_tahun} tahun</p>
+                                                        </div>
+                                                        <div className={`rounded-lg p-2 text-center ${jra.nasib_akhir === 'permanen' ? 'bg-lightinfo' : 'bg-lighterror'}`}>
+                                                            <p className="text-muted-foreground">Nasib Akhir</p>
+                                                            <p className={`text-sm font-bold ${jra.nasib_akhir === 'permanen' ? 'text-info-emphasis' : 'text-error-emphasis'}`}>{jra.nasib_akhir}</p>
+                                                        </div>
+                                                    </div>
+                                                    {jra.dasar_pertimbangan && <p className="text-muted-foreground mt-1 text-[10px] italic">Dasar: {jra.dasar_pertimbangan}</p>}
+                                                </div>
+                                            </label>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center gap-3 rounded-lg border border-dashed border-muted-foreground/20 p-4">
+                                        <ShieldCheck className="size-5 text-muted-foreground/40" />
+                                        <p className="text-muted-foreground text-xs">Belum ada JRA untuk klasifikasi ini. Arsip tetap dapat disimpan tanpa JRA.</p>
+                                    </div>
+                                )}
+                                {errorMsg(errors.retention_schedule_id)}
+                            </div>
+                        </CardBox>
+                    )}
+
+                    <CardBox title="Tipe Arsip" subtitle="Kategori arsip dinamis berdasarkan frekuensi penggunaan">
+                        <div className="p-6">
+                            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                                <label className={`flex cursor-pointer items-start gap-3 rounded-lg border p-5 transition-all ${data.status === 'active' ? 'border-success bg-lightsuccess' : 'border-input hover:border-success'}`}>
+                                    <input type="radio" name="status" value="active" checked={data.status === 'active'} onChange={e => setData('status', e.target.value)} className="mt-1 size-4 accent-success" />
+                                    <div>
+                                        <p className="text-sm font-semibold text-success-emphasis">Arsip Aktif</p>
+                                        <p className="text-muted-foreground mt-1 text-xs leading-relaxed">Arsip yang masih sering digunakan dalam kegiatan sehari-hari.</p>
+                                    </div>
+                                </label>
+                                <label className={`flex cursor-pointer items-start gap-3 rounded-lg border p-5 transition-all ${data.status === 'inactive' ? 'border-warning bg-lightwarning' : 'border-input hover:border-warning'}`}>
+                                    <input type="radio" name="status" value="inactive" checked={data.status === 'inactive'} onChange={e => setData('status', e.target.value)} className="mt-1 size-4 accent-warning" />
+                                    <div>
+                                        <p className="text-sm font-semibold text-warning-emphasis">Arsip Inaktif</p>
+                                        <p className="text-muted-foreground mt-1 text-xs leading-relaxed">Arsip yang sudah jarang digunakan tetapi masih memiliki nilai guna.</p>
+                                    </div>
+                                </label>
+                                {errorMsg(errors.status)}
+                            </div>
+                        </div>
+                    </CardBox>
+
+                    <CardBox title="Unit & Keamanan" subtitle="Informasi pengolah dan akses arsip">
+                        <div className="p-6">
+                            <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-2">
+                                <div className="space-y-2">
+                                    {label('Unit Pengolah', true)}
+                                    <select id="kode_unit" value={data.kode_unit} onChange={e => setData('kode_unit', e.target.value)} className={inputClass(errors.kode_unit)}>
+                                        <option value="">Pilih unit</option>
+                                        {units.map((u) => (<option key={u.kode_unit} value={u.kode_unit}>{u.nama_unit}</option>))}
+                                    </select>
+                                    {errorMsg(errors.kode_unit)}
+                                </div>
+                                <div className="space-y-2">
+                                    {label('Tingkat Keamanan', true)}
+                                    <select id="security_level_id" value={data.security_level_id} onChange={e => setData('security_level_id', e.target.value)} className={inputClass(errors.security_level_id)}>
+                                        <option value="">Pilih tingkat keamanan</option>
+                                        {securityLevels.map((s) => (<option key={s.id} value={s.id}>{s.nama_tingkat}</option>))}
+                                    </select>
+                                    {errorMsg(errors.security_level_id)}
+                                </div>
+                            </div>
+                        </div>
+                    </CardBox>
+
+                    <CardBox title="Lokasi & Jumlah" subtitle="Informasi tempat penyimpanan dan kuantitas arsip">
+                        <div className="p-6">
+                            <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-4">
+                                <div className="space-y-2 lg:col-span-2">
+                                    {label('Lokasi Penyimpanan')}
+                                    <div className="flex items-start gap-2">
+                                        <select id="storage_location_id" value={data.storage_location_id} onChange={e => setData('storage_location_id', e.target.value)} className={inputClass(errors.storage_location_id)}>
+                                            <option value="">Pilih lokasi</option>
+                                            {storageLocations.map((loc) => (<option key={loc.id} value={loc.id}>{loc.display_name}</option>))}
+                                        </select>
+                                        <Link href="/admin/storage-locations/create" className="bg-primary text-primary-foreground hover:bg-primary-emphasis inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-2.5 text-xs font-medium transition-all">+ Baru</Link>
+                                    </div>
+                                    {errorMsg(errors.storage_location_id)}
+                                </div>
+                                <div className="space-y-2">
+                                    {label('Jml')}
+                                    <input id="jumlah_berkas" type="number" min={0} value={data.jumlah_berkas} onChange={e => setData('jumlah_berkas', e.target.value)} className={inputClass(errors.jumlah_berkas)} placeholder="0" />
+                                    {errorMsg(errors.jumlah_berkas)}
+                                </div>
+                                <div className="space-y-2">
+                                    {label('Satuan')}
+                                    <select id="satuan" value={data.satuan} onChange={e => setData('satuan', e.target.value)} className={inputClass(errors.satuan)}>
+                                        <option value="berkas">Berkas</option>
+                                        <option value="dokumen">Dokumen</option>
+                                        <option value="foto">Foto</option>
+                                        <option value="buku">Buku</option>
+                                        <option value="map">Map</option>
+                                        <option value="gulungan">Gulungan</option>
+                                        <option value="bendel">Bendel</option>
+                                        <option value="eksemplar">Eksemplar</option>
+                                        <option value="lembar">Lembar</option>
+                                    </select>
+                                    {errorMsg(errors.satuan)}
+                                </div>
+                            </div>
+                        </div>
+                    </CardBox>
+
+                    <CardBox title="Keterangan" subtitle="Informasi tambahan">
+                        <div className="p-6">
+                            <div className="space-y-2">
+                                {label('Keterangan')}
+                                <textarea id="keterangan" value={data.keterangan} onChange={e => setData('keterangan', e.target.value)} rows={3} className="form-control-textarea" placeholder="Keterangan tambahan (opsional)" />
+                                {errorMsg(errors.keterangan)}
+                            </div>
+                        </div>
+                    </CardBox>
+
+                    <div className="flex items-center gap-3">
+                        <button type="submit" disabled={processing}
+                            className="bg-primary text-primary-foreground hover:bg-primary-emphasis inline-flex items-center gap-2 rounded-md px-6 py-2.5 text-sm font-medium transition-all disabled:opacity-50">
+                            <Save className="size-4" />
+                            {processing ? 'Menyimpan...' : 'Simpan Arsip'}
+                        </button>
+                        <Link href="/admin/archives" className="hover:bg-lightprimary inline-flex items-center gap-2 rounded-md px-5 py-2.5 text-sm font-medium text-primary transition-all">
+                            Batal
+                        </Link>
+                    </div>
+                </form>
+            </div>
+        </AppLayout>
+    );
+}

@@ -1,0 +1,251 @@
+import AppLayout from '@/layouts/app-layout';
+import { type BreadcrumbItem } from '@/types';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { ArrowLeft, CheckCircle, Eye, FileText, Scan, ShieldCheck, XCircle } from 'lucide-react';
+import FlashMessages from '@/components/flash-messages';
+
+const breadcrumbs: BreadcrumbItem[] = [
+    { title: 'Alih Media', href: '/admin/digitizations' },
+    { title: 'Detail', href: '' },
+];
+
+interface Archive {
+    nomor_arsip: string;
+    judul_arsip: string;
+}
+
+interface Creator {
+    name: string;
+}
+
+interface Verifier {
+    name: string;
+}
+
+interface DigitizationFile {
+    id: number;
+    nama_file: string;
+    original_name: string;
+    mime_type: string;
+    file_size: number;
+}
+
+interface OcrResult {
+    id: number;
+    full_text: string | null;
+    confidence_score: number | null;
+    status: string;
+}
+
+interface QualityControl {
+    id: number;
+    hasil: string;
+    catatan_qc: string | null;
+    qc_by: number;
+}
+
+interface Digitization {
+    id: number;
+    nomor_register: string;
+    archive_id: number;
+    status: string;
+    catatan: string | null;
+    created_by: number;
+    verified_by: number | null;
+    verified_at: string | null;
+    created_at: string;
+    updated_at: string;
+    archive: Archive | null;
+    creator: Creator | null;
+    verifier: Verifier | null;
+    files: DigitizationFile[];
+    ocrResults: OcrResult[];
+    qualityControls: QualityControl[];
+}
+
+const statusClass: Record<string, { class: string; label: string }> = {
+    draft: { class: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300', label: 'Draft' },
+    diproses: { class: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300', label: 'Diproses' },
+    selesai: { class: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300', label: 'Selesai' },
+    ditolak: { class: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300', label: 'Ditolak' },
+};
+
+export default function DigitizationsShow({ digitization }: { digitization: Digitization }) {
+    const { props } = usePage();
+    const flash = props.flash as Record<string, string> | undefined;
+
+    const statusBadge = (status: string) => {
+        const s = statusClass[status] ?? { class: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400', label: status };
+        return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.class}`}>{s.label}</span>;
+    };
+
+    function handleVerify() {
+        router.post(`/admin/digitizations/${digitization.id}/verify`);
+    }
+
+    function handleApprove() {
+        router.post(`/admin/digitizations/${digitization.id}/approve`);
+    }
+
+    function handleReject() {
+        router.post(`/admin/digitizations/${digitization.id}/reject`);
+    }
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title="Detail Digitasi" />
+            <div className="flex h-full flex-1 flex-col gap-6 rounded-xl p-4">
+                <div className="flex items-center gap-4">
+                    <Link href="/admin/digitizations" className="hover:bg-muted inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-all hover:text-foreground">
+                        <ArrowLeft className="size-4" />
+                        Kembali
+                    </Link>
+                    <div>
+                        <h1 className="text-2xl font-bold tracking-tight">Detail Digitasi</h1>
+                        <p className="text-muted-foreground mt-0.5 text-sm">{digitization.nomor_register}</p>
+                    </div>
+                </div>
+
+                <FlashMessages success={flash?.success} error={flash?.error} />
+
+                <div className="glass-strong rounded-xl">
+                    <div className="flex items-center justify-between border-b px-6 py-5">
+                        <div className="flex items-center gap-3">
+                            <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10">
+                                <Scan className="size-5 text-primary" />
+                            </div>
+                            <div>
+                                <h2 className="text-lg font-semibold">{digitization.nomor_register}</h2>
+                                <p className="text-muted-foreground text-xs">{digitization.archive?.judul_arsip}</p>
+                            </div>
+                        </div>
+                        {statusBadge(digitization.status)}
+                    </div>
+
+                    <div className="grid gap-x-8 gap-y-5 p-6 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="space-y-1">
+                            <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Arsip</p>
+                            <p className="text-sm font-medium">{digitization.archive?.judul_arsip ?? '-'}</p>
+                        </div>
+                        <div className="space-y-1">
+                            <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Nomor Arsip</p>
+                            <p className="text-sm font-medium">{digitization.archive?.nomor_arsip ?? '-'}</p>
+                        </div>
+                        <div className="space-y-1">
+                            <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Dibuat oleh</p>
+                            <p className="text-sm font-medium">{digitization.creator?.name ?? '-'}</p>
+                        </div>
+                        <div className="space-y-1">
+                            <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Tanggal dibuat</p>
+                            <p className="text-sm font-medium">{digitization.created_at}</p>
+                        </div>
+                        {digitization.verified_by && (
+                            <div className="space-y-1">
+                                <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Diverifikasi oleh</p>
+                                <p className="text-sm font-medium">{digitization.verifier?.name ?? '-'}</p>
+                            </div>
+                        )}
+                        {digitization.verified_at && (
+                            <div className="space-y-1">
+                                <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Tanggal verifikasi</p>
+                                <p className="text-sm font-medium">{digitization.verified_at}</p>
+                            </div>
+                        )}
+                    </div>
+
+                    {digitization.catatan && (
+                        <div className="border-t px-6 py-5">
+                            <p className="text-muted-foreground mb-1.5 text-xs font-medium uppercase tracking-wider">Keterangan</p>
+                            <p className="text-sm leading-relaxed">{digitization.catatan}</p>
+                        </div>
+                    )}
+
+                    {digitization.files.length > 0 && (
+                        <div className="border-t px-6 py-5">
+                            <p className="text-muted-foreground mb-3 text-xs font-medium uppercase tracking-wider">File</p>
+                            <div className="space-y-2">
+                                {digitization.files.map((file) => (
+                                    <div key={file.id} className="bg-muted/50 flex items-center gap-3 rounded-lg px-4 py-2.5">
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm font-medium truncate">{file.original_name}</p>
+                                            <p className="text-muted-foreground text-xs">{file.mime_type} - {(file.file_size / 1024).toFixed(1)} KB</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {digitization.ocrResults.length > 0 && (
+                        <div className="border-t px-6 py-5">
+                            <p className="text-muted-foreground mb-3 text-xs font-medium uppercase tracking-wider">Hasil OCR</p>
+                            <div className="space-y-3">
+                                {digitization.ocrResults.map((ocr) => (
+                                    <div key={ocr.id} className="bg-muted/50 rounded-lg p-4">
+                                        <div className="flex items-center gap-2 mb-1">
+                                            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                                                ocr.status === 'selesai' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300' : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300'
+                                            }`}>{ocr.status}</span>
+                                            <span className="text-muted-foreground text-xs font-medium">Confidence: {ocr.confidence_score != null ? `${(ocr.confidence_score * 100).toFixed(1)}%` : '-'}</span>
+                                        </div>
+                                        {ocr.full_text && (
+                                            <p className="text-muted-foreground line-clamp-3 text-xs">{ocr.full_text}</p>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {digitization.qualityControls.length > 0 && (
+                        <div className="border-t px-6 py-5">
+                            <p className="text-muted-foreground mb-3 text-xs font-medium uppercase tracking-wider">Quality Control</p>
+                            <div className="space-y-2">
+                                {digitization.qualityControls.map((qc) => (
+                                    <div key={qc.id} className="bg-muted/50 rounded-lg p-4">
+                                        <p className="text-sm font-medium">
+                                            Hasil: <span className={
+                                                qc.hasil === 'lulus' ? 'text-green-600' : qc.hasil === 'perbaikan' ? 'text-yellow-600' : 'text-red-600'
+                                            }>{qc.hasil}</span>
+                                        </p>
+                                        {qc.catatan_qc && <p className="text-muted-foreground mt-1 text-xs">{qc.catatan_qc}</p>}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                <div className="flex items-center gap-3">
+                    {digitization.status === 'draft' && (
+                        <button
+                            onClick={handleVerify}
+                            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-5 py-2 text-sm font-medium transition-all active:scale-95"
+                        >
+                            <ShieldCheck className="size-4" />
+                            Verifikasi
+                        </button>
+                    )}
+                    {digitization.status === 'diproses' && (
+                        <>
+                            <button
+                                onClick={handleApprove}
+                                className="bg-green-600 text-white hover:bg-green-700 inline-flex items-center gap-2 rounded-lg px-5 py-2 text-sm font-medium transition-all active:scale-95"
+                            >
+                                <CheckCircle className="size-4" />
+                                Setujui
+                            </button>
+                            <button
+                                onClick={handleReject}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90 inline-flex items-center gap-2 rounded-lg px-5 py-2 text-sm font-medium transition-all active:scale-95"
+                            >
+                                <XCircle className="size-4" />
+                                Tolak
+                            </button>
+                        </>
+                    )}
+                </div>
+            </div>
+        </AppLayout>
+    );
+}

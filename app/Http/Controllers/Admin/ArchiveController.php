@@ -1,0 +1,366 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\ArchiveStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreArchiveRequest;
+use App\Http\Requests\UpdateArchiveRequest;
+use App\Models\Archive;
+use App\Models\ArchiveClassification;
+use App\Models\RetentionSchedule;
+use App\Models\SecurityLevel;
+use App\Models\StorageLocation;
+use App\Models\Unit;
+use App\Services\ActivityLogService;
+use chillerlan\QRCode\QRCode;
+use Illuminate\Support\Facades\Storage;
+use chillerlan\QRCode\QROptions;
+use Dompdf\Dompdf;
+use Dompdf\Options;
+use Inertia\Inertia;
+
+class ArchiveController extends Controller
+{
+    public function __construct(
+        private readonly ActivityLogService $activityLog,
+    ) {}
+
+    public function generateNumber()
+    {
+        $kodeKlasifikasi = request('kode_klasifikasi');
+        $tahun = request('tahun');
+
+        if (! $kodeKlasifikasi || ! $tahun) {
+            return response()->json(['number' => '']);
+        }
+
+        $nextNumber = Archive::where('kode_klasifikasi', $kodeKlasifikasi)
+            ->where('tahun', $tahun)
+            ->count() + 1;
+
+        return response()->json([
+            'number' => $kodeKlasifikasi.'/'.$tahun.'/'.str_pad($nextNumber, 3, '0', STR_PAD_LEFT),
+        ]);
+    }
+
+    public function index()
+    {
+        $query = Archive::with(['classification', 'unit', 'securityLevel', 'creator', 'storageLocation'])
+            ->orderBy('created_at', 'desc');
+
+        if ($search = request('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nomor_arsip', 'like', "%{$search}%")
+                    ->orWhere('judul_arsip', 'like', "%{$search}%");
+            });
+        }
+
+        if ($status = request('status')) {
+            $query->where('status', $status);
+        }
+
+        if ($unit = request('unit')) {
+            $query->where('kode_unit', $unit);
+        }
+
+        if ($tahun = request('tahun')) {
+            $query->where('tahun', $tahun);
+        }
+
+        $archives = $query->paginate(20);
+
+        return Inertia::render('admin/archives/index', [
+            'archives' => $archives,
+            'filters' => request()->only(['search', 'status', 'unit', 'tahun']),
+            'stats' => [
+                'total' => Archive::count(),
+                'active' => Archive::where('status', ArchiveStatus::Active)->count(),
+                'inactive' => Archive::where('status', ArchiveStatus::Inactive)->count(),
+                'draft' => Archive::where('status', ArchiveStatus::Draft)->count(),
+                'verification' => Archive::where('status', ArchiveStatus::Verification)->count(),
+            ],
+            'unitsList' => Unit::where('status', 'aktif')->orderBy('nama_unit')->get(['kode_unit', 'nama_unit']),
+            'tahunList' => Archive::select('tahun')->distinct()->orderBy('tahun', 'desc')->pluck('tahun'),
+        ]);
+    }
+
+    public function aktif()
+    {
+        $query = Archive::where('status', ArchiveStatus::Active)
+            ->with(['classification', 'unit', 'securityLevel', 'creator', 'storageLocation'])
+            ->orderBy('created_at', 'desc');
+
+        if ($search = request('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nomor_arsip', 'like', "%{$search}%")
+                    ->orWhere('judul_arsip', 'like', "%{$search}%");
+            });
+        }
+
+        if ($unit = request('unit')) {
+            $query->where('kode_unit', $unit);
+        }
+
+        if ($tahun = request('tahun')) {
+            $query->where('tahun', $tahun);
+        }
+
+        $archives = $query->paginate(20);
+
+        return Inertia::render('admin/archives/aktif', [
+            'archives' => $archives,
+            'filters' => request()->only(['search', 'unit', 'tahun']),
+            'stats' => [
+                'total' => Archive::count(),
+                'active' => Archive::where('status', ArchiveStatus::Active)->count(),
+                'inactive' => Archive::where('status', ArchiveStatus::Inactive)->count(),
+                'draft' => Archive::where('status', ArchiveStatus::Draft)->count(),
+                'verification' => Archive::where('status', ArchiveStatus::Verification)->count(),
+            ],
+            'unitsList' => Unit::where('status', 'aktif')->orderBy('nama_unit')->get(['kode_unit', 'nama_unit']),
+            'tahunList' => Archive::select('tahun')->distinct()->orderBy('tahun', 'desc')->pluck('tahun'),
+        ]);
+    }
+
+    public function inaktif()
+    {
+        $query = Archive::where('status', ArchiveStatus::Inactive)
+            ->with(['classification', 'unit', 'securityLevel', 'creator', 'storageLocation'])
+            ->orderBy('created_at', 'desc');
+
+        if ($search = request('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nomor_arsip', 'like', "%{$search}%")
+                    ->orWhere('judul_arsip', 'like', "%{$search}%");
+            });
+        }
+
+        if ($unit = request('unit')) {
+            $query->where('kode_unit', $unit);
+        }
+
+        if ($tahun = request('tahun')) {
+            $query->where('tahun', $tahun);
+        }
+
+        $archives = $query->paginate(20);
+
+        return Inertia::render('admin/archives/inaktif', [
+            'archives' => $archives,
+            'filters' => request()->only(['search', 'unit', 'tahun']),
+            'stats' => [
+                'total' => Archive::count(),
+                'active' => Archive::where('status', ArchiveStatus::Active)->count(),
+                'inactive' => Archive::where('status', ArchiveStatus::Inactive)->count(),
+                'draft' => Archive::where('status', ArchiveStatus::Draft)->count(),
+                'verification' => Archive::where('status', ArchiveStatus::Verification)->count(),
+            ],
+            'unitsList' => Unit::where('status', 'aktif')->orderBy('nama_unit')->get(['kode_unit', 'nama_unit']),
+            'tahunList' => Archive::select('tahun')->distinct()->orderBy('tahun', 'desc')->pluck('tahun'),
+        ]);
+    }
+
+    public function create()
+    {
+        return Inertia::render('admin/archives/create', [
+            'classifications' => ArchiveClassification::where('is_active', true)->get(),
+            'securityLevels' => SecurityLevel::where('is_active', true)->get(),
+            'units' => Unit::where('status', 'aktif')->get(),
+            'storageLocations' => StorageLocation::orderBy('ruang')->get(),
+            'retentionSchedules' => RetentionSchedule::with('classification')->where('is_active', true)->get(),
+        ]);
+    }
+
+    public function store(StoreArchiveRequest $request)
+    {
+        $archive = Archive::create(array_merge(
+            $request->validated(),
+            ['created_by' => auth()->id()]
+        ));
+        $this->activityLog->log('create', 'archives', $archive, 'Arsip '.$archive->nomor_arsip.' created');
+
+        return redirect()->route('admin.archives.index')
+            ->with('success', 'Arsip berhasil ditambahkan');
+    }
+
+    public function show(Archive $archive)
+    {
+        $archive->load([
+            'classification', 'unit', 'securityLevel', 'creator', 'verifier',
+            'files', 'tags', 'storageLocation', 'retentionSchedule',
+            'borrows.peminjam', 'borrows.penyetuju',
+            'disposals.creator',
+            'digitizations.creator',
+            'locations',
+        ]);
+
+        $user = request()->user();
+
+        return Inertia::render('admin/archives/show', [
+            'archive' => $archive,
+            'can' => [
+                'verify' => $user->can('verify', $archive),
+                'approve' => $user->can('approve', $archive),
+                'reject' => $user->can('approve', $archive),
+                'changeStatus' => $user->can('changeStatus', $archive),
+                'download' => $user->can('download', $archive),
+                'delete' => $user->can('delete', $archive),
+                'update' => $user->can('update', $archive),
+            ],
+        ]);
+    }
+
+    public function qrData(Archive $archive)
+    {
+        $this->authorize('view', $archive);
+
+        $url = route('admin.archives.show', $archive);
+        $qrData = "SIADI-ARSIP:{$archive->nomor_arsip}\n{$archive->judul_arsip}\n{$url}";
+
+        $options = new QROptions;
+        $options->outputBase64 = false;
+        $options->svgAddXmlHeader = false;
+        $qrSvg = (new QRCode($options))->render($qrData);
+
+        return response()->json(['qr_svg' => $qrSvg]);
+    }
+
+    public function edit(Archive $archive)
+    {
+        return Inertia::render('admin/archives/edit', [
+            'archive' => $archive,
+            'classifications' => ArchiveClassification::where('is_active', true)->get(),
+            'securityLevels' => SecurityLevel::where('is_active', true)->get(),
+            'units' => Unit::where('status', 'aktif')->get(),
+            'storageLocations' => StorageLocation::orderBy('ruang')->get(),
+            'retentionSchedules' => RetentionSchedule::with('classification')->where('is_active', true)->get(),
+        ]);
+    }
+
+    public function update(UpdateArchiveRequest $request, Archive $archive)
+    {
+        $old = $archive->toArray();
+        $archive->update($request->validated());
+        $this->activityLog->log('update', 'archives', $archive, 'Arsip updated', $old, $archive->toArray());
+
+        return redirect()->route('admin.archives.index')
+            ->with('success', 'Arsip berhasil diperbarui');
+    }
+
+    public function destroy(Archive $archive)
+    {
+        $this->authorize('delete', $archive);
+        $this->activityLog->log('delete', 'archives', $archive, 'Arsip '.$archive->nomor_arsip.' deleted');
+        $archive->delete();
+
+        return redirect()->route('admin.archives.index')
+            ->with('success', 'Arsip berhasil dihapus');
+    }
+
+    public function verify(Archive $archive)
+    {
+        $this->authorize('verify', $archive);
+        $archive->update([
+            'status' => ArchiveStatus::Verification,
+            'verified_by' => auth()->id(),
+            'verified_at' => now(),
+        ]);
+        $this->activityLog->log('verify', 'archives', $archive, 'Arsip '.$archive->nomor_arsip.' verified');
+
+        return back()->with('success', 'Arsip berhasil diverifikasi');
+    }
+
+    public function approve(Archive $archive)
+    {
+        $this->authorize('approve', $archive);
+        $archive->update(['status' => ArchiveStatus::Active]);
+        $this->activityLog->log('approve', 'archives', $archive, 'Arsip '.$archive->nomor_arsip.' approved');
+
+        return back()->with('success', 'Arsip berhasil disetujui');
+    }
+
+    public function reject(Archive $archive)
+    {
+        $this->authorize('approve', $archive);
+        $archive->update(['status' => ArchiveStatus::Draft]);
+        $this->activityLog->log('reject', 'archives', $archive, 'Arsip '.$archive->nomor_arsip.' rejected');
+
+        return back()->with('success', 'Arsip berhasil ditolak');
+    }
+
+    public function changeStatus(Archive $archive, string $status)
+    {
+        $this->authorize('changeStatus', $archive);
+
+        $validStatuses = array_column(ArchiveStatus::cases(), 'value');
+        if (! in_array($status, $validStatuses)) {
+            return back()->with('error', 'Status tidak valid');
+        }
+
+        $archive->update(['status' => $status]);
+        $this->activityLog->log('change_status', 'archives', $archive, 'Status changed to '.$status);
+
+        return back()->with('success', 'Status arsip berhasil diubah');
+    }
+
+    public function download(Archive $archive)
+    {
+        $this->authorize('download', $archive);
+        $primaryFile = $archive->files()->where('is_primary', true)->first();
+        if (! $primaryFile) {
+            return back()->with('error', 'Tidak ada file untuk diunduh');
+        }
+        $disk = $primaryFile->disk ?? config('filesystems.default');
+        if (! Storage::disk($disk)->exists($primaryFile->file_path)) {
+            return back()->with('error', 'File fisik tidak ditemukan di penyimpanan.');
+        }
+        $this->activityLog->log('download', 'archives', $archive, 'File downloaded');
+
+        return response()->download(Storage::disk($disk)->path($primaryFile->file_path));
+    }
+
+    public function generateQr(Archive $archive)
+    {
+        $this->authorize('view', $archive);
+        $archive->load(['classification', 'unit', 'securityLevel', 'creator']);
+        $url = route('admin.archives.show', $archive);
+        $qrData = "SIADI-ARSIP:{$archive->nomor_arsip}\n{$archive->judul_arsip}\n{$url}";
+
+        $options = new QROptions;
+        $options->outputBase64 = false;
+        $options->svgAddXmlHeader = false;
+        $qrSvg = (new QRCode($options))->render($qrData);
+
+        $this->activityLog->log('generate_qr', 'archives', $archive, 'QR Code generated for '.$archive->nomor_arsip);
+
+        return Inertia::render('admin/archives/qr', [
+            'archive' => $archive,
+            'qr_svg' => $qrSvg,
+        ]);
+    }
+
+    public function exportPdf(Archive $archive)
+    {
+        $this->authorize('download', $archive);
+        $archive->load(['classification', 'unit', 'securityLevel', 'creator', 'files', 'tags']);
+
+        $html = view('exports.archive-pdf', ['archive' => $archive])->render();
+
+        $options = new Options;
+        $options->set('isHtml5ParserEnabled', true);
+        $options->set('isRemoteEnabled', false);
+
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        $filename = 'arsip-'.$archive->nomor_arsip.'.pdf';
+
+        return response($dompdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$filename.'"',
+        ]);
+    }
+}
