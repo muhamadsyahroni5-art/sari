@@ -33,6 +33,7 @@ class Digitization extends Model
         'anggota_tim',
         'jumlah_media',
         'lokasi_hasil',
+        'satuan',
         'status',
         'catatan',
         'created_by',

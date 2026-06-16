@@ -10,12 +10,30 @@ class OcrResultController extends Controller
 {
     public function index()
     {
-        $ocrResults = OcrResult::with(['digitization', 'digitizationFile'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(20);
+        $query = OcrResult::with(['digitization', 'digitizationFile']);
+
+        if ($search = request('search')) {
+            $query->whereHas('digitization', fn ($q) => $q->where('nomor_register', 'like', "%{$search}%"))
+                ->orWhereHas('digitization.archive', fn ($q) => $q->where('judul_arsip', 'like', "%{$search}%"));
+        }
+
+        if ($status = request('status')) {
+            $query->where('status', $status);
+        }
+
+        $ocrResults = $query->orderBy('created_at', 'desc')->paginate(20);
+
+        $stats = [
+            'total' => OcrResult::count(),
+            'selesai' => OcrResult::where('status', 'selesai')->count(),
+            'pending' => OcrResult::where('status', 'pending')->count(),
+            'gagal' => OcrResult::where('status', 'gagal')->count(),
+        ];
 
         return Inertia::render('admin/ocr-results/index', [
             'ocrResults' => $ocrResults,
+            'stats' => $stats,
+            'filters' => request()->only(['search', 'status']),
         ]);
     }
 

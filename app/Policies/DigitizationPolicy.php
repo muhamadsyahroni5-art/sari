@@ -17,6 +17,11 @@ class DigitizationPolicy
         return $user->can('digitizations.create');
     }
 
+    public function update(User $user, Digitization $digitization): bool
+    {
+        return $user->can('digitizations.update');
+    }
+
     public function verify(User $user, Digitization $digitization): bool
     {
         return $user->can('digitizations.verify');
@@ -45,6 +50,11 @@ class DigitizationPolicy
     public function qcApprove(User $user, Digitization $digitization): bool
     {
         return $user->can('qc.approve');
+    }
+
+    public function delete(User $user, Digitization $digitization): bool
+    {
+        return $user->can('digitizations.delete');
     }
 
     public function report(User $user, Digitization $digitization): bool

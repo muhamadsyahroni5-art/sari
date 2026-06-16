@@ -114,6 +114,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::get('digitizations/create', [DigitizationController::class, 'create'])->name('digitizations.create');
     Route::post('digitizations', [DigitizationController::class, 'store'])->name('digitizations.store');
     Route::get('digitizations/{digitization}', [DigitizationController::class, 'show'])->name('digitizations.show');
+    Route::get('digitizations/{digitization}/edit', [DigitizationController::class, 'edit'])->name('digitizations.edit');
+    Route::put('digitizations/{digitization}', [DigitizationController::class, 'update'])->name('digitizations.update');
     Route::post('digitizations/{digitization}/verify', [DigitizationController::class, 'verify'])->name('digitizations.verify');
     Route::post('digitizations/{digitization}/approve', [DigitizationController::class, 'approve'])->name('digitizations.approve');
     Route::post('digitizations/{digitization}/reject', [DigitizationController::class, 'reject'])->name('digitizations.reject');
@@ -122,6 +124,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::get('digitizations/{digitization}/qc', [DigitizationController::class, 'qc'])->name('digitizations.qc');
     Route::post('digitizations/{digitization}/qc-approve', [DigitizationController::class, 'qcApprove'])->name('digitizations.qc-approve');
     Route::get('digitizations/{digitization}/report', [DigitizationController::class, 'generateReport'])->name('digitizations.report');
+    Route::delete('digitizations/{digitization}', [DigitizationController::class, 'destroy'])->name('digitizations.destroy');
 
     // Surat Masuk — all roles
     Route::get('incoming-letters', [IncomingLetterController::class, 'index'])->name('incoming-letters.index');

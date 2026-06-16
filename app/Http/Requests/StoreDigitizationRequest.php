@@ -21,7 +21,7 @@ class StoreDigitizationRequest extends FormRequest
             'lokasi_fisik_rak' => ['nullable', 'string', 'max:100'],
             'lokasi_fisik_boks' => ['nullable', 'string', 'max:100'],
             'jumlah_berkas' => ['nullable', 'integer', 'min:0'],
-            'jumlah_lembar' => ['nullable', 'integer', 'min:0'],
+            'satuan' => ['nullable', 'string', 'max:50', 'in:berkas,dokumen,foto,buku,map,gulungan,bendel,eksemplar,lembar'],
             'kondisi_fisik' => ['required', 'string', 'in:baik,rapuh,rusak'],
             'jenis_alih_media' => ['nullable', 'string', 'in:scan,foto,microfilm,elektronik'],
             'media_asal' => ['nullable', 'string', 'max:100'],

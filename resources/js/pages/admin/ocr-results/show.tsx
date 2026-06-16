@@ -1,8 +1,11 @@
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import FlashMessages from '@/components/flash-messages';
+import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, FileText } from 'lucide-react';
+import { Icon } from '@iconify/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Alih Media', href: '/admin/ocr-results' },
@@ -19,113 +22,160 @@ interface OcrResult {
     id: number;
     status: string;
     confidence_score: number | null;
-    extracted_text: string | null;
-    raw_output: string | null;
-    processing_time: number | null;
-    model_used: string | null;
+    full_text: string | null;
+    rekomendasi_nomor_surat: string | null;
+    rekomendasi_tanggal: string | null;
+    rekomendasi_perihal: string | null;
     error_message: string | null;
+    durasi_proses_detik: number | null;
     created_at: string;
     updated_at: string;
     digitization: DigitizationArchive | null;
+    digitization_file: { original_name: string | null } | null;
 }
 
+const statusConfig: Record<string, { label: string; classes: string }> = {
+    pending: { label: 'Pending', classes: 'bg-lightwarning text-warning' },
+    selesai: { label: 'Selesai', classes: 'bg-lightsuccess text-success' },
+    gagal: { label: 'Gagal', classes: 'bg-lighterror text-error' },
+};
+
 export default function OcrResultsShow({ ocrResult }: { ocrResult: OcrResult }) {
+    const { props } = usePage();
+    const flash = props.flash as Record<string, string> | undefined;
+
+    const status = statusConfig[ocrResult.status] ?? { label: ocrResult.status, classes: 'bg-muted text-muted-foreground' };
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Detail OCR" />
-            <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
-                <div className="flex items-center gap-4">
-                    <Link href="/admin/ocr-results" className="hover:bg-muted inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm">
-                        <ArrowLeft className="size-4" />
-                        Kembali
-                    </Link>
-                    <div className="flex flex-col">
-                        <h1 className="text-2xl font-bold tracking-tight">Detail OCR</h1>
-                        <p className="text-muted-foreground text-sm">Hasil pengenalan teks secara detail</p>
+            <div className="flex flex-col gap-6">
+                <CardBox>
+                    <div className="p-6">
+                        <div className="flex items-center gap-4">
+                            <Button variant="ghost" size="icon" className="size-10 rounded-full" asChild>
+                                <Link href="/admin/ocr-results">
+                                    <Icon icon="solar:arrow-left-linear" className="size-5" />
+                                </Link>
+                            </Button>
+                            <span className="from-primary/20 to-primary/5 text-primary flex size-14 items-center justify-center rounded-xl bg-gradient-to-br">
+                                <Icon icon="solar:scanner-linear" className="size-7" />
+                            </span>
+                            <div>
+                                <h1 className="card-title text-xl">Detail OCR</h1>
+                                <p className="text-muted-foreground mt-0.5 text-xs">Hasil pengenalan teks secara detail</p>
+                            </div>
+                        </div>
                     </div>
-                </div>
+                </CardBox>
 
-                <FlashMessages success={undefined} error={undefined} />
+                <FlashMessages success={flash?.success} error={flash?.error} />
 
                 <div className="grid gap-6 lg:grid-cols-3">
                     <div className="space-y-6 lg:col-span-1">
-                        <div className="glass-strong rounded-xl p-6">
-                            <div className="mb-4 flex items-center gap-2 text-lg font-semibold">
-                                <FileText className="size-5" />
-                                Informasi
-                            </div>
-                            <div className="space-y-3">
-                                <div>
-                                    <p className="text-muted-foreground text-xs">Status</p>
-                                    <span
-                                        className={`mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                                            ocrResult.status === 'selesai'
-                                                ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300'
-                                                : ocrResult.status === 'gagal'
-                                                  ? 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300'
-                                                  : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300'
-                                        }`}
-                                    >
-                                        {ocrResult.status}
+                        <CardBox title="Informasi">
+                            <div className="divide-ld divide-y p-6">
+                                <div className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
+                                    <span className="text-muted-foreground text-xs">Status</span>
+                                    <Badge className={`border-0 ${status.classes}`}>{status.label}</Badge>
+                                </div>
+                                <div className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
+                                    <span className="text-muted-foreground text-xs">Confidence Score</span>
+                                    <span className="text-sm font-medium">
+                                        {ocrResult.confidence_score !== null ? `${(ocrResult.confidence_score * 100).toFixed(2)}%` : '-'}
                                     </span>
                                 </div>
-                                <div>
-                                    <p className="text-muted-foreground text-xs">Confidence Score</p>
-                                    <p className="text-sm font-medium">
-                                        {ocrResult.confidence_score !== null ? `${(ocrResult.confidence_score * 100).toFixed(2)}%` : '-'}
-                                    </p>
+                                <div className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
+                                    <span className="text-muted-foreground text-xs">Durasi Proses</span>
+                                    <span className="text-sm font-medium">
+                                        {ocrResult.durasi_proses_detik !== null ? `${ocrResult.durasi_proses_detik}s` : '-'}
+                                    </span>
                                 </div>
-                                <div>
-                                    <p className="text-muted-foreground text-xs">Model</p>
-                                    <p className="text-sm font-medium">{ocrResult.model_used ?? '-'}</p>
+                                <div className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
+                                    <span className="text-muted-foreground text-xs">Tanggal</span>
+                                    <span className="text-sm font-medium">{ocrResult.created_at}</span>
                                 </div>
-                                <div>
-                                    <p className="text-muted-foreground text-xs">Processing Time</p>
-                                    <p className="text-sm font-medium">
-                                        {ocrResult.processing_time !== null ? `${ocrResult.processing_time}s` : '-'}
-                                    </p>
+                                <div className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
+                                    <span className="text-muted-foreground text-xs">Arsip</span>
+                                    <span className="text-sm font-medium text-right max-w-[160px] truncate">
+                                        {ocrResult.digitization?.archive?.judul_arsip ?? '-'}
+                                    </span>
                                 </div>
-                                <div>
-                                    <p className="text-muted-foreground text-xs">Dibuat</p>
-                                    <p className="text-sm font-medium">{ocrResult.created_at}</p>
+                                <div className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
+                                    <span className="text-muted-foreground text-xs">No. Register</span>
+                                    <code className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">
+                                        {ocrResult.digitization?.nomor_register ?? '-'}
+                                    </code>
                                 </div>
-                                <div>
-                                    <p className="text-muted-foreground text-xs">Arsip</p>
-                                    <p className="text-sm font-medium">{ocrResult.digitization?.archive?.judul_arsip ?? '-'}</p>
-                                </div>
-                                <div>
-                                    <p className="text-muted-foreground text-xs">No. Register Digitasi</p>
-                                    <p className="text-sm font-medium">{ocrResult.digitization?.nomor_register ?? '-'}</p>
+                                <div className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
+                                    <span className="text-muted-foreground text-xs">File</span>
+                                    <span className="text-sm font-medium text-right max-w-[160px] truncate">
+                                        {ocrResult.digitization_file?.original_name ?? '-'}
+                                    </span>
                                 </div>
                             </div>
-                        </div>
+                        </CardBox>
+
+                        <CardBox title="Rekomendasi OCR">
+                            <div className="divide-ld divide-y p-6">
+                                <div className="py-3 first:pt-0 last:pb-0">
+                                    <span className="text-muted-foreground mb-1 block text-xs">Nomor Surat</span>
+                                    <p className="text-sm font-medium">{ocrResult.rekomendasi_nomor_surat ?? '-'}</p>
+                                </div>
+                                <div className="py-3 first:pt-0 last:pb-0">
+                                    <span className="text-muted-foreground mb-1 block text-xs">Tanggal</span>
+                                    <p className="text-sm font-medium">{ocrResult.rekomendasi_tanggal ?? '-'}</p>
+                                </div>
+                                <div className="py-3 first:pt-0 last:pb-0">
+                                    <span className="text-muted-foreground mb-1 block text-xs">Perihal</span>
+                                    <p className="text-sm font-medium">{ocrResult.rekomendasi_perihal ?? '-'}</p>
+                                </div>
+                            </div>
+                        </CardBox>
                     </div>
 
                     <div className="space-y-6 lg:col-span-2">
                         {ocrResult.error_message && (
-                            <div className="rounded-xl border border-red-200 bg-red-50 p-6 dark:border-red-900 dark:bg-red-950">
-                                <h2 className="mb-2 text-sm font-semibold text-red-700 dark:text-red-300">Error Message</h2>
-                                <p className="font-mono text-xs text-red-600 dark:text-red-400">{ocrResult.error_message}</p>
-                            </div>
+                            <CardBox>
+                                <div className="border-l-4 border-error bg-lighterror/20 p-6">
+                                    <div className="flex items-center gap-2">
+                                        <Icon icon="solar:danger-triangle-linear" className="text-error size-5 shrink-0" />
+                                        <h2 className="text-error text-sm font-semibold">Error Message</h2>
+                                    </div>
+                                    <pre className="mt-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">{ocrResult.error_message}</pre>
+                                </div>
+                            </CardBox>
                         )}
 
-                        {ocrResult.extracted_text && (
-                            <div className="glass-strong rounded-xl p-6">
-                                <h2 className="mb-4 text-lg font-semibold">Extracted Text</h2>
+                        {ocrResult.full_text && (
+                            <CardBox title="Full Text">
                                 <pre className="bg-muted max-h-96 overflow-y-auto rounded-lg p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap">
-                                    {ocrResult.extracted_text}
+                                    {ocrResult.full_text}
                                 </pre>
-                            </div>
+                            </CardBox>
                         )}
 
-                        {ocrResult.raw_output && (
-                            <div className="glass-strong rounded-xl p-6">
-                                <h2 className="mb-4 text-lg font-semibold">Raw Output</h2>
-                                <pre className="bg-muted max-h-64 overflow-y-auto rounded-lg p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap">
-                                    {ocrResult.raw_output}
-                                </pre>
-                            </div>
+                        {!ocrResult.full_text && !ocrResult.error_message && (
+                            <CardBox>
+                                <div className="flex flex-col items-center justify-center py-12">
+                                    <Icon icon="solar:scanner-linear" className="text-muted-foreground/30 size-16" />
+                                    <p className="text-muted-foreground mt-4 text-sm">Belum ada hasil teks yang tersedia</p>
+                                </div>
+                            </CardBox>
                         )}
+
+                        <div className="flex justify-end gap-3">
+                            <Button variant="outline" asChild>
+                                <Link href="/admin/ocr-results">
+                                    <Icon icon="solar:arrow-left-linear" className="size-4" />
+                                    Kembali
+                                </Link>
+                            </Button>
+                            <Button variant="lightwarning" onClick={() => router.post(`/admin/ocr-results/${ocrResult.id}/reprocess`)}>
+                                <Icon icon="solar:refresh-linear" className="size-4" />
+                                Reprocess
+                            </Button>
+                        </div>
                     </div>
                 </div>
             </div>

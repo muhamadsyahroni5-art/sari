@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\DigitizationStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreDigitizationRequest;
+use App\Http\Requests\UpdateDigitizationRequest;
 use App\Models\Archive;
 use App\Models\Digitization;
 use App\Services\ActivityLogService;
@@ -18,12 +19,37 @@ class DigitizationController extends Controller
 
     public function index()
     {
-        $digitizations = Digitization::with(['creator', 'archive'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(20);
+        $query = Digitization::with(['creator', 'archive']);
+
+        if ($search = request('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nomor_register', 'like', "%{$search}%")
+                    ->orWhereHas('archive', fn ($a) => $a->where('judul_arsip', 'like', "%{$search}%"));
+            });
+        }
+
+        if ($status = request('status')) {
+            $query->where('status', $status);
+        }
+
+        $digitizations = $query->orderBy('created_at', 'desc')->paginate(20);
+
+        $stats = [
+            'total' => Digitization::count(),
+            'register' => Digitization::where('status', DigitizationStatus::Register->value)->count(),
+            'in_progress' => Digitization::whereIn('status', [
+                DigitizationStatus::Scan->value,
+                DigitizationStatus::Ocr->value,
+                DigitizationStatus::Qc->value,
+            ])->count(),
+            'verified' => Digitization::where('status', DigitizationStatus::Verification->value)->count(),
+            'approved' => Digitization::where('status', DigitizationStatus::Approved->value)->count(),
+        ];
 
         return Inertia::render('admin/digitizations/index', [
             'digitizations' => $digitizations,
+            'stats' => $stats,
+            'filters' => request()->only(['search', 'status']),
         ]);
     }
 
@@ -53,6 +79,26 @@ class DigitizationController extends Controller
         return Inertia::render('admin/digitizations/show', [
             'digitization' => $digitization,
         ]);
+    }
+
+    public function edit(Digitization $digitization)
+    {
+        $this->authorize('update', $digitization);
+
+        return Inertia::render('admin/digitizations/edit', [
+            'digitization' => $digitization,
+            'archives' => Archive::select('id', 'nomor_arsip', 'judul_arsip')->get(),
+        ]);
+    }
+
+    public function update(UpdateDigitizationRequest $request, Digitization $digitization)
+    {
+        $this->authorize('update', $digitization);
+        $digitization->update($request->validated());
+        $this->activityLog->log('update', 'digitizations', $digitization);
+
+        return redirect()->route('admin.digitizations.index')
+            ->with('success', 'Registrasi alih media berhasil diperbarui');
     }
 
     public function verify(Digitization $digitization)
@@ -140,5 +186,15 @@ class DigitizationController extends Controller
         return Inertia::render('admin/digitizations/report', [
             'digitization' => $digitization,
         ]);
+    }
+
+    public function destroy(Digitization $digitization)
+    {
+        $this->authorize('delete', $digitization);
+        $digitization->delete();
+        $this->activityLog->log('delete', 'digitizations', $digitization);
+
+        return redirect()->route('admin.digitizations.index')
+            ->with('success', 'Registrasi alih media berhasil dihapus');
     }
 }
