@@ -115,7 +115,7 @@ export default function ArchivesEdit({
         if (matchingJra.length === 1 && data.retention_schedule_id !== String(matchingJra[0].id)) {
             setData('retention_schedule_id', String(matchingJra[0].id));
         }
-    }, [data.kode_klasifikasi, matchingJra]);
+    }, [data.kode_klasifikasi, matchingJra, data.retention_schedule_id, setData]);
 
     useEffect(() => {
         if (!data.kode_klasifikasi || !data.tahun) return;
@@ -137,7 +137,7 @@ export default function ArchivesEdit({
         return () => {
             cancelled = true;
         };
-    }, [data.kode_klasifikasi, data.tahun]);
+    }, [data.kode_klasifikasi, data.tahun, setData]);
 
     function submit(e: React.FormEvent) {
         e.preventDefault();

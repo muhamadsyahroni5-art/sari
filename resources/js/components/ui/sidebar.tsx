@@ -150,7 +150,7 @@ const Sidebar = React.forwardRef<
         collapsewidth?: string;
         isCollapse?: boolean;
     }
->(({ side = 'left', variant = 'sidebar', collapsible = 'offcanvas', width, collapsewidth, isCollapse, className, children, ...props }, ref) => {
+>(({ side = 'left', variant = 'sidebar', collapsible = 'offcanvas', width, className, children, ...props }, ref) => {
     const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
 
     if (collapsible === 'none') {

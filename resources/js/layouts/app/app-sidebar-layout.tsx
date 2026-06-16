@@ -1,8 +1,8 @@
 import { AppHeader } from '@/components/app-header';
 import { AppSidebar } from '@/components/app-sidebar';
-import { type BreadcrumbItem } from '@/types';
 
-export default function AppSidebarLayout({ children, breadcrumbs = [] }: { children: React.ReactNode; breadcrumbs?: BreadcrumbItem[] }) {
+
+export default function AppSidebarLayout({ children }: { children: React.ReactNode }) {
     return (
         <div className="flex min-h-screen w-full">
             <div className="page-wrapper flex w-full">

@@ -26,10 +26,7 @@ export default function TagsShow({ tag, stats, archives }: { tag: TagData; stats
         { title: tag.nama_tag, href: `/admin/tags/${tag.id}` },
     ];
 
-    const colors: Record<string, { bg: string; text: string; border: string }> = {
-        primary: { bg: 'from-primary/20 to-primary/5', text: 'text-primary', border: 'border-primary/20' },
-        info: { bg: 'from-info/20 to-info/5', text: 'text-info', border: 'border-info/20' },
-    };
+
 
     const [deleteTarget, setDeleteTarget] = useState(false);
 

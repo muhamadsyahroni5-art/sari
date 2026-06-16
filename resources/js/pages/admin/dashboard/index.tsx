@@ -4,7 +4,6 @@ import type { BreadcrumbItem } from '@/types';
 import { Icon } from '@iconify/react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import type { ApexOptions } from 'apexcharts';
-import { useState } from 'react';
 import Chart from 'react-apexcharts';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/admin/dashboard' }];
@@ -134,7 +133,7 @@ export default function DashboardAdmin({ summary, archiveStats }: DashboardProps
     const { auth } = usePage().props as unknown as { auth: { user: { name: string; roles?: { id: number; name: string }[] } } };
     const yearData = archiveStats?.by_year ?? {};
     const statusData = archiveStats?.by_status ?? {};
-    const [barYear, setBarYear] = useState('all');
+
 
     const barSeries = [
         {

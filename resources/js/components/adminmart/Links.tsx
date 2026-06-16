@@ -5,7 +5,7 @@ interface LinksProps {
     children: ReactNode;
     to?: string;
     href?: string;
-    [key: string]: any;
+    [key: string]: unknown;
 }
 
 function Links({ component: Component = 'a', children, to, href, ...props }: LinksProps) {

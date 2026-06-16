@@ -67,7 +67,7 @@ const typeConfig: Record<string, { label: string; color: 'default' | 'secondary'
     outgoing_letter: { label: 'Surat Keluar', color: 'secondary', icon: 'solar:send-square-linear', route: 'admin.outgoing-letters.index' },
 };
 
-const chartColors = ['#5D87FF', '#13DEB9', '#FFAE1F', '#FA896B', '#8754EC'];
+
 
 export default function DashboardPimpinan({
     summary,
@@ -169,22 +169,6 @@ export default function DashboardPimpinan({
         fill: { colors: ['#13DEB9'] },
         stroke: { lineCap: 'round' },
         labels: ['Digitalisasi'],
-    };
-
-    const approvalBarOptions: ApexOptions = {
-        chart: { type: 'bar', toolbar: { show: false }, fontFamily: "'DM Sans', sans-serif" },
-        colors: ['#5D87FF', '#FA896B', '#FFAE1F'],
-        plotOptions: { bar: { borderRadius: 6, columnWidth: '55%', horizontal: false, distributed: false } },
-        dataLabels: { enabled: false },
-        xaxis: {
-            categories: ['Digitasi', 'Penyusutan', 'Surat'],
-            labels: { style: { colors: '#5a6a85bf', fontSize: '11px', fontFamily: "'DM Sans', sans-serif" } },
-            axisBorder: { show: false },
-            axisTicks: { show: false },
-        },
-        yaxis: { labels: { style: { colors: '#5a6a85bf', fontSize: '11px', fontFamily: "'DM Sans', sans-serif" } } },
-        grid: { borderColor: '#dfe5ef', strokeDashArray: 5 },
-        tooltip: { theme: 'light' },
     };
 
     const kpiCards = [

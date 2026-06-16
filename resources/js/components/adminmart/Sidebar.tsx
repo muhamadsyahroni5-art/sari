@@ -25,7 +25,6 @@ type SidebarProps = {
     isCollapse?: boolean;
     themeColor?: string;
     themeSecondaryColor?: string;
-    mode?: 'light' | 'dark';
     direction?: 'ltr' | 'rtl';
     userName?: string;
     designation?: string;
@@ -37,7 +36,6 @@ type SidebarProps = {
     side?: 'left' | 'right';
     variant?: 'sidebar' | 'floating' | 'inset';
     collapsible?: 'offcanvas' | 'icon' | 'none';
-    showTrigger?: boolean;
 };
 
 export const AMSidebar = ({
@@ -48,7 +46,6 @@ export const AMSidebar = ({
     isCollapse = false,
     themeColor = '#5d87ff',
     themeSecondaryColor = '#49beff',
-    mode = 'light',
     direction = 'ltr',
     userName = 'Mathew',
     designation = 'Designer',
@@ -60,7 +57,6 @@ export const AMSidebar = ({
     side = 'left',
     variant = 'sidebar',
     collapsible = 'icon',
-    showTrigger = false,
 }: SidebarProps) => {
     useEffect(() => {
         document.documentElement.style.setProperty('--lightprimary', `${themeColor}2a`);

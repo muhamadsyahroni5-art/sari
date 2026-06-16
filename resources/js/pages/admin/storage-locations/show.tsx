@@ -40,10 +40,7 @@ export default function StorageLocationsShow({
 
     const [deleteTarget, setDeleteTarget] = useState(false);
 
-    const colors: Record<string, { bg: string; text: string; border: string }> = {
-        primary: { bg: 'from-primary/20 to-primary/5', text: 'text-primary', border: 'border-primary/20' },
-        info: { bg: 'from-info/20 to-info/5', text: 'text-info', border: 'border-info/20' },
-    };
+
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>

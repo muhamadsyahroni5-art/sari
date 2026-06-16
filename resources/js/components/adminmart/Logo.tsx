@@ -5,12 +5,11 @@ import { SidebarContext } from './Sidebar';
 
 type LogoProps = {
     children?: React.ReactNode;
-    img?: string;
     href?: string;
     component?: React.ElementType;
 };
 
-export const AMLogo = ({ children, img, href = '/', component }: LogoProps) => {
+export const AMLogo = ({ children, href = '/', component }: LogoProps) => {
     const customizer = React.useContext(SidebarContext);
 
     return (

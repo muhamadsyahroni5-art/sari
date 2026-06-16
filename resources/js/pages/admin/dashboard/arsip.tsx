@@ -621,7 +621,7 @@ export default function DashboardArsip({
                                     {activities.map((act) => {
                                         const isCreated = act.action === 'created';
                                         const isDeleted = act.action === 'deleted';
-                                        const dotColor = isCreated ? 'bg-success' : isDeleted ? 'bg-error' : 'bg-primary';
+
                                         return (
                                             <div key={act.id} className="relative flex items-start gap-4 pl-0">
                                                 <span

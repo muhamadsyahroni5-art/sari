@@ -48,7 +48,7 @@ export default function DispositionsIndex({ dispositions }: { dispositions: Pagi
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
     const [confirmOpen, setConfirmOpen] = useState(false);
-    const [confirmAction, setConfirmAction] = useState<(() => void) | null>(null);
+    const [confirmAction] = useState<(() => void) | null>(null);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
