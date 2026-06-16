@@ -131,26 +131,44 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::get('incoming-letters/create', [IncomingLetterController::class, 'create'])->name('incoming-letters.create');
     Route::post('incoming-letters', [IncomingLetterController::class, 'store'])->name('incoming-letters.store');
     Route::get('incoming-letters/{incomingLetter}', [IncomingLetterController::class, 'show'])->name('incoming-letters.show');
+    Route::get('incoming-letters/{incomingLetter}/edit', [IncomingLetterController::class, 'edit'])->name('incoming-letters.edit');
+    Route::put('incoming-letters/{incomingLetter}', [IncomingLetterController::class, 'update'])->name('incoming-letters.update');
+    Route::delete('incoming-letters/{incomingLetter}', [IncomingLetterController::class, 'destroy'])->name('incoming-letters.destroy');
     Route::post('incoming-letters/{incomingLetter}/verify', [IncomingLetterController::class, 'verify'])->name('incoming-letters.verify');
+    Route::get('incoming-letters/{incomingLetter}/receipt', [IncomingLetterController::class, 'exportReceipt'])->name('incoming-letters.receipt');
+    Route::post('incoming-letters/{incomingLetter}/dispositions', [IncomingLetterController::class, 'storeDisposition'])->name('incoming-letters.dispositions.store');
+    Route::post('incoming-letters/{incomingLetter}/files', [IncomingLetterController::class, 'storeFile'])->name('incoming-letters.files.store');
+    Route::get('incoming-letters/{incomingLetter}/files/{file}/download', [IncomingLetterController::class, 'downloadFile'])->name('incoming-letters.files.download');
+    Route::get('incoming-letters/export/pdf', [IncomingLetterController::class, 'exportPdf'])->name('incoming-letters.export.pdf');
+    Route::get('incoming-letters/export/excel', [IncomingLetterController::class, 'exportExcel'])->name('incoming-letters.export.excel');
 
     // Surat Keluar — all roles
     Route::get('outgoing-letters', [OutgoingLetterController::class, 'index'])->name('outgoing-letters.index');
     Route::get('outgoing-letters/create', [OutgoingLetterController::class, 'create'])->name('outgoing-letters.create');
     Route::post('outgoing-letters', [OutgoingLetterController::class, 'store'])->name('outgoing-letters.store');
     Route::get('outgoing-letters/{outgoingLetter}', [OutgoingLetterController::class, 'show'])->name('outgoing-letters.show');
+    Route::get('outgoing-letters/{outgoingLetter}/edit', [OutgoingLetterController::class, 'edit'])->name('outgoing-letters.edit');
+    Route::match(['put', 'post'], 'outgoing-letters/{outgoingLetter}', [OutgoingLetterController::class, 'update'])->name('outgoing-letters.update');
+    Route::delete('outgoing-letters/{outgoingLetter}', [OutgoingLetterController::class, 'destroy'])->name('outgoing-letters.destroy');
     Route::post('outgoing-letters/{outgoingLetter}/review', [OutgoingLetterController::class, 'review'])->name('outgoing-letters.review');
     Route::post('outgoing-letters/{outgoingLetter}/approve', [OutgoingLetterController::class, 'approve'])->name('outgoing-letters.approve');
     Route::post('outgoing-letters/{outgoingLetter}/sign', [OutgoingLetterController::class, 'sign'])->name('outgoing-letters.sign');
     Route::post('outgoing-letters/{outgoingLetter}/send', [OutgoingLetterController::class, 'send'])->name('outgoing-letters.send');
+    Route::post('outgoing-letters/{outgoingLetter}/files', [OutgoingLetterController::class, 'storeFile'])->name('outgoing-letters.files.store');
+    Route::get('outgoing-letters/{outgoingLetter}/files/{file}/download', [OutgoingLetterController::class, 'downloadFile'])->name('outgoing-letters.files.download');
+    Route::get('outgoing-letters/export/pdf', [OutgoingLetterController::class, 'exportPdf'])->name('outgoing-letters.export.pdf');
+    Route::get('outgoing-letters/export/excel', [OutgoingLetterController::class, 'exportExcel'])->name('outgoing-letters.export.excel');
 
     // Disposisi — all roles
     Route::get('dispositions', [DispositionController::class, 'index'])->name('dispositions.index');
     Route::get('dispositions/create', [DispositionController::class, 'create'])->name('dispositions.create');
     Route::post('dispositions', [DispositionController::class, 'store'])->name('dispositions.store');
+    Route::get('dispositions/{disposition}', [DispositionController::class, 'show'])->name('dispositions.show');
     Route::post('dispositions/{disposition}/complete', [DispositionController::class, 'complete'])->name('dispositions.complete');
     Route::get('dispositions/{disposition}/edit', [DispositionController::class, 'edit'])->name('dispositions.edit');
     Route::put('dispositions/{disposition}', [DispositionController::class, 'update'])->name('dispositions.update');
     Route::post('dispositions/{disposition}/cancel', [DispositionController::class, 'cancel'])->name('dispositions.cancel');
+    Route::get('dispositions/{disposition}/download-lampiran', [DispositionController::class, 'downloadLampiran'])->name('dispositions.download-lampiran');
 
     // Peminjaman — all roles
     Route::get('borrows', [BorrowController::class, 'index'])->name('borrows.index');

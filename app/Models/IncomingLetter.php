@@ -22,6 +22,9 @@ class IncomingLetter extends Model
         'kode_klasifikasi',
         'kode_unit_tujuan',
         'tingkat_keamanan',
+        'sifat',
+        'nomor_berkas',
+        'tembusan',
         'status',
         'lampiran',
         'catatan',
@@ -38,6 +41,26 @@ class IncomingLetter extends Model
             'status' => LetterStatus::class,
             'verified_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $letter) {
+            if (! $letter->nomor_agenda) {
+                $tahun = now()->format('Y');
+                $last = self::whereYear('created_at', $tahun)
+                    ->where('nomor_agenda', 'like', "SM/{$tahun}/%")
+                    ->orderBy('id', 'desc')
+                    ->value('nomor_agenda');
+
+                $urut = 1;
+                if ($last && preg_match('/\/(\d+)$/', $last, $m)) {
+                    $urut = (int) $m[1] + 1;
+                }
+
+                $letter->nomor_agenda = sprintf('SM/%s/%04d', $tahun, $urut);
+            }
+        });
     }
 
     public function classification()
@@ -68,5 +91,10 @@ class IncomingLetter extends Model
     public function dispositions()
     {
         return $this->hasMany(Disposition::class);
+    }
+
+    public function activityLogs()
+    {
+        return $this->morphMany(ActivityLog::class, 'subject');
     }
 }

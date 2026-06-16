@@ -17,6 +17,9 @@ class Disposition extends Model
         'dari_user_id',
         'kepada_kode_unit',
         'catatan_instruksi',
+        'jenis_instruksi',
+        'tujuan_lainnya',
+        'lampiran',
         'deadline_tindak_lanjut',
         'status',
         'bukti_tindak_lanjut',
@@ -45,6 +48,11 @@ class Disposition extends Model
     public function kepadaUnit()
     {
         return $this->belongsTo(Unit::class, 'kepada_kode_unit', 'kode_unit');
+    }
+
+    public function units()
+    {
+        return $this->belongsToMany(Unit::class, 'disposition_units', 'disposition_id', 'kode_unit', 'id', 'kode_unit');
     }
 
     public function logs()

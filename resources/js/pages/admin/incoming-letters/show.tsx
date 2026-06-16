@@ -1,8 +1,12 @@
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import CardBox from '@/components/shared/CardBox';
 import FlashMessages from '@/components/flash-messages';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowLeft, CheckCircle, FileText, Mail, User } from 'lucide-react';
+import { Icon } from '@iconify/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { useRef, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Surat Menyurat', href: '/admin/incoming-letters' },
@@ -10,211 +14,356 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Detail', href: '' },
 ];
 
-interface Classification {
-    nama_klasifikasi: string;
-}
-
-interface Unit {
-    nama_unit: string;
-}
-
-interface User {
-    name: string;
-}
-
-interface File {
-    id: number;
-    nama_file: string;
-    original_name: string;
-}
-
+interface Classification { nama_klasifikasi: string }
+interface Unit { nama_unit: string; kode_unit: string }
+interface User { name: string }
+interface FileItem { id: number; nama_file: string; original_name: string; mime_type: string; file_size: number }
 interface Disposition {
-    id: number;
-    status: string;
-    kepadaUnit: { nama_unit: string } | null;
-    dariUser: { name: string } | null;
+    id: number; status: string; catatan_instruksi: string | null;
+    deadline_tindak_lanjut: string | null;
+    kepada_unit: { nama_unit: string } | null;
+    dari_user: { name: string } | null;
+}
+interface ActivityLog {
+    id: number; action: string; module: string; description: string | null; created_at: string;
+    user: { name: string } | null;
 }
 
 interface IncomingLetter {
-    id: number;
-    perihal: string;
-    pengirim: string;
-    nomor_surat: string;
-    tanggal_surat: string;
-    status: string;
-    catatan: string | null;
-    classification: Classification | null;
-    unitTujuan: Unit | null;
-    creator: User | null;
-    verifier: User | null;
-    files: File[];
-    dispositions: Disposition[];
+    id: number; nomor_agenda: string; perihal: string; pengirim: string; nomor_surat: string;
+    tanggal_surat: string; tanggal_diterima: string; status: string; isi_ringkas: string | null;
+    tingkat_keamanan: string; sifat: string; nomor_berkas: string | null; tembusan: string | null;
+    lampiran: string | null; catatan: string | null;
+    classification: Classification | null; unit_tujuan: Unit | null;
+    creator: User | null; verifier: User | null;
+    files: FileItem[]; dispositions: Disposition[]; activity_logs: ActivityLog[];
 }
 
-function statusBadge(status: string) {
-    const colors: Record<string, string> = {
-        terverifikasi: 'bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300',
-        ditolak: 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300',
-        menunggu: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/50 dark:text-yellow-300',
-        diproses: 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300',
-    };
-    return colors[status] || 'bg-gray-100 text-gray-700 dark:bg-gray-900/50 dark:text-gray-300';
-}
+const statusConfig: Record<string, { label: string; classes: string }> = {
+    draft: { label: 'Draft', classes: 'bg-muted text-muted-foreground' },
+    registered: { label: 'Teregistrasi', classes: 'bg-lightinfo text-info' },
+    verified: { label: 'Terverifikasi', classes: 'bg-lightsuccess text-success' },
+    disposition: { label: 'Disposisi', classes: 'bg-lightwarning text-warning' },
+    review: { label: 'Review', classes: 'bg-lightwarning text-warning' },
+    approval: { label: 'Approval', classes: 'bg-lightprimary text-primary' },
+    signed: { label: 'Ditandatangani', classes: 'bg-lightsuccess text-success' },
+    sent: { label: 'Terkirim', classes: 'bg-lightsuccess text-success' },
+    archived: { label: 'Diarsipkan', classes: 'bg-muted text-muted-foreground' },
+    completed: { label: 'Selesai', classes: 'bg-lightsuccess text-success' },
+};
 
-export default function IncomingLettersShow({ letter }: { letter: IncomingLetter }) {
+const actionIcons: Record<string, string> = {
+    create: 'solar:add-circle-linear',
+    update: 'solar:pen-linear',
+    delete: 'solar:trash-bin-trash-linear',
+    verify: 'solar:check-circle-linear',
+    approve: 'solar:verified-check-linear',
+    reject: 'solar:close-circle-linear',
+};
+
+export default function IncomingLettersShow({ letter, units }: { letter: IncomingLetter; units: Unit[] }) {
     const flash = usePage().props.flash as Record<string, string> | undefined;
+    const status = statusConfig[letter.status] ?? { label: letter.status, classes: 'bg-muted text-muted-foreground' };
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [uploading, setUploading] = useState(false);
 
-    function handleVerify() {
-        router.post(`/admin/incoming-letters/${letter.id}/verify`);
+    const { data, setData, post: postDisposisi, processing: disposisiLoading, reset } = useForm({
+        kepada_kode_unit: '',
+        catatan_instruksi: '',
+        deadline_tindak_lanjut: '',
+    });
+
+    function handleVerify() { router.post(`/admin/incoming-letters/${letter.id}/verify`); }
+
+    function handleDisposisi(e: React.FormEvent) {
+        e.preventDefault();
+        postDisposisi(`/admin/incoming-letters/${letter.id}/dispositions`, {
+            onSuccess: () => reset(),
+        });
     }
+
+    function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setUploading(true);
+        router.post(`/admin/incoming-letters/${letter.id}/files`, { file }, {
+            onFinish: () => { setUploading(false); if (fileInputRef.current) fileInputRef.current.value = ''; },
+        });
+    }
+
+    const formatBytes = (bytes: number) => {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / 1048576).toFixed(1) + ' MB';
+    };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Detail Surat Masuk" />
-            <div className="flex h-full flex-1 flex-col gap-6 rounded-xl p-4">
-                <div className="flex items-center gap-4">
-                    <Link
-                        href="/admin/incoming-letters"
-                        className="hover:bg-muted inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium transition-colors"
-                    >
-                        <ArrowLeft className="size-4" />
-                        Kembali
-                    </Link>
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">Detail Surat Masuk</h1>
-                        <p className="text-muted-foreground text-sm">Informasi lengkap surat masuk</p>
+            <div className="flex flex-col gap-6">
+                <CardBox>
+                    <div className="p-6">
+                        <div className="flex items-center gap-4">
+                            <Button variant="ghost" size="icon" className="size-10 rounded-full" asChild>
+                                <Link href="/admin/incoming-letters">
+                                    <Icon icon="solar:arrow-left-linear" className="size-5" />
+                                </Link>
+                            </Button>
+                            <span className="from-primary/20 to-primary/5 text-primary flex size-14 items-center justify-center rounded-xl bg-gradient-to-br">
+                                <Icon icon="solar:letter-linear" className="size-7" />
+                            </span>
+                            <div>
+                                <h1 className="card-title text-xl">Detail Surat Masuk</h1>
+                                <p className="text-muted-foreground mt-0.5 text-xs">Informasi lengkap surat masuk</p>
+                            </div>
+                            <div className="ml-auto">
+                                <Badge className={`border-0 text-sm px-3 py-1 ${status.classes}`}>{status.label}</Badge>
+                            </div>
+                        </div>
                     </div>
-                </div>
+                </CardBox>
 
                 <FlashMessages success={flash?.success} error={flash?.error} />
 
-                <div className="glass-strong rounded-xl p-6">
-                    <div className="mb-6 flex items-center gap-3">
-                        <div className="bg-primary/10 flex size-10 items-center justify-center rounded-lg">
-                            <Mail className="text-primary size-5" />
-                        </div>
-                        <div>
-                            <h2 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Informasi Surat</h2>
-                        </div>
-                    </div>
-                    <dl className="grid gap-4 lg:grid-cols-3">
-                        <div className="space-y-1">
-                            <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Perihal</dt>
-                            <dd className="font-medium">{letter.perihal}</dd>
-                        </div>
-                        <div className="space-y-1">
-                            <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Pengirim</dt>
-                            <dd>{letter.pengirim}</dd>
-                        </div>
-                        <div className="space-y-1">
-                            <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Nomor Surat</dt>
-                            <dd className="font-mono text-xs">{letter.nomor_surat}</dd>
-                        </div>
-                        <div className="space-y-1">
-                            <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Tanggal Surat</dt>
-                            <dd>{letter.tanggal_surat}</dd>
-                        </div>
-                        <div className="space-y-1">
-                            <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Klasifikasi</dt>
-                            <dd>{letter.classification?.nama_klasifikasi ?? '-'}</dd>
-                        </div>
-                        <div className="space-y-1">
-                            <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Unit Tujuan</dt>
-                            <dd>{letter.unitTujuan?.nama_unit ?? '-'}</dd>
-                        </div>
-                        <div className="space-y-1">
-                            <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Status</dt>
-                            <dd>
-                                <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadge(letter.status)}`}>
-                                    {letter.status}
-                                </span>
-                            </dd>
-                        </div>
-                        {letter.catatan && (
-                            <div className="space-y-1 lg:col-span-3">
-                                <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Catatan</dt>
-                                <dd>{letter.catatan}</dd>
+                <div className="grid gap-6 lg:grid-cols-3">
+                    <div className="space-y-6 lg:col-span-1">
+                        <CardBox title="Informasi Surat">
+                            <div className="divide-ld divide-y p-6">
+                                {[
+                                    ['Nomor Agenda', <code key="agenda" className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">{letter.nomor_agenda}</code>],
+                                    ['Nomor Surat', <code key="surat" className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">{letter.nomor_surat}</code>],
+                                    ['Tanggal Surat', letter.tanggal_surat],
+                                    ['Tanggal Diterima', letter.tanggal_diterima],
+                                    ['Pengirim', letter.pengirim],
+                                    ['Klasifikasi', letter.classification?.nama_klasifikasi ?? '-'],
+                                    ['Unit Tujuan', letter.unit_tujuan?.nama_unit ?? '-'],
+                                    ['Sifat', <Badge key="sifat" className={`border-0 ${letter.sifat === 'amat_segera' ? 'bg-lighterror text-error' : letter.sifat === 'segera' ? 'bg-lightwarning text-warning' : 'bg-muted text-muted-foreground'}`}>{letter.sifat}</Badge>],
+                                    ['Tingkat Keamanan', <span key="keamanan" className="capitalize">{letter.tingkat_keamanan}</span>],
+                                    ['Lampiran', letter.lampiran ?? '-'],
+                                    ['Nomor Berkas', letter.nomor_berkas ?? '-'],
+                                    ['Tembusan', letter.tembusan ?? '-'],
+                                ].map(([label, value]) => (
+                                    <div key={String(label)} className="flex items-center justify-between py-3 first:pt-0">
+                                        <span className="text-muted-foreground text-xs">{String(label)}</span>
+                                        <span className="text-sm font-medium text-right max-w-[160px] truncate">{value}</span>
+                                    </div>
+                                ))}
                             </div>
+                        </CardBox>
+
+                        <CardBox title="Informasi Pengguna">
+                            <div className="divide-ld divide-y p-6">
+                                <div className="flex items-center justify-between py-3 first:pt-0">
+                                    <span className="text-muted-foreground text-xs">Dibuat Oleh</span>
+                                    <div className="flex items-center gap-2">
+                                        <span className="bg-primary/10 text-primary flex size-7 items-center justify-center rounded-full text-xs font-medium">
+                                            {letter.creator?.name?.charAt(0)?.toUpperCase() ?? '?'}
+                                        </span>
+                                        <span className="text-sm font-medium">{letter.creator?.name ?? '-'}</span>
+                                    </div>
+                                </div>
+                                <div className="flex items-center justify-between py-3 last:pb-0">
+                                    <span className="text-muted-foreground text-xs">Diverifikasi Oleh</span>
+                                    <div className="flex items-center gap-2">
+                                        {letter.verifier ? (
+                                            <>
+                                                <span className="bg-success/10 text-success flex size-7 items-center justify-center rounded-full text-xs font-medium">
+                                                    {letter.verifier.name?.charAt(0)?.toUpperCase() ?? '?'}
+                                                </span>
+                                                <span className="text-sm font-medium">{letter.verifier.name}</span>
+                                            </>
+                                        ) : (
+                                            <span className="text-muted-foreground text-sm">Belum diverifikasi</span>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        </CardBox>
+                    </div>
+
+                    <div className="space-y-6 lg:col-span-2">
+                        <CardBox title="Perihal & Isi">
+                            <div className="p-6">
+                                <h3 className="text-lg font-semibold">{letter.perihal}</h3>
+                                {letter.isi_ringkas && (
+                                    <p className="text-muted-foreground mt-3 text-sm leading-relaxed">{letter.isi_ringkas}</p>
+                                )}
+                                {letter.catatan && (
+                                    <div className="mt-4 rounded-lg bg-muted/50 p-3">
+                                        <span className="text-muted-foreground text-xs font-medium">Catatan: </span>
+                                        <span className="text-muted-foreground text-sm">{letter.catatan}</span>
+                                    </div>
+                                )}
+                            </div>
+                        </CardBox>
+
+                        <CardBox title="File Lampiran" subtitle="Upload file digital terkait surat ini">
+                            <div className="p-6">
+                                {letter.files.length > 0 && (
+                                    <div className="divide-ld mb-4 divide-y">
+                                        {letter.files.map((file) => (
+                                            <div key={file.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                                                <span className="from-info/20 to-info/5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br">
+                                                    <Icon icon="solar:file-linear" className="text-info size-5" />
+                                                </span>
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-sm font-medium truncate">{file.original_name}</p>
+                                                    <p className="text-muted-foreground text-xs">{file.mime_type} &middot; {formatBytes(file.file_size)}</p>
+                                                </div>
+                                                <Button variant="ghost" size="icon" className="size-8 shrink-0 rounded-full" asChild>
+                                                    <Link href={`/admin/incoming-letters/${letter.id}/files/${file.id}/download`}>
+                                                        <Icon icon="solar:download-linear" className="size-4" />
+                                                    </Link>
+                                                </Button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                                <div className="flex items-center gap-3">
+                                    <input
+                                        ref={fileInputRef}
+                                        type="file"
+                                        className="hidden"
+                                        onChange={handleFileUpload}
+                                    />
+                                    <Button
+                                        variant="outline"
+                                        type="button"
+                                        disabled={uploading}
+                                        onClick={() => fileInputRef.current?.click()}
+                                    >
+                                        <Icon icon="solar:upload-linear" className="size-4" />
+                                        {uploading ? 'Mengupload...' : 'Upload File'}
+                                    </Button>
+                                </div>
+                            </div>
+                        </CardBox>
+
+                        <CardBox title="Buat Disposisi" subtitle="Kirim disposisi ke unit tujuan">
+                            <form onSubmit={handleDisposisi} className="p-6">
+                                <div className="grid gap-4 md:grid-cols-3">
+                                    <div className="space-y-2">
+                                        <label className="text-sm font-medium">Unit Tujuan</label>
+                                        <select
+                                            value={data.kepada_kode_unit}
+                                            onChange={(e) => setData('kepada_kode_unit', e.target.value)}
+                                            className="rounded-lg border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full border px-3 py-2 text-sm"
+                                        >
+                                            <option value="">Pilih unit</option>
+                                            {units.map((u) => (
+                                                <option key={u.kode_unit} value={u.kode_unit}>{u.nama_unit}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-sm font-medium">Catatan Instruksi</label>
+                                        <input
+                                            type="text" value={data.catatan_instruksi}
+                                            onChange={(e) => setData('catatan_instruksi', e.target.value)}
+                                            className="rounded-lg border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full border px-3 py-2 text-sm"
+                                            placeholder="Instruksi (opsional)"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-sm font-medium">Deadline</label>
+                                        <input
+                                            type="date" value={data.deadline_tindak_lanjut}
+                                            onChange={(e) => setData('deadline_tindak_lanjut', e.target.value)}
+                                            className="rounded-lg border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full border px-3 py-2 text-sm"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="mt-4 flex items-center justify-between">
+                                    <Button type="submit" disabled={disposisiLoading || !data.kepada_kode_unit}>
+                                        <Icon icon="solar:notes-linear" className="size-4" />
+                                        {disposisiLoading ? 'Mengirim...' : 'Kirim Disposisi'}
+                                    </Button>
+                                </div>
+                            </form>
+                        </CardBox>
+
+                        {letter.dispositions.length > 0 && (
+                            <CardBox title="Riwayat Disposisi">
+                                <div className="divide-ld divide-y p-6">
+                                    {letter.dispositions.map((d) => (
+                                        <div key={d.id} className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
+                                            <div className="flex items-center gap-3">
+                                                <span className={`flex size-8 items-center justify-center rounded-full text-xs font-medium ${d.status === 'completed' ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'}`}>
+                                                    <Icon icon={d.status === 'completed' ? 'solar:check-circle-linear' : 'solar:notes-linear'} className="size-4" />
+                                                </span>
+                                                <div>
+                                                    <p className="text-sm font-medium">
+                                                        {d.dari_user?.name ?? '-'} &rarr; {d.kepada_unit?.nama_unit ?? '-'}
+                                                    </p>
+                                                    {d.catatan_instruksi && (
+                                                        <p className="text-muted-foreground text-xs">{d.catatan_instruksi}</p>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            <Badge className={`border-0 ${d.status === 'completed' ? 'bg-lightsuccess text-success' : 'bg-lightwarning text-warning'}`}>
+                                                {d.status}
+                                            </Badge>
+                                        </div>
+                                    ))}
+                                </div>
+                            </CardBox>
                         )}
-                    </dl>
-                </div>
 
-                <div className="glass-strong rounded-xl p-6">
-                    <div className="mb-6 flex items-center gap-3">
-                        <div className="bg-primary/10 flex size-10 items-center justify-center rounded-lg">
-                            <User className="text-primary size-5" />
-                        </div>
-                        <div>
-                            <h2 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Informasi Pengguna</h2>
-                        </div>
-                    </div>
-                    <dl className="grid gap-4 lg:grid-cols-3">
-                        <div className="space-y-1">
-                            <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Dibuat Oleh</dt>
-                            <dd>{letter.creator?.name ?? '-'}</dd>
-                        </div>
-                        <div className="space-y-1">
-                            <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Diverifikasi Oleh</dt>
-                            <dd>{letter.verifier?.name ?? '-'}</dd>
-                        </div>
-                    </dl>
-                </div>
-
-                {letter.files.length > 0 && (
-                    <div className="glass-strong rounded-xl p-6">
-                        <div className="mb-6 flex items-center gap-3">
-                            <div className="bg-primary/10 flex size-10 items-center justify-center rounded-lg">
-                                <FileText className="text-primary size-5" />
-                            </div>
-                            <div>
-                                <h2 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">File Lampiran</h2>
-                            </div>
-                        </div>
-                        <div className="space-y-2">
-                            {letter.files.map((file) => (
-                                <div key={file.id} className="flex items-center gap-2 text-sm">
-                                    <FileText className="text-muted-foreground size-4" />
-                                    <span>{file.original_name}</span>
+                        {letter.activity_logs.length > 0 && (
+                            <CardBox title="Riwayat Aktivitas">
+                                <div className="p-6">
+                                    <div className="relative space-y-0">
+                                        {letter.activity_logs.map((log, i) => (
+                                            <div key={log.id} className="relative flex gap-4 pb-6 last:pb-0">
+                                                {i < letter.activity_logs.length - 1 && (
+                                                    <div className="bg-ld absolute top-5 left-4 h-full w-px" />
+                                                )}
+                                                <span className={`flex size-8 shrink-0 items-center justify-center rounded-full ${log.action === 'create' ? 'bg-primary/10 text-primary' : log.action === 'verify' ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground'}`}>
+                                                    <Icon icon={actionIcons[log.action] ?? 'solar:history-linear'} className="size-4" />
+                                                </span>
+                                                <div className="min-w-0 flex-1 pt-0.5">
+                                                    <p className="text-sm font-medium capitalize">{log.action}</p>
+                                                    <p className="text-muted-foreground text-xs">
+                                                        {log.user?.name ?? 'System'} &middot; {log.created_at}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
                                 </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
+                            </CardBox>
+                        )}
 
-                {letter.dispositions.length > 0 && (
-                    <div className="glass-strong rounded-xl p-6">
-                        <div className="mb-6 flex items-center gap-3">
-                            <div className="bg-primary/10 flex size-10 items-center justify-center rounded-lg">
-                                <FileText className="text-primary size-5" />
-                            </div>
-                            <div>
-                                <h2 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Disposisi</h2>
+                        <div className="flex items-center justify-between">
+                            <Button variant="outline" asChild>
+                                <Link href="/admin/incoming-letters">
+                                    <Icon icon="solar:arrow-left-linear" className="size-4" />
+                                    Kembali
+                                </Link>
+                            </Button>
+                            <div className="flex gap-3">
+                                <Button variant="lightprimary" asChild>
+                                    <a href={`/admin/incoming-letters/${letter.id}/receipt`} target="_blank">
+                                        <Icon icon="solar:printer-linear" className="size-4" />
+                                        Cetak Tanda Terima
+                                    </a>
+                                </Button>
+                                <Button variant="lightprimary" asChild>
+                                    <Link href={`/admin/incoming-letters/${letter.id}/edit`}>
+                                        <Icon icon="solar:pen-linear" className="size-4" />
+                                        Edit Surat
+                                    </Link>
+                                </Button>
+                                {letter.status === 'draft' && (
+                                    <Button variant="success" onClick={handleVerify}>
+                                        <Icon icon="solar:check-circle-linear" className="size-4" />
+                                        Verifikasi
+                                    </Button>
+                                )}
                             </div>
                         </div>
-                        <div className="space-y-2">
-                            {letter.dispositions.map((d) => (
-                                <div key={d.id} className="flex items-center justify-between rounded-lg border px-4 py-2 text-sm">
-                                    <span>
-                                        {d.dariUser?.name ?? '-'} &rarr; {d.kepadaUnit?.nama_unit ?? '-'}
-                                    </span>
-                                    <span className="text-muted-foreground">{d.status}</span>
-                                </div>
-                            ))}
-                        </div>
                     </div>
-                )}
-
-                {letter.status === 'menunggu' && (
-                    <div className="flex gap-3">
-                        <button
-                            onClick={handleVerify}
-                            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all active:scale-95"
-                        >
-                            <CheckCircle className="size-4" />
-                            Verifikasi
-                        </button>
-                    </div>
-                )}
+                </div>
             </div>
         </AppLayout>
     );

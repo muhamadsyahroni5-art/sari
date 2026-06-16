@@ -1,150 +1,338 @@
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import ConfirmDialog from '@/components/confirm-dialog';
 import EmptyState from '@/components/empty-state';
 import FlashMessages from '@/components/flash-messages';
 import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, usePage } from '@inertiajs/react';
-import { Eye, Plus, Send } from 'lucide-react';
+import { Icon } from '@iconify/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Surat Menyurat', href: '/admin/outgoing-letters' },
     { title: 'Surat Keluar', href: '/admin/outgoing-letters' },
 ];
 
-interface Unit {
-    nama_unit: string;
-}
+interface Classification { nama_klasifikasi: string }
+interface Unit { nama_unit: string; kode_unit: string }
+interface User { name: string }
 
 interface OutgoingLetter {
-    id: number;
-    perihal: string;
-    nomor_surat: string;
-    status: string;
-    created_at: string;
-    unitPengirim: Unit | null;
+    id: number; perihal: string; tujuan: string;
+    nomor_surat: string | null; tanggal_surat: string | null; status: string;
+    classification: Classification | null; unitPengirim: Unit | null; creator: User | null;
 }
 
 interface PaginatedData {
-    data: OutgoingLetter[];
-    current_page: number;
-    last_page: number;
-    per_page: number;
-    total: number;
-    from: number;
-    to: number;
+    data: OutgoingLetter[]; current_page: number; last_page: number;
+    per_page: number; total: number; from: number; to: number;
 }
 
-function statusBadge(status: string) {
-    const colors: Record<string, string> = {
-        terkirim: 'bg-lightsuccess text-success-emphasis',
-        draft: 'bg-lightwarning text-warning-emphasis',
-        ditandatangani: 'bg-lightinfo text-info-emphasis',
-        disetujui: 'bg-lightinfo text-info-emphasis',
-        ditolak: 'bg-lighterror text-error-emphasis',
-    };
-    return colors[status] || 'bg-muted text-muted-foreground';
-}
+interface Stats { total: number; draft: number; review: number; approval: number; sent: number }
 
-export default function OutgoingLettersIndex({ letters }: { letters: PaginatedData }) {
+const statusConfig: Record<string, { label: string; classes: string }> = {
+    draft: { label: 'Draft', classes: 'bg-muted text-muted-foreground' },
+    review: { label: 'Review', classes: 'bg-lightwarning text-warning' },
+    approval: { label: 'Approval', classes: 'bg-lightprimary text-primary' },
+    signed: { label: 'Ditandatangani', classes: 'bg-lightsuccess text-success' },
+    sent: { label: 'Terkirim', classes: 'bg-lightsuccess text-success' },
+};
+
+interface Filters { search?: string; status?: string; kode_unit_pengirim?: string; dari_tanggal?: string; sampai_tanggal?: string }
+
+export default function OutgoingLettersIndex({ letters, stats, filters, units }: { letters: PaginatedData; stats: Stats; filters: Filters; units: Unit[] }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
+    const [deleteTarget, setDeleteTarget] = useState<{ id: number; label: string } | null>(null);
+
+    function applyFilter(key: string, value: string) {
+        router.get('/admin/outgoing-letters', { ...filters, [key]: value || undefined, page: 1 }, { preserveState: true, replace: true });
+    }
+
+    function resetFilters() {
+        router.get('/admin/outgoing-letters', {}, { preserveState: true, replace: true });
+    }
+
+    const exportParams = new URLSearchParams();
+    if (filters.dari_tanggal) exportParams.set('dari_tanggal', filters.dari_tanggal);
+    if (filters.sampai_tanggal) exportParams.set('sampai_tanggal', filters.sampai_tanggal);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Surat Keluar" />
             <div className="flex flex-col gap-6">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h1 className="card-title">Surat Keluar</h1>
-                        <p className="text-muted-foreground mt-1 text-xs">Kelola surat keluar yang dikirim</p>
-                    </div>
-                    <Link
-                        href="/admin/outgoing-letters/create"
-                        className="bg-primary text-primary-foreground hover:bg-primary-emphasis inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium"
-                    >
-                        <Plus className="size-4" />
-                        Tambah Surat Keluar
-                    </Link>
-                </div>
-
-                <FlashMessages success={flash?.success} error={flash?.error} />
-
-                {letters.data.length > 0 ? (
-                    <CardBox>
-                        <table className="w-full text-left text-sm">
-                            <thead className="border-ld border-b">
-                                <tr>
-                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">No Surat</th>
-                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Perihal</th>
-                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Tujuan</th>
-                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Tanggal</th>
-                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Status</th>
-                                    <th className="text-muted-foreground px-6 py-3.5 text-right text-xs font-semibold tracking-wider uppercase">
-                                        Aksi
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-ld divide-y">
-                                {letters.data.map((letter) => (
-                                    <tr key={letter.id} className="hover:bg-muted/20 transition-colors">
-                                        <td className="px-6 py-3.5 font-mono text-xs">{letter.nomor_surat}</td>
-                                        <td className="px-6 py-3.5 font-medium">{letter.perihal}</td>
-                                        <td className="px-6 py-3.5">{letter.unitPengirim?.nama_unit ?? '-'}</td>
-                                        <td className="text-muted-foreground px-6 py-3.5">{letter.created_at?.split(' ')[0]}</td>
-                                        <td className="px-6 py-3.5">
-                                            <span
-                                                className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadge(letter.status)}`}
-                                            >
-                                                {letter.status}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-3.5 text-right">
-                                            <div className="inline-flex items-center gap-1">
-                                                <Link
-                                                    href={`/admin/outgoing-letters/${letter.id}`}
-                                                    className="hover:bg-lightprimary text-primary rounded-md p-2 text-xs font-medium transition-colors"
-                                                >
-                                                    <Eye className="size-4" />
-                                                </Link>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </CardBox>
-                ) : (
-                    <EmptyState
-                        icon={Send}
-                        title="Belum ada data"
-                        description="Belum ada surat keluar yang tercatat"
-                        actionLabel="Tambah Surat Keluar"
-                        actionHref="/admin/outgoing-letters/create"
-                    />
-                )}
-
-                {letters.last_page > 1 && (
-                    <div className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground">
-                            Menampilkan {letters.from}-{letters.to} dari {letters.total}
-                        </span>
-                        <div className="flex gap-2">
-                            {Array.from({ length: letters.last_page }, (_, i) => i + 1).map((page) => (
-                                <Link
-                                    key={page}
-                                    href={`/admin/outgoing-letters?page=${page}`}
-                                    className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm ${
-                                        page === letters.current_page
-                                            ? 'bg-primary text-primary-foreground'
-                                            : 'hover:bg-lightprimary hover:text-primary'
-                                    }`}
-                                >
-                                    {page}
-                                </Link>
-                            ))}
+                <CardBox>
+                    <div className="p-6">
+                        <div className="flex items-center gap-4">
+                            <span className="from-primary/20 to-primary/5 text-primary flex size-14 items-center justify-center rounded-xl bg-gradient-to-br">
+                                <Icon icon="solar:send-square-linear" className="size-7" />
+                            </span>
+                            <div>
+                                <h1 className="card-title text-xl">Surat Keluar</h1>
+                                <p className="text-muted-foreground mt-0.5 text-xs">Kelola surat keluar yang dikirim</p>
+                            </div>
                         </div>
                     </div>
-                )}
+                </CardBox>
+
+                <div className="grid grid-cols-2 gap-[30px] sm:grid-cols-3 lg:grid-cols-5">
+                    <div className="border-primary/20 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+                        <div className="from-primary/20 to-primary/5 absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
+                        <div className="relative z-10 flex items-center justify-between">
+                            <div>
+                                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Total</p>
+                                <p className="text-primary mt-1 text-2xl font-bold tracking-tight">{stats.total}</p>
+                            </div>
+                            <span className="from-primary/20 to-primary/5 flex size-12 items-center justify-center rounded-lg bg-gradient-to-br">
+                                <Icon icon="solar:send-square-linear" className="text-primary size-6" />
+                            </span>
+                        </div>
+                    </div>
+                    <div className="border-secondary/20 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+                        <div className="from-secondary/20 to-secondary/5 absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
+                        <div className="relative z-10 flex items-center justify-between">
+                            <div>
+                                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Draft</p>
+                                <p className="text-secondary mt-1 text-2xl font-bold tracking-tight">{stats.draft}</p>
+                            </div>
+                            <span className="from-secondary/20 to-secondary/5 flex size-12 items-center justify-center rounded-lg bg-gradient-to-br">
+                                <Icon icon="solar:pen-new-round-linear" className="text-secondary size-6" />
+                            </span>
+                        </div>
+                    </div>
+                    <div className="border-warning/20 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+                        <div className="from-warning/20 to-warning/5 absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
+                        <div className="relative z-10 flex items-center justify-between">
+                            <div>
+                                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Review</p>
+                                <p className="text-warning mt-1 text-2xl font-bold tracking-tight">{stats.review}</p>
+                            </div>
+                            <span className="from-warning/20 to-warning/5 flex size-12 items-center justify-center rounded-lg bg-gradient-to-br">
+                                <Icon icon="solar:eye-linear" className="text-warning size-6" />
+                            </span>
+                        </div>
+                    </div>
+                    <div className="border-info/20 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+                        <div className="from-info/20 to-info/5 absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
+                        <div className="relative z-10 flex items-center justify-between">
+                            <div>
+                                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Approval</p>
+                                <p className="text-info mt-1 text-2xl font-bold tracking-tight">{stats.approval}</p>
+                            </div>
+                            <span className="from-info/20 to-info/5 flex size-12 items-center justify-center rounded-lg bg-gradient-to-br">
+                                <Icon icon="solar:check-circle-linear" className="text-info size-6" />
+                            </span>
+                        </div>
+                    </div>
+                    <div className="border-success/20 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+                        <div className="from-success/20 to-success/5 absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
+                        <div className="relative z-10 flex items-center justify-between">
+                            <div>
+                                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Terkirim</p>
+                                <p className="text-success mt-1 text-2xl font-bold tracking-tight">{stats.sent}</p>
+                            </div>
+                            <span className="from-success/20 to-success/5 flex size-12 items-center justify-center rounded-lg bg-gradient-to-br">
+                                <Icon icon="solar:check-read-linear" className="text-success size-6" />
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <CardBox>
+                    <div className="p-6">
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+                            <div className="flex max-w-xl min-w-[250px] flex-1 flex-wrap items-center gap-3">
+                                <div className="relative flex-1 min-w-[160px]">
+                                    <Icon icon="solar:search-linear" className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+                                    <input
+                                        type="text" placeholder="Cari perihal / tujuan / no surat..."
+                                        defaultValue={filters?.search ?? ''}
+                                        onKeyDown={(e) => { if (e.key === 'Enter') applyFilter('search', (e.target as HTMLInputElement).value); }}
+                                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-9 w-full rounded-lg border py-2 pr-3 pl-9 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                    />
+                                </div>
+                                <input
+                                    type="date" value={filters?.dari_tanggal ?? ''}
+                                    onChange={(e) => applyFilter('dari_tanggal', e.target.value)}
+                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-9 w-36 rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                    placeholder="Dari tgl" title="Dari tanggal"
+                                />
+                                <input
+                                    type="date" value={filters?.sampai_tanggal ?? ''}
+                                    onChange={(e) => applyFilter('sampai_tanggal', e.target.value)}
+                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-9 w-36 rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                    placeholder="Sampai tgl" title="Sampai tanggal"
+                                />
+                                <select
+                                    value={filters?.status ?? ''}
+                                    onChange={(e) => applyFilter('status', e.target.value)}
+                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-9 w-32 rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                >
+                                    <option value="">Semua status</option>
+                                    {Object.entries(statusConfig).map(([key, val]) => (
+                                        <option key={key} value={key}>{val.label}</option>
+                                    ))}
+                                </select>
+                                <select
+                                    value={filters?.kode_unit_pengirim ?? ''}
+                                    onChange={(e) => applyFilter('kode_unit_pengirim', e.target.value)}
+                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-9 w-40 rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                >
+                                    <option value="">Semua unit</option>
+                                    {units.map((u) => (
+                                        <option key={u.kode_unit} value={u.kode_unit}>{u.nama_unit}</option>
+                                    ))}
+                                </select>
+                                {(filters?.search || filters?.status || filters?.kode_unit_pengirim || filters?.dari_tanggal || filters?.sampai_tanggal) && (
+                                    <button onClick={resetFilters} className="text-muted-foreground hover:text-foreground text-xs underline">Reset</button>
+                                )}
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="outline" size="sm">
+                                            <Icon icon="solar:export-linear" className="size-4" />
+                                            Ekspor
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem asChild>
+                                            <Link href={`/admin/outgoing-letters/export/pdf?${exportParams}`} target="_blank">
+                                                <Icon icon="solar:file-pdf-linear" className="size-4" />
+                                                Export PDF
+                                            </Link>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem asChild>
+                                            <Link href={`/admin/outgoing-letters/export/excel?${exportParams}`} target="_blank">
+                                                <Icon icon="solar:file-excel-linear" className="size-4" />
+                                                Export Excel
+                                            </Link>
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                                <Button variant="default" className="inline-flex items-center gap-2 rounded-lg" asChild>
+                                    <Link href="/admin/outgoing-letters/create">
+                                        <Icon icon="solar:add-circle-linear" className="size-4" />
+                                        Tambah Surat Keluar
+                                    </Link>
+                                </Button>
+                            </div>
+                        </div>
+
+                        <FlashMessages success={flash?.success} error={flash?.error} />
+
+                        {letters.data.length > 0 ? (
+                            <div className="overflow-x-auto">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead className="w-12">#</TableHead>
+                                            <TableHead>No. Surat</TableHead>
+                                            <TableHead>Perihal</TableHead>
+                                            <TableHead>Tujuan</TableHead>
+                                            <TableHead>Tanggal</TableHead>
+                                            <TableHead>Status</TableHead>
+                                            <TableHead className="text-right">Aksi</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {letters.data.map((letter, i) => {
+                                            const status = statusConfig[letter.status] ?? { label: letter.status, classes: 'bg-muted text-muted-foreground' };
+                                            const from = ((letters.current_page - 1) * letters.per_page) + 1;
+
+                                            return (
+                                                <TableRow key={letter.id}>
+                                                    <TableCell className="text-muted-foreground text-xs">{from + i}</TableCell>
+                                                    <TableCell>
+                                                        {letter.nomor_surat ? (
+                                                            <code className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">{letter.nomor_surat}</code>
+                                                        ) : (
+                                                            <span className="text-muted-foreground/50 text-xs italic">-</span>
+                                                        )}
+                                                    </TableCell>
+                                                    <TableCell className="max-w-xs truncate font-medium">{letter.perihal}</TableCell>
+                                                    <TableCell className="text-muted-foreground">{letter.tujuan}</TableCell>
+                                                    <TableCell className="text-muted-foreground">{letter.tanggal_surat ?? '-'}</TableCell>
+                                                    <TableCell>
+                                                        <Badge className={`border-0 ${status.classes}`}>{status.label}</Badge>
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        <div className="flex items-center justify-end gap-1">
+                                                            <Button variant="lightprimary" size="icon" className="size-8! rounded-full" asChild>
+                                                                <Link href={`/admin/outgoing-letters/${letter.id}`}>
+                                                                    <Icon icon="solar:eye-linear" className="size-4" />
+                                                                </Link>
+                                                            </Button>
+                                                            <Button variant="lightprimary" size="icon" className="size-8! rounded-full" asChild>
+                                                                <Link href={`/admin/outgoing-letters/${letter.id}/edit`}>
+                                                                    <Icon icon="solar:pen-linear" className="size-4" />
+                                                                </Link>
+                                                            </Button>
+                                                            <Button variant="lighterror" size="icon" className="size-8! rounded-full" onClick={() => setDeleteTarget({ id: letter.id, label: letter.perihal })}>
+                                                                <Icon icon="solar:trash-bin-trash-linear" className="size-4" />
+                                                            </Button>
+                                                        </div>
+                                                    </TableCell>
+                                                </TableRow>
+                                            );
+                                        })}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        ) : (
+                            <EmptyState
+                                icon={() => <Icon icon="solar:send-square-linear" className="text-muted-foreground/50 size-10" />}
+                                title="Belum ada data"
+                                description="Belum ada surat keluar yang tercatat"
+                                actionLabel="Tambah Surat Keluar"
+                                actionHref="/admin/outgoing-letters/create"
+                            />
+                        )}
+
+                        {letters.last_page > 1 && (
+                            <div className="flex items-center justify-between pt-4 text-sm">
+                                <span className="text-muted-foreground text-xs">
+                                    Menampilkan <span className="text-foreground font-medium">{letters.from}</span> -{' '}
+                                    <span className="text-foreground font-medium">{letters.to}</span> dari{' '}
+                                    <span className="text-foreground font-medium">{letters.total}</span>
+                                </span>
+                                <div className="flex gap-1">
+                                    {Array.from({ length: letters.last_page }, (_, i) => i + 1).map((page) => (
+                                        <Link
+                                            key={page}
+                                            href={`/admin/outgoing-letters?page=${page}${filters?.search ? '&search=' + filters.search : ''}${filters?.status ? '&status=' + filters.status : ''}`}
+                                            className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium ${
+                                                page === letters.current_page
+                                                    ? 'bg-primary text-primary-foreground'
+                                                    : 'text-muted-foreground hover:bg-lightprimary hover:text-primary'
+                                            }`}
+                                        >
+                                            {page}
+                                        </Link>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </CardBox>
+
+                <ConfirmDialog
+                    open={deleteTarget !== null}
+                    onClose={() => setDeleteTarget(null)}
+                    onConfirm={() => { if (deleteTarget) { router.delete(`/admin/outgoing-letters/${deleteTarget.id}`); setDeleteTarget(null); } }}
+                    title="Hapus Surat Keluar"
+                    message={`Apakah Anda yakin ingin menghapus surat "${deleteTarget?.label}"?`}
+                    confirmLabel="Ya, hapus"
+                />
             </div>
         </AppLayout>
     );

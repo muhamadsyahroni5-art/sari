@@ -225,7 +225,8 @@ test('disposition can be updated', function () {
     $response = $this->actingAs($this->superAdmin)
         ->put(route('admin.dispositions.update', $disposition), [
             'catatan_instruksi' => 'Instruksi terbaru',
-            'kepada_kode_unit' => $unit->kode_unit,
+            'kode_unit_tujuan' => [$unit->kode_unit],
+            'jenis_instruksi' => 'koordinasi',
             'deadline_tindak_lanjut' => now()->addDays(7)->format('Y-m-d'),
         ]);
 

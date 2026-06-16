@@ -14,7 +14,7 @@ class StoreIncomingLetterRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nomor_agenda' => ['required', 'string', 'max:100', 'unique:incoming_letters,nomor_agenda'],
+            'nomor_agenda' => ['nullable', 'string', 'max:100', 'unique:incoming_letters,nomor_agenda'],
             'nomor_surat' => ['required', 'string', 'max:100'],
             'tanggal_surat' => ['required', 'date'],
             'tanggal_diterima' => ['required', 'date'],
@@ -24,6 +24,9 @@ class StoreIncomingLetterRequest extends FormRequest
             'kode_klasifikasi' => ['required', 'string', 'exists:archive_classifications,kode_klasifikasi'],
             'kode_unit_tujuan' => ['required', 'string', 'exists:units,kode_unit'],
             'tingkat_keamanan' => ['required', 'string', 'in:terbuka,terbatas,rahasia,sangat_rahasia'],
+            'sifat' => ['required', 'string', 'in:biasa,segera,amat_segera'],
+            'nomor_berkas' => ['nullable', 'string', 'max:100'],
+            'tembusan' => ['nullable', 'string'],
             'lampiran' => ['nullable', 'string'],
             'catatan' => ['nullable', 'string'],
         ];

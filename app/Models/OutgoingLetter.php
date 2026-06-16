@@ -20,6 +20,9 @@ class OutgoingLetter extends Model
         'kode_klasifikasi',
         'kode_unit_pengirim',
         'tingkat_keamanan',
+        'sifat',
+        'jenis_naskah',
+        'tembusan',
         'status',
         'lampiran',
         'catatan',
@@ -76,5 +79,10 @@ class OutgoingLetter extends Model
     public function files()
     {
         return $this->hasMany(OutgoingLetterFile::class);
+    }
+
+    public function activityLogs()
+    {
+        return $this->morphMany(ActivityLog::class, 'subject');
     }
 }

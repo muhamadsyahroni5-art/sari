@@ -2,14 +2,23 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\DispositionStatus;
 use App\Enums\LetterStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreIncomingLetterRequest;
+use App\Http\Requests\UpdateIncomingLetterRequest;
 use App\Models\ArchiveClassification;
+use App\Models\Disposition;
 use App\Models\IncomingLetter;
 use App\Models\Unit;
 use App\Services\ActivityLogService;
+use Dompdf\Dompdf;
+use Dompdf\Options;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\Style;
+use OpenSpout\Writer\XLSX\Writer;
 
 class IncomingLetterController extends Controller
 {
@@ -19,12 +28,47 @@ class IncomingLetterController extends Controller
 
     public function index()
     {
-        $letters = IncomingLetter::with(['classification', 'unitTujuan', 'creator'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(20);
+        $query = IncomingLetter::with(['classification', 'unitTujuan', 'creator']);
+
+        if ($search = request('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nomor_surat', 'like', "%{$search}%")
+                    ->orWhere('perihal', 'like', "%{$search}%")
+                    ->orWhere('pengirim', 'like', "%{$search}%")
+                    ->orWhere('nomor_agenda', 'like', "%{$search}%");
+            });
+        }
+
+        if ($status = request('status')) {
+            $query->where('status', $status);
+        }
+
+        if ($dari = request('dari_tanggal')) {
+            $query->whereDate('tanggal_surat', '>=', $dari);
+        }
+
+        if ($sampai = request('sampai_tanggal')) {
+            $query->whereDate('tanggal_surat', '<=', $sampai);
+        }
+
+        if ($kode_unit = request('kode_unit_tujuan')) {
+            $query->where('kode_unit_tujuan', $kode_unit);
+        }
+
+        $letters = $query->orderBy('created_at', 'desc')->paginate(20);
+
+        $stats = [
+            'total' => IncomingLetter::count(),
+            'menunggu' => IncomingLetter::where('status', 'draft')->count(),
+            'diverifikasi' => IncomingLetter::where('status', 'verified')->count(),
+            'diproses' => IncomingLetter::whereIn('status', ['disposition', 'review', 'approval'])->count(),
+        ];
 
         return Inertia::render('admin/incoming-letters/index', [
             'letters' => $letters,
+            'stats' => $stats,
+            'filters' => request()->only(['search', 'status', 'dari_tanggal', 'sampai_tanggal', 'kode_unit_tujuan']),
+            'units' => Unit::where('status', 'aktif')->get(),
         ]);
     }
 
@@ -42,6 +86,25 @@ class IncomingLetterController extends Controller
             $request->validated(),
             ['created_by' => auth()->id()]
         ));
+
+        if ($request->hasFile('files')) {
+            foreach ($request->file('files') as $uploadedFile) {
+                $originalName = pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME);
+                $extension = $uploadedFile->getClientOriginalExtension();
+                $storedName = now()->format('Ymd_His').'_'.$originalName.($extension ? '.'.$extension : '');
+                $filePath = $uploadedFile->storeAs('incoming-letters/'.$letter->id, $storedName);
+
+                $letter->files()->create([
+                    'nama_file' => $uploadedFile->getClientOriginalName(),
+                    'file_path' => $filePath,
+                    'mime_type' => $uploadedFile->getMimeType(),
+                    'file_size' => $uploadedFile->getSize(),
+                    'original_name' => $uploadedFile->getClientOriginalName(),
+                    'uploaded_by' => auth()->id(),
+                ]);
+            }
+        }
+
         $this->activityLog->log('create', 'incoming_letters', $letter);
 
         return redirect()->route('admin.incoming-letters.index')
@@ -50,11 +113,66 @@ class IncomingLetterController extends Controller
 
     public function show(IncomingLetter $incomingLetter)
     {
-        $incomingLetter->load(['classification', 'unitTujuan', 'creator', 'verifier', 'files', 'dispositions']);
+        $incomingLetter->load([
+            'classification', 'unitTujuan', 'creator', 'verifier',
+            'files', 'dispositions.dariUser', 'dispositions.kepadaUnit',
+            'activityLogs' => fn ($q) => $q->with('user')->latest(),
+        ]);
 
         return Inertia::render('admin/incoming-letters/show', [
             'letter' => $incomingLetter,
+            'units' => Unit::where('status', 'aktif')->get(),
         ]);
+    }
+
+    public function edit(IncomingLetter $incomingLetter)
+    {
+        $this->authorize('update', $incomingLetter);
+
+        return Inertia::render('admin/incoming-letters/edit', [
+            'letter' => $incomingLetter,
+            'classifications' => ArchiveClassification::where('is_active', true)->get(),
+            'units' => Unit::where('status', 'aktif')->get(),
+        ]);
+    }
+
+    public function update(UpdateIncomingLetterRequest $request, IncomingLetter $incomingLetter)
+    {
+        $this->authorize('update', $incomingLetter);
+        $incomingLetter->update($request->validated());
+
+        if ($request->hasFile('files')) {
+            foreach ($request->file('files') as $uploadedFile) {
+                $originalName = pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME);
+                $extension = $uploadedFile->getClientOriginalExtension();
+                $storedName = now()->format('Ymd_His').'_'.$originalName.($extension ? '.'.$extension : '');
+                $filePath = $uploadedFile->storeAs('incoming-letters/'.$incomingLetter->id, $storedName);
+
+                $incomingLetter->files()->create([
+                    'nama_file' => $uploadedFile->getClientOriginalName(),
+                    'file_path' => $filePath,
+                    'mime_type' => $uploadedFile->getMimeType(),
+                    'file_size' => $uploadedFile->getSize(),
+                    'original_name' => $uploadedFile->getClientOriginalName(),
+                    'uploaded_by' => auth()->id(),
+                ]);
+            }
+        }
+
+        $this->activityLog->log('update', 'incoming_letters', $incomingLetter);
+
+        return redirect()->route('admin.incoming-letters.index')
+            ->with('success', 'Surat masuk berhasil diperbarui');
+    }
+
+    public function destroy(IncomingLetter $incomingLetter)
+    {
+        $this->authorize('delete', $incomingLetter);
+        $incomingLetter->delete();
+        $this->activityLog->log('delete', 'incoming_letters', $incomingLetter);
+
+        return redirect()->route('admin.incoming-letters.index')
+            ->with('success', 'Surat masuk berhasil dihapus');
     }
 
     public function verify(IncomingLetter $incomingLetter)
@@ -69,5 +187,181 @@ class IncomingLetterController extends Controller
         $this->activityLog->log('verify', 'incoming_letters', $incomingLetter);
 
         return back()->with('success', 'Surat masuk diverifikasi');
+    }
+
+    public function storeDisposition(Request $request, IncomingLetter $incomingLetter)
+    {
+        $this->authorize('create', Disposition::class);
+
+        $validated = $request->validate([
+            'kepada_kode_unit' => ['required', 'string', 'exists:units,kode_unit'],
+            'catatan_instruksi' => ['nullable', 'string'],
+            'deadline_tindak_lanjut' => ['nullable', 'date'],
+        ]);
+
+        $disposition = $incomingLetter->dispositions()->create(array_merge(
+            $validated,
+            [
+                'dari_user_id' => auth()->id(),
+                'status' => DispositionStatus::New->value,
+                'nomor_disposisi' => 'DP/'.now()->format('Y').'/'.str_pad(Disposition::whereYear('created_at', now()->year)->count() + 1, 4, '0', STR_PAD_LEFT),
+                'jenis_instruksi' => 'disposisi',
+                'catatan_instruksi' => $validated['catatan_instruksi'] ?? '',
+                'deadline_tindak_lanjut' => $validated['deadline_tindak_lanjut'] ?? null,
+            ]
+        ));
+        $this->activityLog->log('create', 'dispositions', $disposition);
+
+        if ($incomingLetter->status === LetterStatus::Verified->value) {
+            $incomingLetter->update(['status' => LetterStatus::Disposition->value]);
+        }
+
+        return back()->with('success', 'Disposisi berhasil dikirim');
+    }
+
+    public function downloadFile(IncomingLetter $incomingLetter, $fileId)
+    {
+        $this->authorize('view', $incomingLetter);
+
+        $file = $incomingLetter->files()->findOrFail($fileId);
+
+        return response()->download(storage_path('app/private/'.$file->file_path), $file->original_name);
+    }
+
+    public function storeFile(Request $request, IncomingLetter $incomingLetter)
+    {
+        $this->authorize('update', $incomingLetter);
+
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'max:20480'],
+        ]);
+
+        $uploadedFile = $request->file('file');
+        $originalName = $uploadedFile->getClientOriginalName();
+        $storedName = now()->format('Ymd_His').'_'.pathinfo($originalName, PATHINFO_FILENAME);
+        $filePath = $uploadedFile->storeAs('incoming-letters/'.$incomingLetter->id, $storedName);
+
+        $incomingLetter->files()->create([
+            'nama_file' => $storedName,
+            'file_path' => $filePath,
+            'mime_type' => $uploadedFile->getMimeType(),
+            'file_size' => $uploadedFile->getSize(),
+            'original_name' => $originalName,
+            'uploaded_by' => auth()->id(),
+        ]);
+
+        return back()->with('success', 'File berhasil diupload');
+    }
+
+    public function exportPdf()
+    {
+        $query = IncomingLetter::with(['classification', 'unitTujuan', 'creator']);
+
+        if ($dari = request('dari_tanggal')) {
+            $query->whereDate('tanggal_surat', '>=', $dari);
+        }
+        if ($sampai = request('sampai_tanggal')) {
+            $query->whereDate('tanggal_surat', '<=', $sampai);
+        }
+
+        $letters = $query->orderBy('tanggal_surat', 'asc')->get();
+
+        $html = view('exports.incoming-letters-pdf', [
+            'letters' => $letters,
+            'dari' => request('dari_tanggal'),
+            'sampai' => request('sampai_tanggal'),
+        ])->render();
+
+        $options = new Options;
+        $options->set('isHtml5ParserEnabled', true);
+
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'landscape');
+        $dompdf->render();
+
+        $filename = 'buku-agenda-'.now()->format('Y-m-d').'.pdf';
+
+        return response($dompdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$filename.'"',
+        ]);
+    }
+
+    public function exportReceipt(IncomingLetter $incomingLetter)
+    {
+        $this->authorize('view', $incomingLetter);
+
+        $incomingLetter->load('classification', 'unitTujuan');
+
+        $html = view('exports.incoming-letter-receipt', [
+            'letter' => $incomingLetter,
+        ])->render();
+
+        $options = new Options;
+        $options->set('isHtml5ParserEnabled', true);
+
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        $filename = 'tanda-terima-'.$incomingLetter->nomor_agenda.'.pdf';
+
+        return response($dompdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$filename.'"',
+        ]);
+    }
+
+    public function exportExcel()
+    {
+        $query = IncomingLetter::with(['classification', 'unitTujuan', 'creator']);
+
+        if ($dari = request('dari_tanggal')) {
+            $query->whereDate('tanggal_surat', '>=', $dari);
+        }
+        if ($sampai = request('sampai_tanggal')) {
+            $query->whereDate('tanggal_surat', '<=', $sampai);
+        }
+
+        $letters = $query->orderBy('tanggal_surat', 'asc')->get();
+
+        $filename = 'buku-agenda-'.now()->format('Y-m-d').'.xlsx';
+        $tempPath = storage_path('app/temp/'.$filename);
+
+        if (! is_dir(dirname($tempPath))) {
+            mkdir(dirname($tempPath), 0755, true);
+        }
+
+        $writer = new Writer;
+        $writer->openToFile($tempPath);
+
+        $headerStyle = (new Style)->setFontBold();
+        $writer->addRow(Row::fromValues([
+            'No. Agenda', 'No. Surat', 'Tanggal Surat', 'Tanggal Diterima',
+            'Pengirim', 'Perihal', 'Klasifikasi', 'Unit Tujuan',
+            'Tingkat Keamanan', 'Sifat', 'Status',
+        ], $headerStyle));
+
+        foreach ($letters as $letter) {
+            $writer->addRow(Row::fromValues([
+                $letter->nomor_agenda,
+                $letter->nomor_surat,
+                $letter->tanggal_surat?->format('d-m-Y'),
+                $letter->tanggal_diterima?->format('d-m-Y'),
+                $letter->pengirim,
+                $letter->perihal,
+                $letter->classification?->nama_klasifikasi ?? '-',
+                $letter->unitTujuan?->nama_unit ?? '-',
+                $letter->tingkat_keamanan,
+                $letter->sifat,
+                $letter->status,
+            ]));
+        }
+
+        $writer->close();
+
+        return response()->download($tempPath, $filename)->deleteFileAfterSend(true);
     }
 }
