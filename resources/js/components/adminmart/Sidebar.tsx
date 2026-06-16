@@ -13,7 +13,7 @@ export const SidebarContext = React.createContext({
     animation: false,
 });
 
-let handleLogout = () => {
+const handleLogout = () => {
     alert('Logout Successfully');
 };
 
@@ -90,19 +90,13 @@ export const AMSidebar = ({
                     collapsible={collapsible}
                     variant={variant}
                     side={side}
-                    className={`border-r border-sidebar-border ${animation ? 'transition-all duration-300 ease-in-out' : ''} ${className}`}
+                    className={`border-sidebar-border border-r ${animation ? 'transition-all duration-300 ease-in-out' : ''} ${className}`}
                 >
                     <SidebarContent className="!px-0">
                         <SidebarGroup>{children}</SidebarGroup>
                     </SidebarContent>
                     {showProfile && (
-                        <AMProfile
-                            userName={userName}
-                            designation={designation}
-                            userimg={userimg}
-                            isCollapse={isCollapse}
-                            onLogout={onLogout}
-                        />
+                        <AMProfile userName={userName} designation={designation} userimg={userimg} isCollapse={isCollapse} onLogout={onLogout} />
                     )}
                 </ShadSidebar>
             </SidebarProvider>

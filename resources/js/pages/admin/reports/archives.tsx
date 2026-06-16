@@ -1,9 +1,9 @@
+import EmptyState from '@/components/empty-state';
+import FlashMessages from '@/components/flash-messages';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
 import { Archive } from 'lucide-react';
-import FlashMessages from '@/components/flash-messages';
-import EmptyState from '@/components/empty-state';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Laporan', href: '/admin/reports/archives' },
@@ -58,11 +58,7 @@ export default function ArchivesReport({ data }: { data: ArchiveStatus[] }) {
                         </table>
                     </div>
                 ) : (
-                    <EmptyState
-                        icon={Archive}
-                        title="Belum ada data arsip"
-                        description="Belum ada data arsip yang tersedia."
-                    />
+                    <EmptyState icon={Archive} title="Belum ada data arsip" description="Belum ada data arsip yang tersedia." />
                 )}
             </div>
         </AppLayout>

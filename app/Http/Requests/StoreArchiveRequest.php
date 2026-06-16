@@ -27,6 +27,8 @@ class StoreArchiveRequest extends FormRequest
             'satuan' => ['nullable', 'string', 'max:50'],
             'keterangan' => ['nullable', 'string'],
             'status' => ['nullable', 'string', 'in:draft,active,aktif,inactive,inaktif'],
+            'files' => ['nullable', 'array'],
+            'files.*' => ['file', 'max:102400'],
         ];
     }
 

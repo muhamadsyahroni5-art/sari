@@ -1,12 +1,12 @@
+import ConfirmDialog from '@/components/confirm-dialog';
+import EmptyState from '@/components/empty-state';
+import FlashMessages from '@/components/flash-messages';
+import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { useState } from 'react';
 import { Eye, Plus } from 'lucide-react';
-import FlashMessages from '@/components/flash-messages';
-import EmptyState from '@/components/empty-state';
-import ConfirmDialog from '@/components/confirm-dialog';
-import CardBox from '@/components/shared/CardBox';
+import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Surat Menyurat', href: '/admin/dispositions' },
@@ -57,7 +57,7 @@ export default function DispositionsIndex({ dispositions }: { dispositions: Pagi
                 <div className="flex items-center justify-between">
                     <div>
                         <h1 className="card-title">Disposisi</h1>
-                        <p className="text-muted-foreground text-xs mt-1">Kelola disposisi surat masuk</p>
+                        <p className="text-muted-foreground mt-1 text-xs">Kelola disposisi surat masuk</p>
                     </div>
                     <Link
                         href="/admin/dispositions/create"
@@ -73,36 +73,40 @@ export default function DispositionsIndex({ dispositions }: { dispositions: Pagi
                 <CardBox>
                     <table className="w-full text-left text-sm">
                         <thead>
-                            <tr className="border-b border-ld">
-                                <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Perihal Surat</th>
-                                <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Dari</th>
-                                <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Kepada Unit</th>
-                                <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Status</th>
-                                <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Tanggal</th>
-                                <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase text-right">Aksi</th>
+                            <tr className="border-ld border-b">
+                                <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Perihal Surat</th>
+                                <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Dari</th>
+                                <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Kepada Unit</th>
+                                <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Status</th>
+                                <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Tanggal</th>
+                                <th className="text-muted-foreground px-6 py-3.5 text-right text-xs font-semibold tracking-wider uppercase">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-ld">
+                        <tbody className="divide-ld divide-y">
                             {dispositions.data.map((d) => (
                                 <tr key={d.id} className="hover:bg-muted/20 transition-colors">
                                     <td className="px-6 py-3.5">{d.incomingLetter?.perihal ?? '-'}</td>
                                     <td className="px-6 py-3.5">{d.dariUser?.name ?? '-'}</td>
-                                    <td className="px-6 py-3.5 text-muted-foreground">{d.kepadaUnit?.nama_unit ?? '-'}</td>
+                                    <td className="text-muted-foreground px-6 py-3.5">{d.kepadaUnit?.nama_unit ?? '-'}</td>
                                     <td className="px-6 py-3.5">
-                                        <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                                            d.status === 'selesai' ? 'bg-lightsuccess text-success-emphasis' :
-                                            d.status === 'dibatalkan' ? 'bg-lighterror text-error-emphasis' :
-                                            'bg-lightwarning text-warning-emphasis'
-                                        }`}>
+                                        <span
+                                            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                                                d.status === 'selesai'
+                                                    ? 'bg-lightsuccess text-success-emphasis'
+                                                    : d.status === 'dibatalkan'
+                                                      ? 'bg-lighterror text-error-emphasis'
+                                                      : 'bg-lightwarning text-warning-emphasis'
+                                            }`}
+                                        >
                                             {d.status}
                                         </span>
                                     </td>
-                                    <td className="px-6 py-3.5 text-muted-foreground">{d.created_at?.split(' ')[0]}</td>
+                                    <td className="text-muted-foreground px-6 py-3.5">{d.created_at?.split(' ')[0]}</td>
                                     <td className="px-6 py-3.5 text-right">
                                         <div className="inline-flex items-center gap-1">
                                             <Link
                                                 href={`/admin/dispositions/${d.id}`}
-                                                className="hover:bg-lightprimary inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors text-primary"
+                                                className="hover:bg-lightprimary text-primary inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors"
                                             >
                                                 <Eye className="size-3" />
                                                 Detail
@@ -114,16 +118,13 @@ export default function DispositionsIndex({ dispositions }: { dispositions: Pagi
                             {dispositions.data.length === 0 && (
                                 <tr>
                                     <td colSpan={6}>
-                                        <EmptyState
-                                            title="Belum ada disposisi"
-                                            description="Belum ada disposisi surat masuk yang dibuat."
-                                        />
+                                        <EmptyState title="Belum ada disposisi" description="Belum ada disposisi surat masuk yang dibuat." />
                                     </td>
                                 </tr>
                             )}
                         </tbody>
                     </table>
-                                    </CardBox>
+                </CardBox>
 
                 {dispositions.last_page > 1 && (
                     <div className="flex items-center justify-between text-sm">

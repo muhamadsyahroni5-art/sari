@@ -1,8 +1,8 @@
+import FlashMessages from '@/components/flash-messages';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, Save, UserPlus } from 'lucide-react';
-import FlashMessages from '@/components/flash-messages';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Administrasi', href: '/admin/users' },
@@ -46,7 +46,7 @@ export default function UsersCreate({ roles, units, positions }: { roles: Option
                     </Link>
                     <div className="flex flex-col">
                         <h1 className="text-2xl font-bold tracking-tight">Tambah User</h1>
-                        <p className="text-sm text-muted-foreground">Buat akun pengguna baru</p>
+                        <p className="text-muted-foreground text-sm">Buat akun pengguna baru</p>
                     </div>
                 </div>
 
@@ -54,57 +54,80 @@ export default function UsersCreate({ roles, units, positions }: { roles: Option
 
                 <div className="max-w-2xl">
                     <form onSubmit={submit} className="space-y-6">
-                        <div className="glass-strong rounded-xl p-6 space-y-6">
+                        <div className="glass-strong space-y-6 rounded-xl p-6">
                             <div className="flex items-center gap-2 text-lg font-semibold">
                                 <UserPlus className="size-5" />
                                 Informasi Akun
                             </div>
 
                             <div className="space-y-2">
-                                <label htmlFor="name" className="text-sm font-medium">Nama</label>
+                                <label htmlFor="name" className="text-sm font-medium">
+                                    Nama
+                                </label>
                                 <input
                                     id="name"
                                     type="text"
                                     value={data.name}
-                                    onChange={e => setData('name', e.target.value)}
+                                    onChange={(e) => setData('name', e.target.value)}
                                     className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                     placeholder="Masukkan nama lengkap"
                                 />
-                                {errors.name && <p className="flex items-center gap-1 text-xs text-red-500"><span className="size-1.5 rounded-full bg-red-500" />{errors.name}</p>}
+                                {errors.name && (
+                                    <p className="flex items-center gap-1 text-xs text-red-500">
+                                        <span className="size-1.5 rounded-full bg-red-500" />
+                                        {errors.name}
+                                    </p>
+                                )}
                             </div>
 
                             <div className="space-y-2">
-                                <label htmlFor="email" className="text-sm font-medium">Email</label>
+                                <label htmlFor="email" className="text-sm font-medium">
+                                    Email
+                                </label>
                                 <input
                                     id="email"
                                     type="email"
                                     value={data.email}
-                                    onChange={e => setData('email', e.target.value)}
+                                    onChange={(e) => setData('email', e.target.value)}
                                     className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                     placeholder="Masukkan alamat email"
                                 />
-                                {errors.email && <p className="flex items-center gap-1 text-xs text-red-500"><span className="size-1.5 rounded-full bg-red-500" />{errors.email}</p>}
+                                {errors.email && (
+                                    <p className="flex items-center gap-1 text-xs text-red-500">
+                                        <span className="size-1.5 rounded-full bg-red-500" />
+                                        {errors.email}
+                                    </p>
+                                )}
                             </div>
 
                             <div className="space-y-2">
-                                <label htmlFor="password" className="text-sm font-medium">Password</label>
+                                <label htmlFor="password" className="text-sm font-medium">
+                                    Password
+                                </label>
                                 <input
                                     id="password"
                                     type="password"
                                     value={data.password}
-                                    onChange={e => setData('password', e.target.value)}
+                                    onChange={(e) => setData('password', e.target.value)}
                                     className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                     placeholder="Minimal 8 karakter"
                                 />
-                                {errors.password && <p className="flex items-center gap-1 text-xs text-red-500"><span className="size-1.5 rounded-full bg-red-500" />{errors.password}</p>}
+                                {errors.password && (
+                                    <p className="flex items-center gap-1 text-xs text-red-500">
+                                        <span className="size-1.5 rounded-full bg-red-500" />
+                                        {errors.password}
+                                    </p>
+                                )}
                             </div>
 
                             <div className="space-y-2">
-                                <label htmlFor="kode_unit" className="text-sm font-medium">Unit</label>
+                                <label htmlFor="kode_unit" className="text-sm font-medium">
+                                    Unit
+                                </label>
                                 <select
                                     id="kode_unit"
                                     value={data.kode_unit}
-                                    onChange={e => setData('kode_unit', e.target.value)}
+                                    onChange={(e) => setData('kode_unit', e.target.value)}
                                     className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                 >
                                     <option value="">Pilih Unit</option>
@@ -114,15 +137,22 @@ export default function UsersCreate({ roles, units, positions }: { roles: Option
                                         </option>
                                     ))}
                                 </select>
-                                {errors.kode_unit && <p className="flex items-center gap-1 text-xs text-red-500"><span className="size-1.5 rounded-full bg-red-500" />{errors.kode_unit}</p>}
+                                {errors.kode_unit && (
+                                    <p className="flex items-center gap-1 text-xs text-red-500">
+                                        <span className="size-1.5 rounded-full bg-red-500" />
+                                        {errors.kode_unit}
+                                    </p>
+                                )}
                             </div>
 
                             <div className="space-y-2">
-                                <label htmlFor="position_id" className="text-sm font-medium">Jabatan</label>
+                                <label htmlFor="position_id" className="text-sm font-medium">
+                                    Jabatan
+                                </label>
                                 <select
                                     id="position_id"
                                     value={data.position_id}
-                                    onChange={e => setData('position_id', e.target.value)}
+                                    onChange={(e) => setData('position_id', e.target.value)}
                                     className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                 >
                                     <option value="">Pilih Jabatan</option>
@@ -132,23 +162,37 @@ export default function UsersCreate({ roles, units, positions }: { roles: Option
                                         </option>
                                     ))}
                                 </select>
-                                {errors.position_id && <p className="flex items-center gap-1 text-xs text-red-500"><span className="size-1.5 rounded-full bg-red-500" />{errors.position_id}</p>}
+                                {errors.position_id && (
+                                    <p className="flex items-center gap-1 text-xs text-red-500">
+                                        <span className="size-1.5 rounded-full bg-red-500" />
+                                        {errors.position_id}
+                                    </p>
+                                )}
                             </div>
 
                             <div className="space-y-2">
-                                <label htmlFor="role" className="text-sm font-medium">Role</label>
+                                <label htmlFor="role" className="text-sm font-medium">
+                                    Role
+                                </label>
                                 <select
                                     id="role"
                                     value={data.role}
-                                    onChange={e => setData('role', e.target.value)}
+                                    onChange={(e) => setData('role', e.target.value)}
                                     className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                 >
                                     <option value="">Pilih Role</option>
                                     {roles.map((r) => (
-                                        <option key={r.id} value={r.name}>{r.name}</option>
+                                        <option key={r.id} value={r.name}>
+                                            {r.name}
+                                        </option>
                                     ))}
                                 </select>
-                                {errors.role && <p className="flex items-center gap-1 text-xs text-red-500"><span className="size-1.5 rounded-full bg-red-500" />{errors.role}</p>}
+                                {errors.role && (
+                                    <p className="flex items-center gap-1 text-xs text-red-500">
+                                        <span className="size-1.5 rounded-full bg-red-500" />
+                                        {errors.role}
+                                    </p>
+                                )}
                             </div>
                         </div>
 
@@ -156,7 +200,7 @@ export default function UsersCreate({ roles, units, positions }: { roles: Option
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="bg-primary text-primary-foreground hover:bg-primary/90 active:scale-95 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all disabled:opacity-50"
+                                className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all active:scale-95 disabled:opacity-50"
                             >
                                 <Save className="size-4" />
                                 {processing ? 'Menyimpan...' : 'Simpan'}

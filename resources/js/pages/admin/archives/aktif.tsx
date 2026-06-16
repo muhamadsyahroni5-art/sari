@@ -1,41 +1,75 @@
-import { useState } from 'react';
+import ConfirmDialog from '@/components/confirm-dialog';
+import EmptyState from '@/components/empty-state';
+import FlashMessages from '@/components/flash-messages';
+import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { FileArchive, Pencil, Plus, FileText, CheckCircle2, Clock, AlertTriangle, Search, Trash2, MapPin, Eye } from 'lucide-react';
-import CardBox from '@/components/shared/CardBox';
-import FlashMessages from '@/components/flash-messages';
-import EmptyState from '@/components/empty-state';
-import ConfirmDialog from '@/components/confirm-dialog';
+import { AlertTriangle, CheckCircle2, Clock, Eye, FileArchive, FileText, MapPin, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Arsip', href: '/admin/archives' },
     { title: 'Arsip Aktif', href: '/admin/archives/aktif' },
 ];
 
-interface Classification { nama_klasifikasi: string; }
-interface Unit { nama_unit: string; }
-interface SecurityLevel { nama_tingkat: string; }
-interface Creator { name: string; }
-interface StorageLocation { display_name: string; }
+interface Classification {
+    nama_klasifikasi: string;
+}
+interface Unit {
+    nama_unit: string;
+}
+interface SecurityLevel {
+    nama_tingkat: string;
+}
+interface Creator {
+    name: string;
+}
+interface StorageLocation {
+    display_name: string;
+}
 
 interface Archive {
-    id: number; nomor_arsip: string; judul_arsip: string; status: string; tahun: number;
-    classification: Classification | null; unit: Unit | null;
-    securityLevel: SecurityLevel | null; creator: Creator | null;
+    id: number;
+    nomor_arsip: string;
+    judul_arsip: string;
+    status: string;
+    tahun: number;
+    classification: Classification | null;
+    unit: Unit | null;
+    securityLevel: SecurityLevel | null;
+    creator: Creator | null;
     storage_location: StorageLocation | null;
 }
 
 interface PaginatedArchives {
-    data: Archive[]; current_page: number; last_page: number;
-    per_page: number; total: number; from: number; to: number;
+    data: Archive[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number;
+    to: number;
 }
 
-interface Stats { total: number; active: number; inactive: number; draft: number; verification: number; }
+interface Stats {
+    total: number;
+    active: number;
+    inactive: number;
+    draft: number;
+    verification: number;
+}
 
-interface Filters { search?: string; unit?: string; tahun?: string; }
+interface Filters {
+    search?: string;
+    unit?: string;
+    tahun?: string;
+}
 
-interface UnitOption { kode_unit: string; nama_unit: string; }
+interface UnitOption {
+    kode_unit: string;
+    nama_unit: string;
+}
 
 const STATUS_META: Record<string, { class: string; label: string; color: string; icon: typeof FileText }> = {
     draft: { class: 'bg-lightsecondary text-secondary-emphasis', label: 'Konsep', color: 'bg-secondary', icon: FileText },
@@ -48,10 +82,17 @@ const STATUS_META: Record<string, { class: string; label: string; color: string;
 };
 
 export default function ArchivesAktif({
-    archives, stats, filters = {}, unitsList = [], tahunList = [],
+    archives,
+    stats,
+    filters = {},
+    unitsList = [],
+    tahunList = [],
 }: {
-    archives: PaginatedArchives; stats: Stats; filters?: Filters;
-    unitsList?: UnitOption[]; tahunList?: number[];
+    archives: PaginatedArchives;
+    stats: Stats;
+    filters?: Filters;
+    unitsList?: UnitOption[];
+    tahunList?: number[];
 }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
@@ -63,10 +104,34 @@ export default function ArchivesAktif({
     }
 
     const statCards = [
-        { label: 'Total Arsip', value: stats.total, text: 'text-primary', bg: 'from-primary/20 to-primary/5', ringBg: 'from-primary/20 to-primary/5' },
-        { label: 'Arsip Aktif', value: stats.active, text: 'text-success', bg: 'from-success/20 to-success/5', ringBg: 'from-success/20 to-success/5' },
-        { label: 'Arsip Inaktif', value: stats.inactive, text: 'text-warning', bg: 'from-warning/20 to-warning/5', ringBg: 'from-warning/20 to-warning/5' },
-        { label: 'Konsep', value: stats.draft, text: 'text-secondary', bg: 'from-secondary/20 to-secondary/5', ringBg: 'from-secondary/20 to-secondary/5' },
+        {
+            label: 'Total Arsip',
+            value: stats.total,
+            text: 'text-primary',
+            bg: 'from-primary/20 to-primary/5',
+            ringBg: 'from-primary/20 to-primary/5',
+        },
+        {
+            label: 'Arsip Aktif',
+            value: stats.active,
+            text: 'text-success',
+            bg: 'from-success/20 to-success/5',
+            ringBg: 'from-success/20 to-success/5',
+        },
+        {
+            label: 'Arsip Inaktif',
+            value: stats.inactive,
+            text: 'text-warning',
+            bg: 'from-warning/20 to-warning/5',
+            ringBg: 'from-warning/20 to-warning/5',
+        },
+        {
+            label: 'Konsep',
+            value: stats.draft,
+            text: 'text-secondary',
+            bg: 'from-secondary/20 to-secondary/5',
+            ringBg: 'from-secondary/20 to-secondary/5',
+        },
         { label: 'Perlu Verifikasi', value: stats.verification, text: 'text-info', bg: 'from-info/20 to-info/5', ringBg: 'from-info/20 to-info/5' },
     ];
 
@@ -84,12 +149,12 @@ export default function ArchivesAktif({
                     <div className="p-6">
                         <div className="flex items-center justify-between gap-4">
                             <div className="flex items-center gap-4">
-                                <span className="flex items-center justify-center size-14 rounded-xl bg-gradient-to-br from-success/20 to-success/5">
-                                    <CheckCircle2 className="size-7 text-success" />
+                                <span className="from-success/20 to-success/5 flex size-14 items-center justify-center rounded-xl bg-gradient-to-br">
+                                    <CheckCircle2 className="text-success size-7" />
                                 </span>
                                 <div>
                                     <h1 className="card-title text-xl">Arsip Aktif</h1>
-                                    <p className="text-muted-foreground text-xs mt-0.5">Daftar arsip dengan status aktif</p>
+                                    <p className="text-muted-foreground mt-0.5 text-xs">Daftar arsip dengan status aktif</p>
                                 </div>
                             </div>
                             <Link
@@ -107,20 +172,30 @@ export default function ArchivesAktif({
 
                 <div className="grid gap-[30px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                     {statCards.map((card) => {
-                        const Icon = card.label === 'Total Arsip' ? FileArchive
-                            : card.label === 'Arsip Aktif' ? CheckCircle2
-                            : card.label === 'Arsip Inaktif' ? AlertTriangle
-                            : card.label === 'Konsep' ? FileText
-                            : Clock;
+                        const Icon =
+                            card.label === 'Total Arsip'
+                                ? FileArchive
+                                : card.label === 'Arsip Aktif'
+                                  ? CheckCircle2
+                                  : card.label === 'Arsip Inaktif'
+                                    ? AlertTriangle
+                                    : card.label === 'Konsep'
+                                      ? FileText
+                                      : Clock;
                         return (
-                            <div key={card.label} className="relative overflow-hidden shadow-none border border-ld/60 rounded-lg w-full bg-card p-[30px] hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 cursor-default group">
-                                <div className={`absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 group-hover:opacity-50 transition-opacity ${card.ringBg}`} />
-                                <div className="flex items-center justify-between relative z-10">
+                            <div
+                                key={card.label}
+                                className="border-ld/60 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+                            >
+                                <div
+                                    className={`absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50 ${card.ringBg}`}
+                                />
+                                <div className="relative z-10 flex items-center justify-between">
                                     <div>
                                         <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{card.label}</p>
                                         <p className={`mt-1 text-2xl font-bold tracking-tight ${card.text}`}>{card.value}</p>
                                     </div>
-                                    <span className={`flex items-center justify-center size-12 rounded-lg bg-gradient-to-br ${card.bg}`}>
+                                    <span className={`flex size-12 items-center justify-center rounded-lg bg-gradient-to-br ${card.bg}`}>
                                         <Icon className={`size-6 ${card.text}`} />
                                     </span>
                                 </div>
@@ -129,7 +204,7 @@ export default function ArchivesAktif({
                     })}
                 </div>
 
-                <div className="flex gap-1 rounded-lg bg-muted p-1 w-fit">
+                <div className="bg-muted flex w-fit gap-1 rounded-lg p-1">
                     {tabs.map((tab) => (
                         <Link
                             key={tab.label}
@@ -145,15 +220,17 @@ export default function ArchivesAktif({
 
                 <CardBox>
                     <div className="p-6">
-                        <div className="flex flex-wrap items-center gap-3 mb-4">
-                            <div className="relative flex-1 min-w-[200px] max-w-sm">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                        <div className="mb-4 flex flex-wrap items-center gap-3">
+                            <div className="relative max-w-sm min-w-[200px] flex-1">
+                                <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
                                 <input
                                     type="text"
                                     placeholder="Cari nomor / judul arsip..."
                                     defaultValue={filters?.search ?? ''}
-                                    onKeyDown={(e) => { if (e.key === 'Enter') applyFilter('search', (e.target as HTMLInputElement).value); }}
-                                    className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-9 w-full rounded-lg border pl-9 pr-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter') applyFilter('search', (e.target as HTMLInputElement).value);
+                                    }}
+                                    className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-9 w-full rounded-lg border py-2 pr-3 pl-9 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                 />
                             </div>
                             <select
@@ -163,7 +240,9 @@ export default function ArchivesAktif({
                             >
                                 <option value="">Semua Unit</option>
                                 {unitsList.map((u) => (
-                                    <option key={u.kode_unit} value={u.kode_unit}>{u.nama_unit}</option>
+                                    <option key={u.kode_unit} value={u.kode_unit}>
+                                        {u.nama_unit}
+                                    </option>
                                 ))}
                             </select>
                             <select
@@ -173,7 +252,9 @@ export default function ArchivesAktif({
                             >
                                 <option value="">Semua Tahun</option>
                                 {tahunList.map((t) => (
-                                    <option key={t} value={String(t)}>{t}</option>
+                                    <option key={t} value={String(t)}>
+                                        {t}
+                                    </option>
                                 ))}
                             </select>
                         </div>
@@ -182,68 +263,100 @@ export default function ArchivesAktif({
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left text-sm">
                                     <thead>
-                                        <tr className="border-b border-ld">
-                                            <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Nomor Arsip</th>
-                                            <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Judul Arsip</th>
-                                            <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Klasifikasi</th>
-                                            <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Unit</th>
-                                            <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Tahun</th>
-                                            <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Lokasi</th>
-                                            <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Status</th>
-                                            <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Pembuat</th>
-                                            <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase text-right">Aksi</th>
+                                        <tr className="border-ld border-b">
+                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                                Nomor Arsip
+                                            </th>
+                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                                Judul Arsip
+                                            </th>
+                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                                Klasifikasi
+                                            </th>
+                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Unit</th>
+                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                                Tahun
+                                            </th>
+                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                                Lokasi
+                                            </th>
+                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                                Status
+                                            </th>
+                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                                Pembuat
+                                            </th>
+                                            <th className="text-muted-foreground px-6 py-3.5 text-right text-xs font-semibold tracking-wider uppercase">
+                                                Aksi
+                                            </th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-ld">
+                                    <tbody className="divide-ld divide-y">
                                         {archives.data.map((archive) => {
-                                            const sm = STATUS_META[archive.status] ?? { class: 'bg-muted text-muted-foreground', label: archive.status, color: 'bg-muted-foreground', icon: FileText };
+                                            const sm = STATUS_META[archive.status] ?? {
+                                                class: 'bg-muted text-muted-foreground',
+                                                label: archive.status,
+                                                color: 'bg-muted-foreground',
+                                                icon: FileText,
+                                            };
                                             const canDelete = archive.status === 'draft' && permissions.includes('archives.delete');
                                             return (
                                                 <tr key={archive.id} className="hover:bg-muted/20 transition-colors">
                                                     <td className="px-6 py-3.5">
-                                                        <code className="rounded bg-muted/50 px-2 py-0.5 text-xs font-mono text-muted-foreground">{archive.nomor_arsip}</code>
+                                                        <code className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">
+                                                            {archive.nomor_arsip}
+                                                        </code>
                                                     </td>
                                                     <td className="px-6 py-3.5">
-                                                        <Link href={`/admin/archives/${archive.id}`} className="font-medium hover:text-primary transition-colors">
+                                                        <Link
+                                                            href={`/admin/archives/${archive.id}`}
+                                                            className="hover:text-primary font-medium transition-colors"
+                                                        >
                                                             {archive.judul_arsip}
                                                         </Link>
                                                     </td>
-                                                    <td className="px-6 py-3.5 text-muted-foreground">{archive.classification?.nama_klasifikasi ?? '-'}</td>
-                                                    <td className="px-6 py-3.5 text-muted-foreground">{archive.unit?.nama_unit ?? '-'}</td>
-                                                    <td className="px-6 py-3.5 text-muted-foreground">{archive.tahun}</td>
-                                                    <td className="px-6 py-3.5 text-muted-foreground">
+                                                    <td className="text-muted-foreground px-6 py-3.5">
+                                                        {archive.classification?.nama_klasifikasi ?? '-'}
+                                                    </td>
+                                                    <td className="text-muted-foreground px-6 py-3.5">{archive.unit?.nama_unit ?? '-'}</td>
+                                                    <td className="text-muted-foreground px-6 py-3.5">{archive.tahun}</td>
+                                                    <td className="text-muted-foreground px-6 py-3.5">
                                                         {archive.storage_location ? (
                                                             <span className="inline-flex items-center gap-1 text-xs">
-                                                                <MapPin className="size-3 text-muted-foreground/60" />
+                                                                <MapPin className="text-muted-foreground/60 size-3" />
                                                                 {archive.storage_location.display_name}
                                                             </span>
-                                                        ) : '-'}
+                                                        ) : (
+                                                            '-'
+                                                        )}
                                                     </td>
                                                     <td className="px-6 py-3.5">
-                                                        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${sm.class}`}>
+                                                        <span
+                                                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${sm.class}`}
+                                                        >
                                                             <span className={`inline-block size-1.5 rounded-full ${sm.color}`} />
                                                             {sm.label}
                                                         </span>
                                                     </td>
-                                                    <td className="px-6 py-3.5 text-muted-foreground">{archive.creator?.name ?? '-'}</td>
+                                                    <td className="text-muted-foreground px-6 py-3.5">{archive.creator?.name ?? '-'}</td>
                                                     <td className="px-6 py-3.5 text-right">
                                                         <div className="flex items-center justify-end gap-1">
                                                             <Link
                                                                 href={`/admin/archives/${archive.id}`}
-                                                                className="hover:bg-lightprimary inline-flex items-center justify-center size-8 rounded-md text-primary"
+                                                                className="hover:bg-lightprimary text-primary inline-flex size-8 items-center justify-center rounded-md"
                                                             >
                                                                 <Eye className="size-4" />
                                                             </Link>
                                                             <Link
                                                                 href={`/admin/archives/${archive.id}/edit`}
-                                                                className="hover:bg-lightprimary inline-flex items-center justify-center size-8 rounded-md text-primary"
+                                                                className="hover:bg-lightprimary text-primary inline-flex size-8 items-center justify-center rounded-md"
                                                             >
                                                                 <Pencil className="size-4" />
                                                             </Link>
                                                             {canDelete && (
                                                                 <button
                                                                     onClick={() => setDeleteTarget({ id: archive.id, name: archive.judul_arsip })}
-                                                                    className="hover:bg-error/10 inline-flex items-center justify-center size-8 rounded-md text-error"
+                                                                    className="hover:bg-error/10 text-error inline-flex size-8 items-center justify-center rounded-md"
                                                                 >
                                                                     <Trash2 className="size-4" />
                                                                 </button>
@@ -258,15 +371,23 @@ export default function ArchivesAktif({
                             </div>
                         ) : (
                             <div className="flex items-center justify-center py-12">
-                                <EmptyState icon={() => <CheckCircle2 className="size-10 text-muted-foreground/50" />} title="Belum ada arsip aktif" description="Belum ada data arsip aktif." actionLabel="Tambah Arsip" actionHref="/admin/archives/create" />
+                                <EmptyState
+                                    icon={() => <CheckCircle2 className="text-muted-foreground/50 size-10" />}
+                                    title="Belum ada arsip aktif"
+                                    description="Belum ada data arsip aktif."
+                                    actionLabel="Tambah Arsip"
+                                    actionHref="/admin/archives/create"
+                                />
                             </div>
                         )}
                     </div>
 
                     {archives.last_page > 1 && (
-                        <div className="flex items-center justify-between border-t border-ld px-6 py-4 text-sm">
+                        <div className="border-ld flex items-center justify-between border-t px-6 py-4 text-sm">
                             <span className="text-muted-foreground">
-                                Menampilkan <span className="font-medium text-foreground">{archives.from}</span> — <span className="font-medium text-foreground">{archives.to}</span> dari <span className="font-medium text-foreground">{archives.total}</span>
+                                Menampilkan <span className="text-foreground font-medium">{archives.from}</span> —{' '}
+                                <span className="text-foreground font-medium">{archives.to}</span> dari{' '}
+                                <span className="text-foreground font-medium">{archives.total}</span>
                             </span>
                             <div className="flex gap-1">
                                 {Array.from({ length: archives.last_page }, (_, i) => i + 1).map((page) => (
@@ -290,7 +411,12 @@ export default function ArchivesAktif({
                 <ConfirmDialog
                     open={deleteTarget !== null}
                     onClose={() => setDeleteTarget(null)}
-                    onConfirm={() => { if (deleteTarget) { router.delete(`/admin/archives/${deleteTarget.id}`); setDeleteTarget(null); } }}
+                    onConfirm={() => {
+                        if (deleteTarget) {
+                            router.delete(`/admin/archives/${deleteTarget.id}`);
+                            setDeleteTarget(null);
+                        }
+                    }}
                     title="Hapus Arsip"
                     message={`Apakah Anda yakin ingin menghapus arsip "${deleteTarget?.name}"?`}
                     confirmLabel="Ya, hapus"

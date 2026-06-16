@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import ConfirmDialog from '@/components/confirm-dialog';
+import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, router } from '@inertiajs/react';
 import { Icon } from '@iconify/react';
-import CardBox from '@/components/shared/CardBox';
-import ConfirmDialog from '@/components/confirm-dialog';
+import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 
 interface TagData {
     id: number;
@@ -19,15 +19,7 @@ interface ArchiveData {
     judul_arsip: string;
 }
 
-export default function TagsShow({
-    tag,
-    stats,
-    archives,
-}: {
-    tag: TagData;
-    stats: { archive_count: number };
-    archives: ArchiveData[];
-}) {
+export default function TagsShow({ tag, stats, archives }: { tag: TagData; stats: { archive_count: number }; archives: ArchiveData[] }) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Master Data', href: '/admin/tags' },
         { title: 'Tag Arsip', href: '/admin/tags' },
@@ -49,13 +41,13 @@ export default function TagsShow({
                     <div className="p-6">
                         <div className="flex items-start justify-between gap-4">
                             <div className="flex items-center gap-4">
-                                <span className="flex items-center justify-center size-14 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary">
+                                <span className="from-primary/20 to-primary/5 text-primary flex size-14 items-center justify-center rounded-xl bg-gradient-to-br">
                                     <Icon icon="solar:tag-linear" className="size-7" />
                                 </span>
                                 <div>
                                     <h1 className="card-title text-xl">{tag.nama_tag}</h1>
-                                    <div className="flex items-center gap-2 mt-1">
-                                        <code className="rounded bg-muted/50 px-2 py-0.5 text-xs font-mono text-muted-foreground">{tag.slug}</code>
+                                    <div className="mt-1 flex items-center gap-2">
+                                        <code className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">{tag.slug}</code>
                                     </div>
                                 </div>
                             </div>
@@ -80,55 +72,55 @@ export default function TagsShow({
                 </CardBox>
 
                 <div className="grid gap-[30px] sm:grid-cols-2 lg:grid-cols-2">
-                    <div className="relative overflow-hidden shadow-none border border-primary/20 rounded-lg w-full bg-card p-[30px] hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 cursor-default group">
-                        <div className="absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 opacity-30 group-hover:opacity-50 transition-opacity" />
-                        <div className="flex items-center justify-between relative z-10">
+                    <div className="border-primary/20 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+                        <div className="from-primary/20 to-primary/5 absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
+                        <div className="relative z-10 flex items-center justify-between">
                             <div>
                                 <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Total Arsip</p>
-                                <p className="mt-1 text-2xl font-bold tracking-tight text-primary">{stats.archive_count}</p>
+                                <p className="text-primary mt-1 text-2xl font-bold tracking-tight">{stats.archive_count}</p>
                             </div>
-                            <span className="flex items-center justify-center size-12 rounded-lg bg-gradient-to-br from-primary/20 to-primary/5">
-                                <Icon icon="solar:archive-linear" className="size-6 text-primary" />
+                            <span className="from-primary/20 to-primary/5 flex size-12 items-center justify-center rounded-lg bg-gradient-to-br">
+                                <Icon icon="solar:archive-linear" className="text-primary size-6" />
                             </span>
                         </div>
                     </div>
-                    <div className="relative overflow-hidden shadow-none border border-info/20 rounded-lg w-full bg-card p-[30px] hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 cursor-default group">
-                        <div className="absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br from-info/20 to-info/5 opacity-30 group-hover:opacity-50 transition-opacity" />
-                        <div className="flex items-center justify-between relative z-10">
+                    <div className="border-info/20 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+                        <div className="from-info/20 to-info/5 absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
+                        <div className="relative z-10 flex items-center justify-between">
                             <div>
                                 <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Dibuat</p>
-                                <p className="mt-1 text-sm font-bold tracking-tight text-info">{tag.created_at}</p>
+                                <p className="text-info mt-1 text-sm font-bold tracking-tight">{tag.created_at}</p>
                             </div>
-                            <span className="flex items-center justify-center size-12 rounded-lg bg-gradient-to-br from-info/20 to-info/5">
-                                <Icon icon="solar:calendar-linear" className="size-6 text-info" />
+                            <span className="from-info/20 to-info/5 flex size-12 items-center justify-center rounded-lg bg-gradient-to-br">
+                                <Icon icon="solar:calendar-linear" className="text-info size-6" />
                             </span>
                         </div>
                     </div>
                 </div>
 
                 <div className="grid grid-cols-12 gap-6">
-                    <div className="lg:col-span-6 col-span-12">
+                    <div className="col-span-12 lg:col-span-6">
                         <CardBox title="Informasi Tag" subtitle="Detail tag arsip">
                             <div className="p-6">
                                 <div className="space-y-4">
                                     <div className="flex items-start gap-3">
-                                        <Icon icon="solar:tag-linear" className="size-4 text-muted-foreground mt-0.5" />
+                                        <Icon icon="solar:tag-linear" className="text-muted-foreground mt-0.5 size-4" />
                                         <div>
-                                            <p className="text-xs text-muted-foreground">Nama Tag</p>
+                                            <p className="text-muted-foreground text-xs">Nama Tag</p>
                                             <p className="text-sm font-medium">{tag.nama_tag}</p>
                                         </div>
                                     </div>
                                     <div className="flex items-start gap-3">
-                                        <Icon icon="solar:link-linear" className="size-4 text-muted-foreground mt-0.5" />
+                                        <Icon icon="solar:link-linear" className="text-muted-foreground mt-0.5 size-4" />
                                         <div>
-                                            <p className="text-xs text-muted-foreground">Slug</p>
-                                            <p className="text-sm font-mono">{tag.slug}</p>
+                                            <p className="text-muted-foreground text-xs">Slug</p>
+                                            <p className="font-mono text-sm">{tag.slug}</p>
                                         </div>
                                     </div>
                                     <div className="flex items-start gap-3">
-                                        <Icon icon="solar:calendar-linear" className="size-4 text-muted-foreground mt-0.5" />
+                                        <Icon icon="solar:calendar-linear" className="text-muted-foreground mt-0.5 size-4" />
                                         <div>
-                                            <p className="text-xs text-muted-foreground">Tanggal Dibuat</p>
+                                            <p className="text-muted-foreground text-xs">Tanggal Dibuat</p>
                                             <p className="text-sm">{tag.created_at}</p>
                                         </div>
                                     </div>
@@ -136,18 +128,21 @@ export default function TagsShow({
                             </div>
                         </CardBox>
                     </div>
-                    <div className="lg:col-span-6 col-span-12">
+                    <div className="col-span-12 lg:col-span-6">
                         <CardBox title="Arsip Terkait" subtitle={`${stats.archive_count} arsip menggunakan tag ini`}>
                             <div className="p-6">
                                 {archives.length > 0 ? (
                                     <div className="space-y-1">
                                         {archives.map((a) => (
-                                            <div key={a.id} className="flex items-center justify-between p-2.5 rounded-lg hover:bg-lightprimary transition-colors">
+                                            <div
+                                                key={a.id}
+                                                className="hover:bg-lightprimary flex items-center justify-between rounded-lg p-2.5 transition-colors"
+                                            >
                                                 <div className="flex items-center gap-3">
-                                                    <Icon icon="solar:archive-linear" className="size-4 text-primary shrink-0" />
+                                                    <Icon icon="solar:archive-linear" className="text-primary size-4 shrink-0" />
                                                     <div>
                                                         <p className="text-sm font-medium">{a.judul_arsip}</p>
-                                                        <p className="text-[10px] text-muted-foreground">{a.nomor_arsip}</p>
+                                                        <p className="text-muted-foreground text-[10px]">{a.nomor_arsip}</p>
                                                     </div>
                                                 </div>
                                             </div>
@@ -155,7 +150,7 @@ export default function TagsShow({
                                     </div>
                                 ) : (
                                     <div className="flex flex-col items-center gap-2 py-8 text-center">
-                                        <Icon icon="solar:tag-linear" className="size-8 text-muted-foreground/40" />
+                                        <Icon icon="solar:tag-linear" className="text-muted-foreground/40 size-8" />
                                         <p className="text-muted-foreground text-sm">Tidak ada arsip dengan tag ini</p>
                                     </div>
                                 )}
@@ -169,7 +164,7 @@ export default function TagsShow({
                         <div className="flex items-center justify-between">
                             <div>
                                 <h3 className="card-title">Aksi Cepat</h3>
-                                <p className="text-muted-foreground text-xs mt-0.5">Navigasi ke halaman terkait</p>
+                                <p className="text-muted-foreground mt-0.5 text-xs">Navigasi ke halaman terkait</p>
                             </div>
                             <div className="flex items-center gap-3">
                                 <Link
@@ -181,7 +176,7 @@ export default function TagsShow({
                                 </Link>
                                 <Link
                                     href="/admin/tags"
-                                    className="hover:bg-muted inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground transition-all hover:text-foreground"
+                                    className="hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all"
                                 >
                                     <Icon icon="solar:arrow-left-linear" className="size-4" />
                                     Kembali
@@ -193,7 +188,10 @@ export default function TagsShow({
                 <ConfirmDialog
                     open={deleteTarget}
                     onClose={() => setDeleteTarget(false)}
-                    onConfirm={() => { router.delete(`/admin/tags/${tag.id}`); setDeleteTarget(false); }}
+                    onConfirm={() => {
+                        router.delete(`/admin/tags/${tag.id}`);
+                        setDeleteTarget(false);
+                    }}
                     title="Hapus Tag"
                     message={`Apakah Anda yakin ingin menghapus tag "${tag.nama_tag}"?`}
                     confirmLabel="Ya, hapus"

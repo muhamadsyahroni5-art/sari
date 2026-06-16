@@ -20,12 +20,7 @@ const initialState: ThemeProviderState = {
 
 const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 
-export function ThemeProvider({
-    children,
-    defaultTheme = 'system',
-    storageKey = 'appearance',
-    ...props
-}: ThemeProviderProps) {
+export function ThemeProvider({ children, defaultTheme = 'system', storageKey = 'appearance', ...props }: ThemeProviderProps) {
     const [theme, setTheme] = useState<Appearance>(() => (localStorage.getItem(storageKey) as Appearance) || defaultTheme);
 
     useEffect(() => {

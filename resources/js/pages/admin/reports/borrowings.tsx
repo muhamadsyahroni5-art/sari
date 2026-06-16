@@ -1,9 +1,9 @@
+import EmptyState from '@/components/empty-state';
+import FlashMessages from '@/components/flash-messages';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
 import { BookOpen } from 'lucide-react';
-import FlashMessages from '@/components/flash-messages';
-import EmptyState from '@/components/empty-state';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Laporan', href: '/admin/reports/borrowings' },
@@ -58,11 +58,7 @@ export default function BorrowingsReport({ data }: { data: BorrowingStatus[] }) 
                         </table>
                     </div>
                 ) : (
-                    <EmptyState
-                        icon={BookOpen}
-                        title="Belum ada data peminjaman"
-                        description="Belum ada data peminjaman yang tersedia."
-                    />
+                    <EmptyState icon={BookOpen} title="Belum ada data peminjaman" description="Belum ada data peminjaman yang tersedia." />
                 )}
             </div>
         </AppLayout>

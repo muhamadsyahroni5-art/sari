@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import ConfirmDialog from '@/components/confirm-dialog';
+import EmptyState from '@/components/empty-state';
+import FlashMessages from '@/components/flash-messages';
+import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Eye, FileText, RefreshCw } from 'lucide-react';
-import CardBox from '@/components/shared/CardBox';
-import FlashMessages from '@/components/flash-messages';
-import EmptyState from '@/components/empty-state';
-import ConfirmDialog from '@/components/confirm-dialog';
+import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Alih Media', href: '/admin/ocr-results' },
@@ -50,7 +50,7 @@ export default function OcrResultsIndex({ ocrResults }: { ocrResults: PaginatedD
             <div className="flex flex-col gap-6">
                 <div className="flex flex-col gap-1">
                     <h1 className="card-title">Hasil OCR</h1>
-                    <p className="text-muted-foreground text-xs mt-1">Hasil pengenalan teks digitalisasi</p>
+                    <p className="text-muted-foreground mt-1 text-xs">Hasil pengenalan teks digitalisasi</p>
                 </div>
 
                 <FlashMessages success={flash?.success} error={flash?.error} />
@@ -59,29 +59,37 @@ export default function OcrResultsIndex({ ocrResults }: { ocrResults: PaginatedD
                     <CardBox>
                         <table className="w-full text-left text-sm">
                             <thead>
-                                <tr className="border-b border-ld">
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Nama Arsip</th>
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Status</th>
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Confidence</th>
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Tanggal</th>
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase text-right">Aksi</th>
+                                <tr className="border-ld border-b">
+                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Nama Arsip</th>
+                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Status</th>
+                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Confidence</th>
+                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Tanggal</th>
+                                    <th className="text-muted-foreground px-6 py-3.5 text-right text-xs font-semibold tracking-wider uppercase">
+                                        Aksi
+                                    </th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-ld">
+                            <tbody className="divide-ld divide-y">
                                 {ocrResults.data.map((ocr) => (
                                     <tr key={ocr.id} className="hover:bg-muted/20 transition-colors">
                                         <td className="px-6 py-3.5">{ocr.digitization?.archive?.judul_arsip ?? '-'}</td>
                                         <td className="px-6 py-3.5">
-                                            <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                                                ocr.status === 'selesai' ? 'bg-lightsuccess text-success-emphasis' :
-                                                ocr.status === 'gagal' ? 'bg-lighterror text-error-emphasis' :
-                                                'bg-lightwarning text-warning-emphasis'
-                                            }`}>{ocr.status}</span>
+                                            <span
+                                                className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                                                    ocr.status === 'selesai'
+                                                        ? 'bg-lightsuccess text-success-emphasis'
+                                                        : ocr.status === 'gagal'
+                                                          ? 'bg-lighterror text-error-emphasis'
+                                                          : 'bg-lightwarning text-warning-emphasis'
+                                                }`}
+                                            >
+                                                {ocr.status}
+                                            </span>
                                         </td>
-                                        <td className="px-6 py-3.5 text-muted-foreground">
+                                        <td className="text-muted-foreground px-6 py-3.5">
                                             {ocr.confidence_score !== null ? `${(ocr.confidence_score * 100).toFixed(1)}%` : '-'}
                                         </td>
-                                        <td className="px-6 py-3.5 text-muted-foreground">{ocr.created_at}</td>
+                                        <td className="text-muted-foreground px-6 py-3.5">{ocr.created_at}</td>
                                         <td className="px-6 py-3.5 text-right">
                                             <div className="inline-flex items-center gap-1">
                                                 <Link
@@ -106,11 +114,7 @@ export default function OcrResultsIndex({ ocrResults }: { ocrResults: PaginatedD
                         </table>
                     </CardBox>
                 ) : (
-                    <EmptyState
-                        icon={FileText}
-                        title="Belum ada hasil OCR"
-                        description="Belum ada hasil OCR yang tersedia."
-                    />
+                    <EmptyState icon={FileText} title="Belum ada hasil OCR" description="Belum ada hasil OCR yang tersedia." />
                 )}
 
                 {ocrResults.last_page > 1 && (

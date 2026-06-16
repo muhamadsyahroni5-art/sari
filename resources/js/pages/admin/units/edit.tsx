@@ -1,9 +1,9 @@
-import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { Icon } from '@iconify/react';
 import FlashMessages from '@/components/flash-messages';
 import CardBox from '@/components/shared/CardBox';
+import AppLayout from '@/layouts/app-layout';
+import { type BreadcrumbItem } from '@/types';
+import { Icon } from '@iconify/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Master Data', href: '/admin/units' },
@@ -48,15 +48,18 @@ export default function UnitsEdit({ unit, parents }: { unit: UnitData; parents: 
                 <CardBox>
                     <div className="p-6">
                         <div className="flex items-center gap-4">
-                            <Link href="/admin/units" className="flex items-center justify-center size-10 rounded-lg hover:bg-muted transition-colors">
-                                <Icon icon="solar:arrow-left-linear" className="size-5 text-muted-foreground" />
+                            <Link
+                                href="/admin/units"
+                                className="hover:bg-muted flex size-10 items-center justify-center rounded-lg transition-colors"
+                            >
+                                <Icon icon="solar:arrow-left-linear" className="text-muted-foreground size-5" />
                             </Link>
-                            <span className="flex items-center justify-center size-14 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary">
+                            <span className="from-primary/20 to-primary/5 text-primary flex size-14 items-center justify-center rounded-xl bg-gradient-to-br">
                                 <Icon icon="solar:buildings-linear" className="size-7" />
                             </span>
                             <div>
                                 <h1 className="card-title text-xl">Edit Unit Kerja</h1>
-                                <p className="text-muted-foreground text-xs mt-0.5">{unit.nama_unit}</p>
+                                <p className="text-muted-foreground mt-0.5 text-xs">{unit.nama_unit}</p>
                             </div>
                         </div>
                     </div>
@@ -68,9 +71,9 @@ export default function UnitsEdit({ unit, parents }: { unit: UnitData; parents: 
                     <form onSubmit={submit}>
                         <CardBox>
                             <div className="p-6">
-                                <div className="flex items-center gap-3 border-b border-border pb-4 mb-6">
-                                    <span className="flex items-center justify-center size-10 rounded-lg bg-primary/10">
-                                        <Icon icon="solar:info-circle-linear" className="size-5 text-primary" />
+                                <div className="border-border mb-6 flex items-center gap-3 border-b pb-4">
+                                    <span className="bg-primary/10 flex size-10 items-center justify-center rounded-lg">
+                                        <Icon icon="solar:info-circle-linear" className="text-primary size-5" />
                                     </span>
                                     <div>
                                         <p className="text-sm font-semibold">Informasi Unit</p>
@@ -80,13 +83,13 @@ export default function UnitsEdit({ unit, parents }: { unit: UnitData; parents: 
 
                                 <div className="space-y-2">
                                     <label className="text-sm font-medium">Kode Unit</label>
-                                    <div className="flex h-10 w-full items-center rounded-lg border border-input bg-muted px-3 text-sm text-muted-foreground">
-                                        <Icon icon="solar:tag-linear" className="size-3.5 mr-2" />
+                                    <div className="border-input bg-muted text-muted-foreground flex h-10 w-full items-center rounded-lg border px-3 text-sm">
+                                        <Icon icon="solar:tag-linear" className="mr-2 size-3.5" />
                                         {unit.kode_unit}
                                     </div>
                                 </div>
 
-                                <div className="space-y-2 mt-4">
+                                <div className="mt-4 space-y-2">
                                     <label htmlFor="nama_unit" className="text-sm font-medium">
                                         Nama Unit <span className="text-destructive">*</span>
                                     </label>
@@ -94,35 +97,51 @@ export default function UnitsEdit({ unit, parents }: { unit: UnitData; parents: 
                                         id="nama_unit"
                                         type="text"
                                         value={data.nama_unit}
-                                        onChange={e => setData('nama_unit', e.target.value)}
+                                        onChange={(e) => setData('nama_unit', e.target.value)}
                                         className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                         placeholder="Masukkan nama unit kerja"
                                     />
-                                    {errors.nama_unit && <p className="flex items-center gap-1 text-xs text-destructive"><Icon icon="solar:close-circle-linear" className="size-3" />{errors.nama_unit}</p>}
+                                    {errors.nama_unit && (
+                                        <p className="text-destructive flex items-center gap-1 text-xs">
+                                            <Icon icon="solar:close-circle-linear" className="size-3" />
+                                            {errors.nama_unit}
+                                        </p>
+                                    )}
                                 </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
                                     <div className="space-y-2">
-                                        <label htmlFor="parent_kode" className="text-sm font-medium">Unit Induk</label>
+                                        <label htmlFor="parent_kode" className="text-sm font-medium">
+                                            Unit Induk
+                                        </label>
                                         <select
                                             id="parent_kode"
                                             value={data.parent_kode}
-                                            onChange={e => setData('parent_kode', e.target.value)}
+                                            onChange={(e) => setData('parent_kode', e.target.value)}
                                             className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                         >
                                             <option value="">Tidak ada (Unit Utama)</option>
                                             {parents.map((p) => (
-                                                <option key={p.kode_unit} value={p.kode_unit}>{p.nama_unit}</option>
+                                                <option key={p.kode_unit} value={p.kode_unit}>
+                                                    {p.nama_unit}
+                                                </option>
                                             ))}
                                         </select>
-                                        {errors.parent_kode && <p className="flex items-center gap-1 text-xs text-destructive"><Icon icon="solar:close-circle-linear" className="size-3" />{errors.parent_kode}</p>}
+                                        {errors.parent_kode && (
+                                            <p className="text-destructive flex items-center gap-1 text-xs">
+                                                <Icon icon="solar:close-circle-linear" className="size-3" />
+                                                {errors.parent_kode}
+                                            </p>
+                                        )}
                                     </div>
                                     <div className="space-y-2">
-                                        <label htmlFor="status" className="text-sm font-medium">Status</label>
+                                        <label htmlFor="status" className="text-sm font-medium">
+                                            Status
+                                        </label>
                                         <select
                                             id="status"
                                             value={data.status}
-                                            onChange={e => setData('status', e.target.value)}
+                                            onChange={(e) => setData('status', e.target.value)}
                                             className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                         >
                                             <option value="aktif">Aktif</option>
@@ -131,25 +150,29 @@ export default function UnitsEdit({ unit, parents }: { unit: UnitData; parents: 
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
                                     <div className="space-y-2">
-                                        <label htmlFor="telepon" className="text-sm font-medium">Telepon</label>
+                                        <label htmlFor="telepon" className="text-sm font-medium">
+                                            Telepon
+                                        </label>
                                         <input
                                             id="telepon"
                                             type="text"
                                             value={data.telepon}
-                                            onChange={e => setData('telepon', e.target.value)}
+                                            onChange={(e) => setData('telepon', e.target.value)}
                                             className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                             placeholder="Cth: 021-12345678"
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <label htmlFor="alamat" className="text-sm font-medium">Alamat</label>
+                                        <label htmlFor="alamat" className="text-sm font-medium">
+                                            Alamat
+                                        </label>
                                         <input
                                             id="alamat"
                                             type="text"
                                             value={data.alamat}
-                                            onChange={e => setData('alamat', e.target.value)}
+                                            onChange={(e) => setData('alamat', e.target.value)}
                                             className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                             placeholder="Masukkan alamat unit"
                                         />
@@ -158,10 +181,10 @@ export default function UnitsEdit({ unit, parents }: { unit: UnitData; parents: 
                             </div>
                         </CardBox>
 
-                        <div className="flex items-center justify-end gap-3 mt-6">
+                        <div className="mt-6 flex items-center justify-end gap-3">
                             <Link
                                 href="/admin/units"
-                                className="hover:bg-muted inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium text-muted-foreground transition-all hover:text-foreground"
+                                className="hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium transition-all"
                             >
                                 Batal
                             </Link>

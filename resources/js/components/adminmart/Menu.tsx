@@ -13,9 +13,7 @@ export const AMMenu = ({ children, subHeading = 'menu', ClassName }: MenuProps) 
 
     return (
         <div>
-            <SidebarGroupLabel className={ClassName}>
-                {!customizer?.isCollapse ? subHeading : '...'}
-            </SidebarGroupLabel>
+            <SidebarGroupLabel className={ClassName}>{!customizer?.isCollapse ? subHeading : '...'}</SidebarGroupLabel>
             <div>{children}</div>
         </div>
     );

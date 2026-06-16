@@ -15,11 +15,11 @@ export const AMLogo = ({ children, img, href = '/', component }: LogoProps) => {
 
     return (
         <SidebarHeader>
-            <div className={`min-h-[50px] overflow-hidden flex w-full whitespace-nowrap py-2 ${customizer?.direction === 'rtl' && customizer?.isCollapse === false ? 'rtl:scale-x-[-1]' : ''} justify-start`}>
+            <div
+                className={`flex min-h-[50px] w-full overflow-hidden py-2 whitespace-nowrap ${customizer?.direction === 'rtl' && customizer?.isCollapse === false ? 'rtl:scale-x-[-1]' : ''} justify-start`}
+            >
                 <Links href={href} component={component} to={href} className={`flex ${customizer?.direction === 'rtl' ? 'justify-end' : ''}`}>
-                    {children ? (
-                        <span className="text-sidebar-foreground font-bold text-lg">{children}</span>
-                    ) : null}
+                    {children ? <span className="text-sidebar-foreground text-lg font-bold">{children}</span> : null}
                 </Links>
             </div>
         </SidebarHeader>

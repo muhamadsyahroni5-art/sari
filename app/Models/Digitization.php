@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\DigitizationStatus;
+use App\Enums\JenisAlihMedia;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -21,6 +22,17 @@ class Digitization extends Model
         'jumlah_berkas',
         'jumlah_lembar',
         'kondisi_fisik',
+        'jenis_alih_media',
+        'media_asal',
+        'media_hasil',
+        'resolusi',
+        'dasar_hukum',
+        'tgl_mulai',
+        'tgl_selesai',
+        'ketua_tim',
+        'anggota_tim',
+        'jumlah_media',
+        'lokasi_hasil',
         'status',
         'catatan',
         'created_by',
@@ -33,7 +45,12 @@ class Digitization extends Model
         return [
             'jumlah_berkas' => 'integer',
             'jumlah_lembar' => 'integer',
+            'jumlah_media' => 'integer',
+            'anggota_tim' => 'array',
+            'tgl_mulai' => 'date',
+            'tgl_selesai' => 'date',
             'status' => DigitizationStatus::class,
+            'jenis_alih_media' => JenisAlihMedia::class,
             'verified_at' => 'datetime',
         ];
     }

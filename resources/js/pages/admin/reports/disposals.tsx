@@ -1,9 +1,9 @@
+import EmptyState from '@/components/empty-state';
+import FlashMessages from '@/components/flash-messages';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
-import FlashMessages from '@/components/flash-messages';
-import EmptyState from '@/components/empty-state';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Laporan', href: '/admin/reports/disposals' },
@@ -58,11 +58,7 @@ export default function DisposalsReport({ data }: { data: DisposalStatus[] }) {
                         </table>
                     </div>
                 ) : (
-                    <EmptyState
-                        icon={Trash2}
-                        title="Belum ada data pemusnahan"
-                        description="Belum ada data pemusnahan yang tersedia."
-                    />
+                    <EmptyState icon={Trash2} title="Belum ada data pemusnahan" description="Belum ada data pemusnahan yang tersedia." />
                 )}
             </div>
         </AppLayout>

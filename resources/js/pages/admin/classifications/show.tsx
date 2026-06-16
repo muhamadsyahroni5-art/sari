@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import ConfirmDialog from '@/components/confirm-dialog';
+import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, router } from '@inertiajs/react';
 import { Icon } from '@iconify/react';
-import CardBox from '@/components/shared/CardBox';
-import ConfirmDialog from '@/components/confirm-dialog';
+import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 
 interface ClassificationData {
     kode_klasifikasi: string;
@@ -58,19 +58,23 @@ export default function ClassificationsShow({
                     <div className="p-6">
                         <div className="flex items-start justify-between gap-4">
                             <div className="flex items-center gap-4">
-                                <span className="flex items-center justify-center size-14 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary">
+                                <span className="from-primary/20 to-primary/5 text-primary flex size-14 items-center justify-center rounded-xl bg-gradient-to-br">
                                     <Icon icon="solar:book-bookmark-linear" className="size-7" />
                                 </span>
                                 <div>
                                     <h1 className="card-title text-xl">{classification.nama_klasifikasi}</h1>
-                                    <div className="flex items-center gap-2 mt-1">
-                                        <code className="rounded bg-muted/50 px-2 py-0.5 text-xs font-mono text-muted-foreground">{classification.kode_klasifikasi}</code>
-                                        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                                            classification.is_active
-                                                ? 'bg-lightsuccess text-success-emphasis'
-                                                : 'bg-muted text-muted-foreground'
-                                        }`}>
-                                            <span className={`mr-1.5 size-1.5 rounded-full ${classification.is_active ? 'bg-green-500' : 'bg-gray-400'}`} />
+                                    <div className="mt-1 flex items-center gap-2">
+                                        <code className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">
+                                            {classification.kode_klasifikasi}
+                                        </code>
+                                        <span
+                                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                                                classification.is_active ? 'bg-lightsuccess text-success-emphasis' : 'bg-muted text-muted-foreground'
+                                            }`}
+                                        >
+                                            <span
+                                                className={`mr-1.5 size-1.5 rounded-full ${classification.is_active ? 'bg-green-500' : 'bg-gray-400'}`}
+                                            />
                                             {classification.is_active ? 'Aktif' : 'Nonaktif'}
                                         </span>
                                     </div>
@@ -100,14 +104,17 @@ export default function ClassificationsShow({
                     {statCards.map(({ label, value, icon, color }) => {
                         const s = colors[color];
                         return (
-                            <div key={label} className={`relative overflow-hidden shadow-none border ${s.border} rounded-lg w-full bg-card p-[30px] hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 cursor-default group`}>
-                                <div className="absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 group-hover:opacity-50 transition-opacity" />
-                                <div className="flex items-center justify-between relative z-10">
+                            <div
+                                key={label}
+                                className={`relative overflow-hidden border shadow-none ${s.border} bg-card group w-full cursor-default rounded-lg p-[30px] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md`}
+                            >
+                                <div className="absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
+                                <div className="relative z-10 flex items-center justify-between">
                                     <div>
                                         <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{label}</p>
                                         <p className={`mt-1 text-2xl font-bold tracking-tight ${s.text}`}>{value}</p>
                                     </div>
-                                    <span className={`flex items-center justify-center size-12 rounded-lg bg-gradient-to-br ${s.bg}`}>
+                                    <span className={`flex size-12 items-center justify-center rounded-lg bg-gradient-to-br ${s.bg}`}>
                                         <Icon icon={icon} className={`size-6 ${s.text}`} />
                                     </span>
                                 </div>
@@ -117,36 +124,40 @@ export default function ClassificationsShow({
                 </div>
 
                 <div className="grid grid-cols-12 gap-6">
-                    <div className="lg:col-span-6 col-span-12">
+                    <div className="col-span-12 lg:col-span-6">
                         <CardBox title="Informasi Klasifikasi" subtitle="Detail data klasifikasi arsip">
                             <div className="p-6">
                                 <div className="space-y-4">
                                     <div className="flex items-start gap-3">
-                                        <Icon icon="solar:tag-linear" className="size-4 text-muted-foreground mt-0.5" />
+                                        <Icon icon="solar:tag-linear" className="text-muted-foreground mt-0.5 size-4" />
                                         <div>
-                                            <p className="text-xs text-muted-foreground">Kode Klasifikasi</p>
+                                            <p className="text-muted-foreground text-xs">Kode Klasifikasi</p>
                                             <p className="text-sm font-medium">{classification.kode_klasifikasi}</p>
                                         </div>
                                     </div>
                                     <div className="flex items-start gap-3">
-                                        <Icon icon="solar:check-circle-linear" className="size-4 text-muted-foreground mt-0.5" />
+                                        <Icon icon="solar:check-circle-linear" className="text-muted-foreground mt-0.5 size-4" />
                                         <div>
-                                            <p className="text-xs text-muted-foreground">Status</p>
-                                            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-                                                classification.is_active
-                                                    ? 'bg-lightsuccess text-success-emphasis'
-                                                    : 'bg-muted text-muted-foreground'
-                                            }`}>
-                                                <span className={`mr-1.5 size-1.5 rounded-full ${classification.is_active ? 'bg-green-500' : 'bg-gray-400'}`} />
+                                            <p className="text-muted-foreground text-xs">Status</p>
+                                            <span
+                                                className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                                                    classification.is_active
+                                                        ? 'bg-lightsuccess text-success-emphasis'
+                                                        : 'bg-muted text-muted-foreground'
+                                                }`}
+                                            >
+                                                <span
+                                                    className={`mr-1.5 size-1.5 rounded-full ${classification.is_active ? 'bg-green-500' : 'bg-gray-400'}`}
+                                                />
                                                 {classification.is_active ? 'Aktif' : 'Nonaktif'}
                                             </span>
                                         </div>
                                     </div>
                                     {classification.uraian && (
                                         <div className="flex items-start gap-3">
-                                            <Icon icon="solar:file-text-linear" className="size-4 text-muted-foreground mt-0.5 shrink-0" />
+                                            <Icon icon="solar:file-text-linear" className="text-muted-foreground mt-0.5 size-4 shrink-0" />
                                             <div>
-                                                <p className="text-xs text-muted-foreground">Uraian</p>
+                                                <p className="text-muted-foreground text-xs">Uraian</p>
                                                 <p className="text-sm">{classification.uraian}</p>
                                             </div>
                                         </div>
@@ -155,18 +166,24 @@ export default function ClassificationsShow({
                             </div>
                         </CardBox>
                     </div>
-                    <div className="lg:col-span-6 col-span-12">
+                    <div className="col-span-12 lg:col-span-6">
                         <CardBox title="JRA Terkait" subtitle={`${stats.retention_count} jadwal retensi terdaftar`}>
                             <div className="p-6">
                                 {retentions.length > 0 ? (
                                     <div className="space-y-1">
                                         {retentions.map((r) => (
-                                            <div key={r.id} className="flex items-center justify-between p-2.5 rounded-lg hover:bg-lightprimary transition-colors">
+                                            <div
+                                                key={r.id}
+                                                className="hover:bg-lightprimary flex items-center justify-between rounded-lg p-2.5 transition-colors"
+                                            >
                                                 <div className="flex items-center gap-3">
-                                                    <Icon icon="solar:document-text-linear" className="size-4 text-primary shrink-0" />
+                                                    <Icon icon="solar:document-text-linear" className="text-primary size-4 shrink-0" />
                                                     <div>
                                                         <p className="text-sm font-medium">{r.jenis_arsip}</p>
-                                                        <p className="text-[10px] text-muted-foreground">{r.retensi_aktif_tahun}th aktif / {r.retensi_inaktif_tahun}th inaktif &middot; {r.nasib_akhir}</p>
+                                                        <p className="text-muted-foreground text-[10px]">
+                                                            {r.retensi_aktif_tahun}th aktif / {r.retensi_inaktif_tahun}th inaktif &middot;{' '}
+                                                            {r.nasib_akhir}
+                                                        </p>
                                                     </div>
                                                 </div>
                                             </div>
@@ -174,7 +191,7 @@ export default function ClassificationsShow({
                                     </div>
                                 ) : (
                                     <div className="flex flex-col items-center gap-2 py-8 text-center">
-                                        <Icon icon="solar:document-text-linear" className="size-8 text-muted-foreground/40" />
+                                        <Icon icon="solar:document-text-linear" className="text-muted-foreground/40 size-8" />
                                         <p className="text-muted-foreground text-sm">Tidak ada JRA untuk klasifikasi ini</p>
                                     </div>
                                 )}
@@ -188,7 +205,7 @@ export default function ClassificationsShow({
                         <div className="flex items-center justify-between">
                             <div>
                                 <h3 className="card-title">Aksi Cepat</h3>
-                                <p className="text-muted-foreground text-xs mt-0.5">Navigasi ke halaman terkait</p>
+                                <p className="text-muted-foreground mt-0.5 text-xs">Navigasi ke halaman terkait</p>
                             </div>
                             <div className="flex items-center gap-3">
                                 <Link
@@ -200,7 +217,7 @@ export default function ClassificationsShow({
                                 </Link>
                                 <Link
                                     href="/admin/classifications"
-                                    className="hover:bg-muted inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground transition-all hover:text-foreground"
+                                    className="hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all"
                                 >
                                     <Icon icon="solar:arrow-left-linear" className="size-4" />
                                     Kembali
@@ -212,7 +229,10 @@ export default function ClassificationsShow({
                 <ConfirmDialog
                     open={deleteTarget}
                     onClose={() => setDeleteTarget(false)}
-                    onConfirm={() => { router.delete(`/admin/classifications/${classification.kode_klasifikasi}`); setDeleteTarget(false); }}
+                    onConfirm={() => {
+                        router.delete(`/admin/classifications/${classification.kode_klasifikasi}`);
+                        setDeleteTarget(false);
+                    }}
                     title="Hapus Klasifikasi"
                     message={`Apakah Anda yakin ingin menghapus klasifikasi "${classification.nama_klasifikasi}"?`}
                     confirmLabel="Ya, hapus"

@@ -1,9 +1,9 @@
-import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { Icon } from '@iconify/react';
 import FlashMessages from '@/components/flash-messages';
 import CardBox from '@/components/shared/CardBox';
+import AppLayout from '@/layouts/app-layout';
+import { type BreadcrumbItem } from '@/types';
+import { Icon } from '@iconify/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Master Data', href: '/admin/tags' },
@@ -30,16 +30,19 @@ export default function TagsCreate() {
                 <CardBox>
                     <div className="p-6">
                         <div className="flex items-center gap-4">
-                            <Link href="/admin/tags" className="hover:bg-muted inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
+                            <Link
+                                href="/admin/tags"
+                                className="hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors"
+                            >
                                 <Icon icon="solar:arrow-left-linear" className="size-4" />
                                 Kembali
                             </Link>
-                            <span className="flex items-center justify-center size-14 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary">
+                            <span className="from-primary/20 to-primary/5 text-primary flex size-14 items-center justify-center rounded-xl bg-gradient-to-br">
                                 <Icon icon="solar:tag-linear" className="size-7" />
                             </span>
                             <div>
                                 <h1 className="card-title text-xl">Tambah Tag</h1>
-                                <p className="text-muted-foreground text-xs mt-0.5">Buat tag baru untuk pengelompokan arsip</p>
+                                <p className="text-muted-foreground mt-0.5 text-xs">Buat tag baru untuk pengelompokan arsip</p>
                             </div>
                         </div>
                     </div>
@@ -50,10 +53,10 @@ export default function TagsCreate() {
                 <div>
                     <form onSubmit={submit}>
                         <CardBox>
-                            <div className="p-6 border-b border-ld">
+                            <div className="border-ld border-b p-6">
                                 <div className="flex items-center gap-3">
-                                    <span className="flex items-center justify-center size-10 rounded-lg bg-gradient-to-br from-primary/20 to-primary/5">
-                                        <Icon icon="solar:tag-linear" className="size-5 text-primary" />
+                                    <span className="from-primary/20 to-primary/5 flex size-10 items-center justify-center rounded-lg bg-gradient-to-br">
+                                        <Icon icon="solar:tag-linear" className="text-primary size-5" />
                                     </span>
                                     <div>
                                         <h2 className="font-semibold">Informasi Tag</h2>
@@ -61,25 +64,32 @@ export default function TagsCreate() {
                                     </div>
                                 </div>
                             </div>
-                            <div className="p-6 space-y-5">
+                            <div className="space-y-5 p-6">
                                 <div className="space-y-2">
-                                    <label htmlFor="nama_tag" className="text-sm font-medium">Nama Tag</label>
+                                    <label htmlFor="nama_tag" className="text-sm font-medium">
+                                        Nama Tag
+                                    </label>
                                     <input
                                         id="nama_tag"
                                         type="text"
                                         value={data.nama_tag}
-                                        onChange={e => setData('nama_tag', e.target.value)}
-                                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-offset-2 flex h-10 w-full rounded-lg border px-3 py-2 text-sm focus-visible:outline-none"
+                                        onChange={(e) => setData('nama_tag', e.target.value)}
+                                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground flex h-10 w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                         placeholder="Masukkan nama tag arsip"
                                     />
-                                    {errors.nama_tag && <p className="flex items-center gap-1 text-xs text-red-500"><Icon icon="solar:close-circle-linear" className="size-3" />{errors.nama_tag}</p>}
+                                    {errors.nama_tag && (
+                                        <p className="flex items-center gap-1 text-xs text-red-500">
+                                            <Icon icon="solar:close-circle-linear" className="size-3" />
+                                            {errors.nama_tag}
+                                        </p>
+                                    )}
                                 </div>
                             </div>
-                            <div className="px-6 py-4 border-t border-ld flex items-center gap-3">
+                            <div className="border-ld flex items-center gap-3 border-t px-6 py-4">
                                 <button
                                     type="submit"
                                     disabled={processing}
-                                    className="bg-primary text-primary-foreground hover:bg-primary/90 transition-all active:scale-95 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50"
+                                    className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all active:scale-95 disabled:opacity-50"
                                 >
                                     <Icon icon="solar:save-linear" className="size-4" />
                                     {processing ? 'Menyimpan...' : 'Simpan'}

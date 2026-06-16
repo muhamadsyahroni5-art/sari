@@ -1,9 +1,9 @@
+import EmptyState from '@/components/empty-state';
+import FlashMessages from '@/components/flash-messages';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/react';
 import { Activity } from 'lucide-react';
-import FlashMessages from '@/components/flash-messages';
-import EmptyState from '@/components/empty-state';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Monitoring', href: '/admin/monitoring/activities' },
@@ -49,7 +49,7 @@ export default function ActivitiesIndex({ activities }: { activities: PaginatedD
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 <div className="flex flex-col gap-1">
                     <h1 className="text-2xl font-bold tracking-tight">Aktivitas User</h1>
-                    <p className="text-sm text-muted-foreground">Pantau aktivitas pengguna</p>
+                    <p className="text-muted-foreground text-sm">Pantau aktivitas pengguna</p>
                 </div>
 
                 <FlashMessages success={undefined} error={undefined} />
@@ -58,12 +58,12 @@ export default function ActivitiesIndex({ activities }: { activities: PaginatedD
                     <div className="glass-strong overflow-hidden rounded-xl">
                         <table className="w-full text-left text-sm">
                             <thead>
-                                <tr className="border-b bg-muted/30">
-                                    <th className="px-4 py-3 font-semibold text-muted-foreground">User</th>
-                                    <th className="px-4 py-3 font-semibold text-muted-foreground">Aksi</th>
-                                    <th className="px-4 py-3 font-semibold text-muted-foreground">Modul</th>
-                                    <th className="px-4 py-3 font-semibold text-muted-foreground">Deskripsi</th>
-                                    <th className="px-4 py-3 font-semibold text-muted-foreground">Waktu</th>
+                                <tr className="bg-muted/30 border-b">
+                                    <th className="text-muted-foreground px-4 py-3 font-semibold">User</th>
+                                    <th className="text-muted-foreground px-4 py-3 font-semibold">Aksi</th>
+                                    <th className="text-muted-foreground px-4 py-3 font-semibold">Modul</th>
+                                    <th className="text-muted-foreground px-4 py-3 font-semibold">Deskripsi</th>
+                                    <th className="text-muted-foreground px-4 py-3 font-semibold">Waktu</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -71,24 +71,22 @@ export default function ActivitiesIndex({ activities }: { activities: PaginatedD
                                     <tr key={activity.id} className="hover:bg-muted/20 transition-colors">
                                         <td className="px-4 py-3">{activity.user?.name ?? '-'}</td>
                                         <td className="px-4 py-3">
-                                            <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${actionColors[activity.action] ?? 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'}`}>
+                                            <span
+                                                className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${actionColors[activity.action] ?? 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'}`}
+                                            >
                                                 {activity.action}
                                             </span>
                                         </td>
-                                        <td className="px-4 py-3 text-muted-foreground">{activity.module}</td>
-                                        <td className="px-4 py-3 max-w-xs truncate">{activity.description ?? '-'}</td>
-                                        <td className="px-4 py-3 text-xs text-muted-foreground">{activity.created_at}</td>
+                                        <td className="text-muted-foreground px-4 py-3">{activity.module}</td>
+                                        <td className="max-w-xs truncate px-4 py-3">{activity.description ?? '-'}</td>
+                                        <td className="text-muted-foreground px-4 py-3 text-xs">{activity.created_at}</td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
                     </div>
                 ) : (
-                    <EmptyState
-                        icon={Activity}
-                        title="Belum ada aktivitas"
-                        description="Belum ada aktivitas pengguna yang tercatat."
-                    />
+                    <EmptyState icon={Activity} title="Belum ada aktivitas" description="Belum ada aktivitas pengguna yang tercatat." />
                 )}
 
                 {activities.last_page > 1 && (

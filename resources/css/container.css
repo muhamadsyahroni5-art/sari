@@ -1,7 +1,7 @@
 .page-wrapper {
     margin-left: calc(0px + 270px);
     width: calc(100% - 270px);
-    transition: .2s ease-in;
+    transition: 0.2s ease-in;
 }
 
 @media screen and (max-width: 1279px) {

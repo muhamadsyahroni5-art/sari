@@ -23,6 +23,18 @@ class StoreDigitizationRequest extends FormRequest
             'jumlah_berkas' => ['nullable', 'integer', 'min:0'],
             'jumlah_lembar' => ['nullable', 'integer', 'min:0'],
             'kondisi_fisik' => ['required', 'string', 'in:baik,rapuh,rusak'],
+            'jenis_alih_media' => ['nullable', 'string', 'in:scan,foto,microfilm,elektronik'],
+            'media_asal' => ['nullable', 'string', 'max:100'],
+            'media_hasil' => ['nullable', 'string', 'max:100'],
+            'resolusi' => ['nullable', 'string', 'max:50'],
+            'dasar_hukum' => ['nullable', 'string'],
+            'tgl_mulai' => ['nullable', 'date'],
+            'tgl_selesai' => ['nullable', 'date', 'after_or_equal:tgl_mulai'],
+            'ketua_tim' => ['nullable', 'string', 'max:100'],
+            'anggota_tim' => ['nullable', 'array'],
+            'anggota_tim.*' => ['string', 'max:100'],
+            'jumlah_media' => ['nullable', 'integer', 'min:0'],
+            'lokasi_hasil' => ['nullable', 'string', 'max:100'],
             'catatan' => ['nullable', 'string'],
         ];
     }

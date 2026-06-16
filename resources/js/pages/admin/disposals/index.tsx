@@ -1,10 +1,10 @@
+import EmptyState from '@/components/empty-state';
+import FlashMessages from '@/components/flash-messages';
+import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Check, Plus, Send, ThumbsUp, Trash2 } from 'lucide-react';
-import CardBox from '@/components/shared/CardBox';
-import FlashMessages from '@/components/flash-messages';
-import EmptyState from '@/components/empty-state';
+import { Check, Plus, Send, ThumbsUp } from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Penyusutan', href: '/admin/disposals' },
@@ -70,7 +70,7 @@ export default function DisposalsIndex({ disposals }: { disposals: PaginatedData
                 <div className="flex items-center justify-between">
                     <div>
                         <h1 className="card-title">Usulan Penyusutan</h1>
-                        <p className="text-muted-foreground text-xs mt-1">Kelola usulan penyusutan arsip</p>
+                        <p className="text-muted-foreground mt-1 text-xs">Kelola usulan penyusutan arsip</p>
                     </div>
                     <Link
                         href="/admin/disposals/create"
@@ -86,18 +86,18 @@ export default function DisposalsIndex({ disposals }: { disposals: PaginatedData
                 <CardBox>
                     <table className="w-full text-left text-sm">
                         <thead>
-                            <tr className="border-b border-ld">
-                                <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Arsip</th>
-                                <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Tgl Usul</th>
-                                <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Status</th>
-                                <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase text-right">Aksi</th>
+                            <tr className="border-ld border-b">
+                                <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Arsip</th>
+                                <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Tgl Usul</th>
+                                <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Status</th>
+                                <th className="text-muted-foreground px-6 py-3.5 text-right text-xs font-semibold tracking-wider uppercase">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-ld">
+                        <tbody className="divide-ld divide-y">
                             {disposals.data.map((d) => (
                                 <tr key={d.id} className="hover:bg-muted/20 transition-colors">
                                     <td className="px-6 py-3.5 font-medium">{d.archive?.judul_arsip ?? '-'}</td>
-                                    <td className="px-6 py-3.5 text-muted-foreground">{d.created_at?.split(' ')[0]}</td>
+                                    <td className="text-muted-foreground px-6 py-3.5">{d.created_at?.split(' ')[0]}</td>
                                     <td className="px-6 py-3.5">
                                         <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadge(d.status)}`}>
                                             {d.status}
@@ -106,17 +106,26 @@ export default function DisposalsIndex({ disposals }: { disposals: PaginatedData
                                     <td className="px-6 py-3.5 text-right">
                                         <div className="inline-flex items-center gap-1">
                                             {d.status === 'draft' && (
-                                                <button onClick={() => handleSubmit(d.id)} className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-blue-600 transition-colors">
+                                                <button
+                                                    onClick={() => handleSubmit(d.id)}
+                                                    className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-blue-600 transition-colors"
+                                                >
                                                     <Send className="size-4" />
                                                 </button>
                                             )}
                                             {d.status === 'diajukan' && (
-                                                <button onClick={() => handleReview(d.id)} className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-yellow-600 transition-colors">
+                                                <button
+                                                    onClick={() => handleReview(d.id)}
+                                                    className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-yellow-600 transition-colors"
+                                                >
                                                     <Check className="size-4" />
                                                 </button>
                                             )}
                                             {d.status === 'direview' && (
-                                                <button onClick={() => handleApprove(d.id)} className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-green-600 transition-colors">
+                                                <button
+                                                    onClick={() => handleApprove(d.id)}
+                                                    className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-green-600 transition-colors"
+                                                >
                                                     <ThumbsUp className="size-4" />
                                                 </button>
                                             )}
@@ -148,10 +157,8 @@ export default function DisposalsIndex({ disposals }: { disposals: PaginatedData
                                 <Link
                                     key={page}
                                     href={`/admin/disposals?page=${page}`}
-                                    className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm active:bg-primary ${
-                                        page === disposals.current_page
-                                            ? 'bg-primary text-primary-foreground'
-                                            : 'hover:bg-muted'
+                                    className={`active:bg-primary inline-flex h-8 w-8 items-center justify-center rounded-md text-sm ${
+                                        page === disposals.current_page ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
                                     }`}
                                 >
                                     {page}

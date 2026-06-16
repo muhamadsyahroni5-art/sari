@@ -8,7 +8,7 @@ export default function AppLogo() {
             </div>
             <div className="ml-1.5 grid flex-1 text-left text-sm">
                 <span className="mb-0.5 truncate leading-none font-semibold tracking-tight text-white">SIADI</span>
-                <span className="truncate text-xs text-sidebar-foreground">Sistem Arsip Digital</span>
+                <span className="text-sidebar-foreground truncate text-xs">Sistem Arsip Digital</span>
             </div>
         </>
     );

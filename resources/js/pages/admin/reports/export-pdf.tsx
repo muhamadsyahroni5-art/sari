@@ -1,8 +1,8 @@
+import FlashMessages from '@/components/flash-messages';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, useForm } from '@inertiajs/react';
 import { FileText } from 'lucide-react';
-import FlashMessages from '@/components/flash-messages';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Laporan', href: '/admin/reports' },
@@ -42,48 +42,58 @@ export default function ExportPdf({ type: initialType, filters: initialFilters }
                 <div className="max-w-2xl">
                     <form onSubmit={submit} className="space-y-6 rounded-xl border p-6">
                         <div className="space-y-2">
-                            <label htmlFor="type" className="text-sm font-medium">Jenis Laporan</label>
+                            <label htmlFor="type" className="text-sm font-medium">
+                                Jenis Laporan
+                            </label>
                             <select
                                 id="type"
                                 value={data.type}
-                                onChange={e => setData('type', e.target.value)}
+                                onChange={(e) => setData('type', e.target.value)}
                                 className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                             >
                                 {reportTypes.map((rt) => (
-                                    <option key={rt.value} value={rt.value}>{rt.label}</option>
+                                    <option key={rt.value} value={rt.value}>
+                                        {rt.label}
+                                    </option>
                                 ))}
                             </select>
                         </div>
 
                         <div className="grid gap-6 sm:grid-cols-2">
                             <div className="space-y-2">
-                                <label htmlFor="date_from" className="text-sm font-medium">Tanggal Awal</label>
+                                <label htmlFor="date_from" className="text-sm font-medium">
+                                    Tanggal Awal
+                                </label>
                                 <input
                                     id="date_from"
                                     type="date"
                                     value={data.date_from}
-                                    onChange={e => setData('date_from', e.target.value)}
+                                    onChange={(e) => setData('date_from', e.target.value)}
                                     className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label htmlFor="date_to" className="text-sm font-medium">Tanggal Akhir</label>
+                                <label htmlFor="date_to" className="text-sm font-medium">
+                                    Tanggal Akhir
+                                </label>
                                 <input
                                     id="date_to"
                                     type="date"
                                     value={data.date_to}
-                                    onChange={e => setData('date_to', e.target.value)}
+                                    onChange={(e) => setData('date_to', e.target.value)}
                                     className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                 />
                             </div>
                         </div>
 
                         <div className="space-y-2">
-                            <label htmlFor="status" className="text-sm font-medium">Filter Status</label>
+                            <label htmlFor="status" className="text-sm font-medium">
+                                Filter Status
+                            </label>
                             <select
                                 id="status"
                                 value={data.status}
-                                onChange={e => setData('status', e.target.value)}
+                                onChange={(e) => setData('status', e.target.value)}
                                 className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                             >
                                 <option value="">Semua Status</option>

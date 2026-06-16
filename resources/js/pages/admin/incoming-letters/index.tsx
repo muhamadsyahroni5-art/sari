@@ -1,10 +1,10 @@
+import EmptyState from '@/components/empty-state';
+import FlashMessages from '@/components/flash-messages';
+import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { Eye, Mail, Plus } from 'lucide-react';
-import FlashMessages from '@/components/flash-messages';
-import EmptyState from '@/components/empty-state';
-import CardBox from '@/components/shared/CardBox';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Surat Menyurat', href: '/admin/incoming-letters' },
@@ -66,7 +66,7 @@ export default function IncomingLettersIndex({ letters }: { letters: PaginatedDa
                 <div className="flex items-center justify-between">
                     <div>
                         <h1 className="card-title">Surat Masuk</h1>
-                        <p className="text-muted-foreground text-xs mt-1">Kelola surat masuk yang diterima</p>
+                        <p className="text-muted-foreground mt-1 text-xs">Kelola surat masuk yang diterima</p>
                     </div>
                     <Link
                         href="/admin/incoming-letters/create"
@@ -82,25 +82,29 @@ export default function IncomingLettersIndex({ letters }: { letters: PaginatedDa
                 {letters.data.length > 0 ? (
                     <CardBox>
                         <table className="w-full text-left text-sm">
-                            <thead className="border-b border-ld">
+                            <thead className="border-ld border-b">
                                 <tr>
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">No Surat</th>
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Perihal</th>
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Pengirim</th>
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Tanggal</th>
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Status</th>
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase text-right">Aksi</th>
+                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">No Surat</th>
+                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Perihal</th>
+                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Pengirim</th>
+                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Tanggal</th>
+                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Status</th>
+                                    <th className="text-muted-foreground px-6 py-3.5 text-right text-xs font-semibold tracking-wider uppercase">
+                                        Aksi
+                                    </th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-ld">
+                            <tbody className="divide-ld divide-y">
                                 {letters.data.map((letter) => (
                                     <tr key={letter.id} className="hover:bg-muted/20 transition-colors">
                                         <td className="px-6 py-3.5 font-mono text-xs">{letter.nomor_surat}</td>
                                         <td className="px-6 py-3.5 font-medium">{letter.perihal}</td>
                                         <td className="px-6 py-3.5">{letter.pengirim}</td>
-                                        <td className="px-6 py-3.5 text-muted-foreground">{letter.tanggal_surat}</td>
+                                        <td className="text-muted-foreground px-6 py-3.5">{letter.tanggal_surat}</td>
                                         <td className="px-6 py-3.5">
-                                            <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadge(letter.status)}`}>
+                                            <span
+                                                className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadge(letter.status)}`}
+                                            >
                                                 {letter.status}
                                             </span>
                                         </td>
@@ -108,7 +112,7 @@ export default function IncomingLettersIndex({ letters }: { letters: PaginatedDa
                                             <div className="inline-flex items-center gap-1">
                                                 <Link
                                                     href={`/admin/incoming-letters/${letter.id}`}
-                                                    className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium transition-colors text-primary"
+                                                    className="hover:bg-lightprimary text-primary rounded-md p-2 text-xs font-medium transition-colors"
                                                 >
                                                     <Eye className="size-4" />
                                                 </Link>
@@ -120,7 +124,13 @@ export default function IncomingLettersIndex({ letters }: { letters: PaginatedDa
                         </table>
                     </CardBox>
                 ) : (
-                    <EmptyState icon={Mail} title="Belum ada data" description="Belum ada surat masuk yang tercatat" actionLabel="Tambah Surat Masuk" actionHref="/admin/incoming-letters/create" />
+                    <EmptyState
+                        icon={Mail}
+                        title="Belum ada data"
+                        description="Belum ada surat masuk yang tercatat"
+                        actionLabel="Tambah Surat Masuk"
+                        actionHref="/admin/incoming-letters/create"
+                    />
                 )}
 
                 {letters.last_page > 1 && (

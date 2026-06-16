@@ -1,8 +1,8 @@
+import FlashMessages from '@/components/flash-messages';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
 import { Printer } from 'lucide-react';
-import FlashMessages from '@/components/flash-messages';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Arsip', href: '/admin/archives' },
@@ -10,13 +10,32 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'PDF', href: '' },
 ];
 
-interface Classification { nama_klasifikasi: string; kode_klasifikasi: string }
-interface Unit { nama_unit: string }
-interface SecurityLevel { nama_tingkat: string }
-interface Creator { name: string }
-interface Verifier { name: string }
-interface ArchiveFile { id: number; original_name: string; mime_type: string; file_size: number }
-interface ArchiveTag { id: number; nama_tag: string }
+interface Classification {
+    nama_klasifikasi: string;
+    kode_klasifikasi: string;
+}
+interface Unit {
+    nama_unit: string;
+}
+interface SecurityLevel {
+    nama_tingkat: string;
+}
+interface Creator {
+    name: string;
+}
+interface Verifier {
+    name: string;
+}
+interface ArchiveFile {
+    id: number;
+    original_name: string;
+    mime_type: string;
+    file_size: number;
+}
+interface ArchiveTag {
+    id: number;
+    nama_tag: string;
+}
 
 interface Archive {
     id: number;
@@ -60,7 +79,7 @@ export default function ArchivesPdf({ archive }: { archive: Archive }) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Cetak Arsip" />
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
-                <div className="flex items-center justify-between no-print">
+                <div className="no-print flex items-center justify-between">
                     <h1 className="text-xl font-bold">Cetak Arsip</h1>
                     <button
                         onClick={handlePrint}
@@ -84,8 +103,8 @@ export default function ArchivesPdf({ archive }: { archive: Archive }) {
                     <div className="mb-6">
                         <div className="grid gap-6 sm:grid-cols-2">
                             <div>
-                        <p className="text-muted-foreground text-xs">Judul Arsip</p>
-                        <p className="text-base font-semibold">{archive.judul_arsip}</p>
+                                <p className="text-muted-foreground text-xs">Judul Arsip</p>
+                                <p className="text-base font-semibold">{archive.judul_arsip}</p>
                             </div>
                             <div>
                                 <p className="text-muted-foreground text-xs">Status</p>
@@ -121,7 +140,9 @@ export default function ArchivesPdf({ archive }: { archive: Archive }) {
                             </div>
                             <div>
                                 <p className="text-muted-foreground text-xs">Jumlah</p>
-                                <p className="text-sm font-medium">{archive.jumlah_berkas ? `${archive.jumlah_berkas} ${archive.satuan ?? 'Berkas'}` : '-'}</p>
+                                <p className="text-sm font-medium">
+                                    {archive.jumlah_berkas ? `${archive.jumlah_berkas} ${archive.satuan ?? 'Berkas'}` : '-'}
+                                </p>
                             </div>
                             <div>
                                 <p className="text-muted-foreground text-xs">Tahun</p>
@@ -169,7 +190,10 @@ export default function ArchivesPdf({ archive }: { archive: Archive }) {
                             <p className="text-muted-foreground mb-2 text-xs">Tag</p>
                             <div className="flex flex-wrap gap-2">
                                 {archive.tags.map((tag) => (
-                                    <span key={tag.id} className="bg-secondary text-secondary-foreground inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium">
+                                    <span
+                                        key={tag.id}
+                                        className="bg-secondary text-secondary-foreground inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium"
+                                    >
                                         {tag.nama_tag}
                                     </span>
                                 ))}
@@ -194,8 +218,8 @@ export default function ArchivesPdf({ archive }: { archive: Archive }) {
                                         <tr key={file.id}>
                                             <td className="px-4 py-2">{i + 1}</td>
                                             <td className="px-4 py-2">{file.original_name}</td>
-                                            <td className="px-4 py-2 text-muted-foreground">{file.mime_type}</td>
-                                            <td className="px-4 py-2 text-muted-foreground">{(file.file_size / 1024).toFixed(1)} KB</td>
+                                            <td className="text-muted-foreground px-4 py-2">{file.mime_type}</td>
+                                            <td className="text-muted-foreground px-4 py-2">{(file.file_size / 1024).toFixed(1)} KB</td>
                                         </tr>
                                     ))}
                                 </tbody>

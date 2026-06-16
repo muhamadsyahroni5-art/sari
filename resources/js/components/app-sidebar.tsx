@@ -1,11 +1,11 @@
-import { AMSidebar, AMMenu, AMMenuItem, AMSubmenu } from 'tailwind-sidebar';
-import 'tailwind-sidebar/styles.css';
 import { useTheme } from '@/components/theme-provider';
 import { type SharedData } from '@/types';
-import { Link, usePage } from '@inertiajs/react';
 import { Icon } from '@iconify/react';
+import { Link, usePage } from '@inertiajs/react';
 import SimpleBar from 'simplebar-react';
 import 'simplebar-react/dist/simplebar.min.css';
+import { AMMenu, AMMenuItem, AMSidebar, AMSubmenu } from 'tailwind-sidebar';
+import 'tailwind-sidebar/styles.css';
 
 interface SidebarItem {
     title: string;
@@ -22,7 +22,7 @@ function hasPermission(permissions: string[] | undefined, item: SidebarItem): bo
     if (!item.perm && !item.perms) return true;
     if (!permissions) return false;
     if (item.perm && permissions.includes(item.perm)) return true;
-    if (item.perms && item.perms.some(p => permissions.includes(p))) return true;
+    if (item.perms && item.perms.some((p) => permissions.includes(p))) return true;
     return false;
 }
 
@@ -41,8 +41,8 @@ export function AppSidebar({ onClose }: { onClose?: () => void }) {
 
     function renderItems(items: SidebarItem[]) {
         return items
-            .filter(item => hasPermission(permissions, item))
-            .map(item => {
+            .filter((item) => hasPermission(permissions, item))
+            .map((item) => {
                 if (item.heading) {
                     return (
                         <div className="mb-1" key={item.heading}>
@@ -75,7 +75,7 @@ export function AppSidebar({ onClose }: { onClose?: () => void }) {
                             isSelected={isActive(item.url!, item.exact)}
                             component={Link}
                         >
-                            <span className="truncate flex-1">{item.title}</span>
+                            <span className="flex-1 truncate">{item.title}</span>
                         </AMMenuItem>
                     </div>
                 );
@@ -143,23 +143,21 @@ export function AppSidebar({ onClose }: { onClose?: () => void }) {
             width="270px"
             showTrigger={false}
             mode={sidebarMode}
-            className="fixed left-0 top-0 border border-border dark:border-border bg-sidebar dark:bg-sidebar z-10 h-screen"
+            className="border-border dark:border-border bg-sidebar dark:bg-sidebar fixed top-0 left-0 z-10 h-screen border"
         >
-            <div className="min-h-[50px] overflow-hidden flex w-[253px] whitespace-nowrap line-clamp-1 py-2 overflow-ellipsis justify-start px-6 items-center">
-                <Link href="/" className="w-[40px] flex overflow-visible" style={{ textDecoration: 'none' }}>
+            <div className="line-clamp-1 flex min-h-[50px] w-[253px] items-center justify-start overflow-hidden px-6 py-2 overflow-ellipsis whitespace-nowrap">
+                <Link href="/" className="flex w-[40px] overflow-visible" style={{ textDecoration: 'none' }}>
                     <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-                            <span className="text-white font-bold text-sm">S</span>
+                        <div className="bg-primary flex h-8 w-8 items-center justify-center rounded-lg">
+                            <span className="text-sm font-bold text-white">S</span>
                         </div>
-                        <span className="text-sidebar-foreground font-bold text-lg">SIADI</span>
+                        <span className="text-sidebar-foreground text-lg font-bold">SIADI</span>
                     </div>
                 </Link>
             </div>
 
             <SimpleBar className="h-[calc(100vh-100px)]">
-                <div className="px-6">
-                    {renderItems(menuData)}
-                </div>
+                <div className="px-6">{renderItems(menuData)}</div>
             </SimpleBar>
         </AMSidebar>
     );

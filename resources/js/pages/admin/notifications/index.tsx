@@ -1,13 +1,11 @@
+import EmptyState from '@/components/empty-state';
+import FlashMessages from '@/components/flash-messages';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { Bell, CheckCheck, Mail, MailOpen } from 'lucide-react';
-import FlashMessages from '@/components/flash-messages';
-import EmptyState from '@/components/empty-state';
 
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Notifikasi', href: '/admin/notifications' },
-];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Notifikasi', href: '/admin/notifications' }];
 
 interface NotificationItem {
     id: string;
@@ -42,7 +40,7 @@ export default function NotificationsIndex({ notifications }: { notifications: P
             <div className="flex flex-col gap-6">
                 <div className="flex flex-col gap-1">
                     <h1 className="card-title">Notifikasi</h1>
-                    <p className="text-muted-foreground text-xs mt-1">Pemberitahuan dan informasi sistem</p>
+                    <p className="text-muted-foreground mt-1 text-xs">Pemberitahuan dan informasi sistem</p>
                 </div>
 
                 <FlashMessages success={undefined} error={undefined} />
@@ -65,16 +63,12 @@ export default function NotificationsIndex({ notifications }: { notifications: P
                         {notifications.data.map((notif) => (
                             <div
                                 key={notif.id}
-                                className={`shadow-none border border-ld rounded-lg w-full bg-card p-4 flex items-start gap-4 transition-colors ${
+                                className={`border-ld bg-card flex w-full items-start gap-4 rounded-lg border p-4 shadow-none transition-colors ${
                                     notif.read_at ? '' : 'border-primary/20'
                                 }`}
                             >
                                 <div className="mt-1 shrink-0">
-                                    {notif.read_at ? (
-                                        <MailOpen className="size-5 text-muted-foreground" />
-                                    ) : (
-                                        <Mail className="size-5 text-primary" />
-                                    )}
+                                    {notif.read_at ? <MailOpen className="text-muted-foreground size-5" /> : <Mail className="text-primary size-5" />}
                                 </div>
                                 <div className="min-w-0 flex-1">
                                     <p className="text-sm font-medium">{notif.data.message}</p>
@@ -90,9 +84,11 @@ export default function NotificationsIndex({ notifications }: { notifications: P
                                             Tandai Dibaca
                                         </button>
                                     )}
-                                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                                        notif.read_at ? 'text-muted-foreground bg-muted' : 'text-primary bg-primary/10'
-                                    }`}>
+                                    <span
+                                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                                            notif.read_at ? 'text-muted-foreground bg-muted' : 'text-primary bg-primary/10'
+                                        }`}
+                                    >
                                         <Bell className="size-3" />
                                         {notif.read_at ? 'Dibaca' : 'Baru'}
                                     </span>
@@ -101,11 +97,7 @@ export default function NotificationsIndex({ notifications }: { notifications: P
                         ))}
                     </div>
                 ) : (
-                    <EmptyState
-                        icon={Bell}
-                        title="Tidak ada notifikasi"
-                        description="Tidak ada notifikasi yang tersedia saat ini."
-                    />
+                    <EmptyState icon={Bell} title="Tidak ada notifikasi" description="Tidak ada notifikasi yang tersedia saat ini." />
                 )}
 
                 {notifications.last_page > 1 && (

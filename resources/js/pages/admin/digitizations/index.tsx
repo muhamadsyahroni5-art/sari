@@ -1,10 +1,10 @@
+import EmptyState from '@/components/empty-state';
+import FlashMessages from '@/components/flash-messages';
+import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { Plus, Scan } from 'lucide-react';
-import CardBox from '@/components/shared/CardBox';
-import FlashMessages from '@/components/flash-messages';
-import EmptyState from '@/components/empty-state';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Alih Media', href: '/admin/digitizations' },
@@ -19,10 +19,18 @@ interface Creator {
     name: string;
 }
 
+const jenisAlihMediaLabel: Record<string, string> = {
+    scan: 'Scan',
+    foto: 'Foto',
+    microfilm: 'Microfilm',
+    elektronik: 'Elektronik',
+};
+
 interface Digitization {
     id: number;
     nomor_register: string;
     status: string;
+    jenis_alih_media: string;
     created_at: string;
     archive: Archive | null;
     creator: Creator | null;
@@ -55,7 +63,7 @@ export default function DigitizationsIndex({ digitizations }: { digitizations: P
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <h1 className="card-title">Registrasi Alih Media</h1>
-                        <p className="text-muted-foreground text-xs mt-1">Daftar registrasi alih media arsip</p>
+                        <p className="text-muted-foreground mt-1 text-xs">Daftar registrasi alih media arsip</p>
                     </div>
                     <Link
                         href="/admin/digitizations/create"
@@ -72,33 +80,45 @@ export default function DigitizationsIndex({ digitizations }: { digitizations: P
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                             <thead>
-                                <tr className="border-b border-ld">
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">No. Register</th>
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Arsip</th>
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Status</th>
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Dibuat oleh</th>
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Tanggal</th>
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase text-right">Aksi</th>
+                                <tr className="border-ld border-b">
+                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">No. Register</th>
+                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Arsip</th>
+                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Jenis</th>
+                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Status</th>
+                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Dibuat oleh</th>
+                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Tanggal</th>
+                                    <th className="text-muted-foreground px-6 py-3.5 text-right text-xs font-semibold tracking-wider uppercase">
+                                        Aksi
+                                    </th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-ld">
+                            <tbody className="divide-ld divide-y">
                                 {digitizations.data.map((d) => (
                                     <tr key={d.id} className="hover:bg-muted/20 transition-colors">
                                         <td className="px-6 py-3.5">
-                                            <code className="rounded bg-muted/50 px-2 py-0.5 text-xs font-mono text-muted-foreground">{d.nomor_register}</code>
+                                            <code className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">
+                                                {d.nomor_register}
+                                            </code>
                                         </td>
                                         <td className="px-6 py-3.5 font-medium">{d.archive?.judul_arsip ?? '-'}</td>
                                         <td className="px-6 py-3.5">
-                                            <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadge[d.status] ?? 'bg-muted text-muted-foreground'}`}>
+                                            <span className="text-muted-foreground text-xs font-medium">
+                                                {jenisAlihMediaLabel[d.jenis_alih_media] ?? d.jenis_alih_media}
+                                            </span>
+                                        </td>
+                                        <td className="px-6 py-3.5">
+                                            <span
+                                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadge[d.status] ?? 'bg-muted text-muted-foreground'}`}
+                                            >
                                                 {d.status}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-3.5 text-muted-foreground">{d.creator?.name ?? '-'}</td>
-                                        <td className="px-6 py-3.5 text-muted-foreground">{d.created_at}</td>
+                                        <td className="text-muted-foreground px-6 py-3.5">{d.creator?.name ?? '-'}</td>
+                                        <td className="text-muted-foreground px-6 py-3.5">{d.created_at}</td>
                                         <td className="px-6 py-3.5 text-right">
                                             <Link
                                                 href={`/admin/digitizations/${d.id}`}
-                                                className="hover:bg-primary/10 inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-primary transition-all hover:scale-105 active:scale-95"
+                                                className="hover:bg-primary/10 text-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all hover:scale-105 active:scale-95"
                                             >
                                                 <Scan className="size-3" />
                                                 Detail
@@ -108,11 +128,8 @@ export default function DigitizationsIndex({ digitizations }: { digitizations: P
                                 ))}
                                 {digitizations.data.length === 0 && (
                                     <tr>
-                                        <td colSpan={6}>
-                                            <EmptyState
-                                                title="Belum ada data digitasi"
-                                                description="Belum ada registrasi alih media yang dibuat."
-                                            />
+                                        <td colSpan={7}>
+                                            <EmptyState title="Belum ada data digitasi" description="Belum ada registrasi alih media yang dibuat." />
                                         </td>
                                     </tr>
                                 )}
@@ -124,7 +141,9 @@ export default function DigitizationsIndex({ digitizations }: { digitizations: P
                 {digitizations.last_page > 1 && (
                     <div className="flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">
-                            Menampilkan <span className="font-medium text-foreground">{digitizations.from}</span> - <span className="font-medium text-foreground">{digitizations.to}</span> dari <span className="font-medium text-foreground">{digitizations.total}</span>
+                            Menampilkan <span className="text-foreground font-medium">{digitizations.from}</span> -{' '}
+                            <span className="text-foreground font-medium">{digitizations.to}</span> dari{' '}
+                            <span className="text-foreground font-medium">{digitizations.total}</span>
                         </span>
                         <div className="flex gap-1">
                             {Array.from({ length: digitizations.last_page }, (_, i) => i + 1).map((page) => (

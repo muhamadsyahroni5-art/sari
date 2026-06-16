@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import ConfirmDialog from '@/components/confirm-dialog';
+import EmptyState from '@/components/empty-state';
+import FlashMessages from '@/components/flash-messages';
+import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Pencil, Plus, Shield, Trash2 } from 'lucide-react';
-import FlashMessages from '@/components/flash-messages';
-import EmptyState from '@/components/empty-state';
-import ConfirmDialog from '@/components/confirm-dialog';
-import CardBox from '@/components/shared/CardBox';
+import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Administrasi', href: '/admin/roles' },
@@ -45,7 +45,7 @@ export default function RolesIndex({ roles }: { roles: PaginatedRoles }) {
             <div className="flex flex-col gap-6">
                 <div className="flex flex-col gap-1">
                     <h1 className="card-title">Role</h1>
-                    <p className="text-muted-foreground text-xs mt-1">Kelola peran dan hak akses pengguna</p>
+                    <p className="text-muted-foreground mt-1 text-xs">Kelola peran dan hak akses pengguna</p>
                 </div>
 
                 <div className="flex items-center justify-between">
@@ -65,17 +65,21 @@ export default function RolesIndex({ roles }: { roles: PaginatedRoles }) {
                     <CardBox>
                         <table className="w-full text-left text-sm">
                             <thead>
-                                <tr className="border-b border-ld">
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Nama Role</th>
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Jumlah Permission</th>
-                                    <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase text-right">Aksi</th>
+                                <tr className="border-ld border-b">
+                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Nama Role</th>
+                                    <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                        Jumlah Permission
+                                    </th>
+                                    <th className="text-muted-foreground px-6 py-3.5 text-right text-xs font-semibold tracking-wider uppercase">
+                                        Aksi
+                                    </th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-ld">
+                            <tbody className="divide-ld divide-y">
                                 {roles.data.map((role) => (
                                     <tr key={role.id} className="hover:bg-muted/20 transition-colors">
-                                        <td className="px-6 py-3.5 font-medium capitalize flex items-center gap-2">
-                                            <Shield className="size-4 text-muted-foreground" />
+                                        <td className="flex items-center gap-2 px-6 py-3.5 font-medium capitalize">
+                                            <Shield className="text-muted-foreground size-4" />
                                             {role.name}
                                         </td>
                                         <td className="px-6 py-3.5">{role.permissions_count}</td>
@@ -83,7 +87,7 @@ export default function RolesIndex({ roles }: { roles: PaginatedRoles }) {
                                             <div className="inline-flex items-center gap-1">
                                                 <Link
                                                     href={`/admin/roles/${role.id}/edit`}
-                                                    className="hover:bg-lightprimary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-primary transition-all"
+                                                    className="hover:bg-lightprimary text-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all"
                                                 >
                                                     <Pencil className="size-3" />
                                                     Edit
@@ -127,9 +131,7 @@ export default function RolesIndex({ roles }: { roles: PaginatedRoles }) {
                                     key={page}
                                     href={`/admin/roles?page=${page}`}
                                     className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm ${
-                                        page === roles.current_page
-                                            ? 'bg-primary text-primary-foreground'
-                                            : 'hover:bg-muted'
+                                        page === roles.current_page ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
                                     }`}
                                 >
                                     {page}

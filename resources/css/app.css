@@ -1,5 +1,5 @@
-@import 'tailwindcss';
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
+@import 'tailwindcss';
 @import './sidebar.css';
 @import './container.css';
 @import './override.css';
@@ -11,7 +11,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
-html, main {
+html,
+main {
     scroll-behavior: smooth;
 }
 
@@ -234,28 +235,28 @@ body {
 
 @utility form-control {
     & input {
-        @apply border rounded-md border-border bg-transparent ring-transparent dark:ring-transparent dark:bg-transparent w-full text-sm;
+        @apply border-border w-full rounded-md border bg-transparent text-sm ring-transparent dark:bg-transparent dark:ring-transparent;
     }
 
     & input:focus {
-        @apply shadow-none dark:shadow-none ring-transparent dark:ring-transparent;
+        @apply shadow-none ring-transparent dark:shadow-none dark:ring-transparent;
     }
 
     & input:focus {
-        @apply border-primary dark:border-primary outline-hidden shadow-none ring-offset-0 ring-transparent;
+        @apply border-primary dark:border-primary shadow-none ring-transparent ring-offset-0 outline-hidden;
     }
 }
 
 @utility form-control-textarea {
-    @apply rounded-md border border-border bg-transparent dark:bg-transparent w-full text-sm p-4;
+    @apply border-border w-full rounded-md border bg-transparent p-4 text-sm dark:bg-transparent;
 
     &:focus {
-        @apply border-primary dark:border-primary outline-hidden shadow-none ring-offset-0 ring-transparent;
+        @apply border-primary dark:border-primary shadow-none ring-transparent ring-offset-0 outline-hidden;
     }
 }
 
 @utility card-title {
-    @apply text-lg font-semibold text-foreground;
+    @apply text-foreground text-lg font-semibold;
 }
 
 @utility border-ld {
@@ -268,16 +269,21 @@ body {
 
 @layer utilities {
     .left-part {
-        @apply p-6 border-e border-border;
+        @apply border-border border-e p-6;
     }
 }
 
 @layer components {
     body {
-        @apply text-sm overflow-x-hidden;
+        @apply overflow-x-hidden text-sm;
     }
 
-    h1, h2, h3, h4, h5, h6 {
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
         @apply text-foreground font-semibold;
     }
 
@@ -298,11 +304,11 @@ body {
     }
 }
 
-input[type="time"]::-webkit-calendar-picker-indicator {
+input[type='time']::-webkit-calendar-picker-indicator {
     display: none;
     -webkit-appearance: none;
 }
 
-input[type="time"] {
+input[type='time'] {
     -moz-appearance: textfield;
 }

@@ -1,10 +1,10 @@
+import EmptyState from '@/components/empty-state';
+import FlashMessages from '@/components/flash-messages';
+import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { BookOpen, Check, Plus, Undo2, X } from 'lucide-react';
-import CardBox from '@/components/shared/CardBox';
-import FlashMessages from '@/components/flash-messages';
-import EmptyState from '@/components/empty-state';
+import { Check, Plus, Undo2, X } from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Peminjaman', href: '/admin/borrows' },
@@ -70,7 +70,7 @@ export default function BorrowsIndex({ borrows }: { borrows: PaginatedData }) {
                 <div className="flex items-center justify-between">
                     <div>
                         <h1 className="card-title">Peminjaman Arsip</h1>
-                        <p className="text-muted-foreground text-xs mt-1">Kelola peminjaman dan pengembalian arsip</p>
+                        <p className="text-muted-foreground mt-1 text-xs">Kelola peminjaman dan pengembalian arsip</p>
                     </div>
                     <Link
                         href="/admin/borrows/create"
@@ -86,22 +86,22 @@ export default function BorrowsIndex({ borrows }: { borrows: PaginatedData }) {
                 <CardBox>
                     <table className="w-full text-left text-sm">
                         <thead>
-                            <tr className="border-b border-ld">
-                                <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Peminjam</th>
-                                <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Arsip</th>
-                                <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Tgl Pinjam</th>
-                                <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Tgl Kembali</th>
-                                <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Status</th>
-                                <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase text-right">Aksi</th>
+                            <tr className="border-ld border-b">
+                                <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Peminjam</th>
+                                <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Arsip</th>
+                                <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Tgl Pinjam</th>
+                                <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Tgl Kembali</th>
+                                <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Status</th>
+                                <th className="text-muted-foreground px-6 py-3.5 text-right text-xs font-semibold tracking-wider uppercase">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-ld">
+                        <tbody className="divide-ld divide-y">
                             {borrows.data.map((b) => (
                                 <tr key={b.id} className="hover:bg-muted/20 transition-colors">
                                     <td className="px-6 py-3.5 font-medium">{b.peminjam?.name ?? '-'}</td>
                                     <td className="px-6 py-3.5">{b.archive?.judul_arsip ?? '-'}</td>
-                                    <td className="px-6 py-3.5 text-muted-foreground">{b.tanggal_pinjam}</td>
-                                    <td className="px-6 py-3.5 text-muted-foreground">{b.tanggal_kembali ?? '-'}</td>
+                                    <td className="text-muted-foreground px-6 py-3.5">{b.tanggal_pinjam}</td>
+                                    <td className="text-muted-foreground px-6 py-3.5">{b.tanggal_kembali ?? '-'}</td>
                                     <td className="px-6 py-3.5">
                                         <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadge(b.status)}`}>
                                             {b.status}
@@ -111,16 +111,25 @@ export default function BorrowsIndex({ borrows }: { borrows: PaginatedData }) {
                                         <div className="inline-flex items-center gap-1">
                                             {b.status === 'menunggu' && (
                                                 <>
-                                                    <button onClick={() => handleApprove(b.id)} className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-green-600 transition-colors">
+                                                    <button
+                                                        onClick={() => handleApprove(b.id)}
+                                                        className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-green-600 transition-colors"
+                                                    >
                                                         <Check className="size-4" />
                                                     </button>
-                                                    <button onClick={() => handleReject(b.id)} className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-red-600 transition-colors">
+                                                    <button
+                                                        onClick={() => handleReject(b.id)}
+                                                        className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-red-600 transition-colors"
+                                                    >
                                                         <X className="size-4" />
                                                     </button>
                                                 </>
                                             )}
                                             {b.status === 'disetujui' && (
-                                                <button onClick={() => handleReturn(b.id)} className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-blue-600 transition-colors">
+                                                <button
+                                                    onClick={() => handleReturn(b.id)}
+                                                    className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-blue-600 transition-colors"
+                                                >
                                                     <Undo2 className="size-4" />
                                                 </button>
                                             )}
@@ -131,10 +140,7 @@ export default function BorrowsIndex({ borrows }: { borrows: PaginatedData }) {
                             {borrows.data.length === 0 && (
                                 <tr>
                                     <td colSpan={6}>
-                                        <EmptyState
-                                            title="Belum ada peminjaman"
-                                            description="Belum ada peminjaman arsip yang tercatat."
-                                        />
+                                        <EmptyState title="Belum ada peminjaman" description="Belum ada peminjaman arsip yang tercatat." />
                                     </td>
                                 </tr>
                             )}
@@ -152,10 +158,8 @@ export default function BorrowsIndex({ borrows }: { borrows: PaginatedData }) {
                                 <Link
                                     key={page}
                                     href={`/admin/borrows?page=${page}`}
-                                    className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm active:bg-primary ${
-                                        page === borrows.current_page
-                                            ? 'bg-primary text-primary-foreground'
-                                            : 'hover:bg-muted'
+                                    className={`active:bg-primary inline-flex h-8 w-8 items-center justify-center rounded-md text-sm ${
+                                        page === borrows.current_page ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
                                     }`}
                                 >
                                     {page}

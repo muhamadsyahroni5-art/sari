@@ -33,6 +33,6 @@ class EnsureArchiveFilesExist extends Command
 
     private function generateDummyPdf(string $filename): string
     {
-        return "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R>>endobj\n4 0 obj<</Length 44>>stream\nBT/F1 24 Tf/Title..." . $filename . " Tj ET\nendstream\nendobj\nxref\n0 5\ntrailer\n<</Size 5>>\nstartxref\n150\n%%EOF";
+        return "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R>>endobj\n4 0 obj<</Length 44>>stream\nBT/F1 24 Tf/Title...".$filename." Tj ET\nendstream\nendobj\nxref\n0 5\ntrailer\n<</Size 5>>\nstartxref\n150\n%%EOF";
     }
 }

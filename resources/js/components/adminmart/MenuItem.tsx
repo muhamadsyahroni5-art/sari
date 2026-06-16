@@ -1,9 +1,9 @@
-import React, { useContext, useEffect } from 'react';
-import Links from './Links';
-import { SidebarContext } from './Sidebar';
 import { cn } from '@/lib/utils';
+import React, { useContext, useEffect } from 'react';
 import { Badge } from '../ui/badge';
 import { SidebarGroupContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '../ui/sidebar';
+import Links from './Links';
+import { SidebarContext } from './Sidebar';
 import styles from './styles/menuitem.module.css';
 
 interface MenuItemProps {
@@ -71,8 +71,8 @@ export const AMMenuItem = ({
                             >
                                 <div>{icon ?? <span className="size-4" />}</div>
                                 {!isCollapse && (
-                                    <div className="flex items-center justify-between w-full">
-                                        <span className={cn(textFontSize, 'leading-tight truncate')}>{children}</span>
+                                    <div className="flex w-full items-center justify-between">
+                                        <span className={cn(textFontSize, 'truncate leading-tight')}>{children}</span>
                                         {badge && (
                                             <Badge variant={badgeType} className={cn(badgeColor, badgeTextColor)}>
                                                 {badgeContent}

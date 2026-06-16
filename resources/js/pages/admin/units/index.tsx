@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import ConfirmDialog from '@/components/confirm-dialog';
+import EmptyState from '@/components/empty-state';
+import FlashMessages from '@/components/flash-messages';
+import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Icon } from '@iconify/react';
-import FlashMessages from '@/components/flash-messages';
-import EmptyState from '@/components/empty-state';
-import CardBox from '@/components/shared/CardBox';
-import ConfirmDialog from '@/components/confirm-dialog';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Master Data', href: '/admin/units' },
@@ -55,63 +55,63 @@ export default function UnitsIndex({
                 <CardBox>
                     <div className="p-6">
                         <div className="flex items-center gap-4">
-                            <span className="flex items-center justify-center size-14 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary">
+                            <span className="from-primary/20 to-primary/5 text-primary flex size-14 items-center justify-center rounded-xl bg-gradient-to-br">
                                 <Icon icon="solar:buildings-linear" className="size-7" />
                             </span>
                             <div>
                                 <h1 className="card-title text-xl">Unit Kerja</h1>
-                                <p className="text-muted-foreground text-xs mt-0.5">Kelola data unit kerja</p>
+                                <p className="text-muted-foreground mt-0.5 text-xs">Kelola data unit kerja</p>
                             </div>
                         </div>
                     </div>
                 </CardBox>
 
                 <div className="grid gap-[30px] sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="relative overflow-hidden shadow-none border border-primary/20 rounded-lg w-full bg-card p-[30px] hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 cursor-default group">
-                        <div className="absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 opacity-30 group-hover:opacity-50 transition-opacity" />
-                        <div className="flex items-center justify-between relative z-10">
+                    <div className="border-primary/20 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+                        <div className="from-primary/20 to-primary/5 absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
+                        <div className="relative z-10 flex items-center justify-between">
                             <div>
                                 <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Total Unit</p>
-                                <p className="mt-1 text-2xl font-bold tracking-tight text-primary">{stats?.total_units ?? 0}</p>
+                                <p className="text-primary mt-1 text-2xl font-bold tracking-tight">{stats?.total_units ?? 0}</p>
                             </div>
-                            <span className="flex items-center justify-center size-12 rounded-lg bg-gradient-to-br from-primary/20 to-primary/5">
-                                <Icon icon="solar:buildings-linear" className="size-6 text-primary" />
+                            <span className="from-primary/20 to-primary/5 flex size-12 items-center justify-center rounded-lg bg-gradient-to-br">
+                                <Icon icon="solar:buildings-linear" className="text-primary size-6" />
                             </span>
                         </div>
                     </div>
-                    <div className="relative overflow-hidden shadow-none border border-success/20 rounded-lg w-full bg-card p-[30px] hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 cursor-default group">
-                        <div className="absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br from-success/20 to-success/5 opacity-30 group-hover:opacity-50 transition-opacity" />
-                        <div className="flex items-center justify-between relative z-10">
+                    <div className="border-success/20 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+                        <div className="from-success/20 to-success/5 absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
+                        <div className="relative z-10 flex items-center justify-between">
                             <div>
                                 <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Unit Aktif</p>
-                                <p className="mt-1 text-2xl font-bold tracking-tight text-success">{stats?.active_units ?? 0}</p>
+                                <p className="text-success mt-1 text-2xl font-bold tracking-tight">{stats?.active_units ?? 0}</p>
                             </div>
-                            <span className="flex items-center justify-center size-12 rounded-lg bg-gradient-to-br from-success/20 to-success/5">
-                                <Icon icon="solar:check-circle-linear" className="size-6 text-success" />
+                            <span className="from-success/20 to-success/5 flex size-12 items-center justify-center rounded-lg bg-gradient-to-br">
+                                <Icon icon="solar:check-circle-linear" className="text-success size-6" />
                             </span>
                         </div>
                     </div>
-                    <div className="relative overflow-hidden shadow-none border border-info/20 rounded-lg w-full bg-card p-[30px] hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 cursor-default group">
-                        <div className="absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br from-info/20 to-info/5 opacity-30 group-hover:opacity-50 transition-opacity" />
-                        <div className="flex items-center justify-between relative z-10">
+                    <div className="border-info/20 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+                        <div className="from-info/20 to-info/5 absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
+                        <div className="relative z-10 flex items-center justify-between">
                             <div>
                                 <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Unit dengan Arsip</p>
-                                <p className="mt-1 text-2xl font-bold tracking-tight text-info">{stats?.total_archives ?? 0}</p>
+                                <p className="text-info mt-1 text-2xl font-bold tracking-tight">{stats?.total_archives ?? 0}</p>
                             </div>
-                            <span className="flex items-center justify-center size-12 rounded-lg bg-gradient-to-br from-info/20 to-info/5">
-                                <Icon icon="solar:archive-linear" className="size-6 text-info" />
+                            <span className="from-info/20 to-info/5 flex size-12 items-center justify-center rounded-lg bg-gradient-to-br">
+                                <Icon icon="solar:archive-linear" className="text-info size-6" />
                             </span>
                         </div>
                     </div>
-                    <div className="relative overflow-hidden shadow-none border border-warning/20 rounded-lg w-full bg-card p-[30px] hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 cursor-default group">
-                        <div className="absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br from-warning/20 to-warning/5 opacity-30 group-hover:opacity-50 transition-opacity" />
-                        <div className="flex items-center justify-between relative z-10">
+                    <div className="border-warning/20 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+                        <div className="from-warning/20 to-warning/5 absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
+                        <div className="relative z-10 flex items-center justify-between">
                             <div>
                                 <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Total Arsip</p>
-                                <p className="mt-1 text-2xl font-bold tracking-tight text-warning">{stats?.total_archives_all ?? 0}</p>
+                                <p className="text-warning mt-1 text-2xl font-bold tracking-tight">{stats?.total_archives_all ?? 0}</p>
                             </div>
-                            <span className="flex items-center justify-center size-12 rounded-lg bg-gradient-to-br from-warning/20 to-warning/5">
-                                <Icon icon="solar:documents-linear" className="size-6 text-warning" />
+                            <span className="from-warning/20 to-warning/5 flex size-12 items-center justify-center rounded-lg bg-gradient-to-br">
+                                <Icon icon="solar:documents-linear" className="text-warning size-6" />
                             </span>
                         </div>
                     </div>
@@ -119,16 +119,21 @@ export default function UnitsIndex({
 
                 <CardBox>
                     <div className="p-6">
-                        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-                            <div className="flex items-center gap-3 flex-1 min-w-[200px] max-w-md">
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+                            <div className="flex max-w-md min-w-[200px] flex-1 items-center gap-3">
                                 <div className="relative flex-1">
-                                    <Icon icon="solar:search-linear" className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                                    <Icon
+                                        icon="solar:search-linear"
+                                        className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
+                                    />
                                     <input
                                         type="text"
                                         placeholder="Cari kode / nama unit..."
                                         defaultValue={filters?.search ?? ''}
-                                        onKeyDown={(e) => { if (e.key === 'Enter') applyFilter('search', (e.target as HTMLInputElement).value); }}
-                                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-9 w-full rounded-lg border pl-9 pr-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') applyFilter('search', (e.target as HTMLInputElement).value);
+                                        }}
+                                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-9 w-full rounded-lg border py-2 pr-3 pl-9 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                     />
                                 </div>
                                 <select
@@ -156,41 +161,61 @@ export default function UnitsIndex({
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left text-sm">
                                     <thead>
-                                        <tr className="border-b border-ld">
-                                            <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Kode</th>
-                                            <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Nama Unit</th>
-                                            <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Parent</th>
-                                            <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Status</th>
-                                            <th className="px-6 py-3.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase text-right">Aksi</th>
+                                        <tr className="border-ld border-b">
+                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Kode</th>
+                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                                Nama Unit
+                                            </th>
+                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                                Parent
+                                            </th>
+                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                                Status
+                                            </th>
+                                            <th className="text-muted-foreground px-6 py-3.5 text-right text-xs font-semibold tracking-wider uppercase">
+                                                Aksi
+                                            </th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-ld">
+                                    <tbody className="divide-ld divide-y">
                                         {units.data.map((unit) => (
                                             <tr key={unit.kode_unit} className="hover:bg-muted/20 transition-colors">
                                                 <td className="px-6 py-3.5">
-                                                    <code className="rounded bg-muted/50 px-2 py-0.5 text-xs font-mono text-muted-foreground">{unit.kode_unit}</code>
+                                                    <code className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">
+                                                        {unit.kode_unit}
+                                                    </code>
                                                 </td>
                                                 <td className="px-6 py-3.5">
-                                                    <Link href={`/admin/units/${unit.kode_unit}`} className="font-medium text-primary hover:underline">
+                                                    <Link
+                                                        href={`/admin/units/${unit.kode_unit}`}
+                                                        className="text-primary font-medium hover:underline"
+                                                    >
                                                         {unit.nama_unit}
                                                     </Link>
                                                 </td>
-                                                <td className="px-6 py-3.5 text-muted-foreground">
+                                                <td className="text-muted-foreground px-6 py-3.5">
                                                     {unit.parent ? (
-                                                        <Link href={`/admin/units/${unit.parent_kode}`} className="hover:text-primary hover:underline text-xs">
+                                                        <Link
+                                                            href={`/admin/units/${unit.parent_kode}`}
+                                                            className="hover:text-primary text-xs hover:underline"
+                                                        >
                                                             {unit.parent.nama_unit}
                                                         </Link>
                                                     ) : (
-                                                        <span className="text-xs text-muted-foreground/50">-</span>
+                                                        <span className="text-muted-foreground/50 text-xs">-</span>
                                                     )}
                                                 </td>
                                                 <td className="px-6 py-3.5">
-                                                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                                                        unit.status === 'aktif'
-                                                            ? 'bg-lightsuccess text-success-emphasis'
-                                                            : 'bg-muted text-muted-foreground'
-                                                    }`}>
-                                                        <span className={`mr-1.5 size-1.5 rounded-full ${unit.status === 'aktif' ? 'bg-green-500' : 'bg-gray-400'}`} />
+                                                    <span
+                                                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                                                            unit.status === 'aktif'
+                                                                ? 'bg-lightsuccess text-success-emphasis'
+                                                                : 'bg-muted text-muted-foreground'
+                                                        }`}
+                                                    >
+                                                        <span
+                                                            className={`mr-1.5 size-1.5 rounded-full ${unit.status === 'aktif' ? 'bg-green-500' : 'bg-gray-400'}`}
+                                                        />
                                                         {unit.status}
                                                     </span>
                                                 </td>
@@ -198,19 +223,19 @@ export default function UnitsIndex({
                                                     <div className="flex items-center justify-end gap-1">
                                                         <Link
                                                             href={`/admin/units/${unit.kode_unit}`}
-                                                            className="hover:bg-lightprimary inline-flex items-center justify-center size-8 rounded-md text-xs font-medium text-primary"
+                                                            className="hover:bg-lightprimary text-primary inline-flex size-8 items-center justify-center rounded-md text-xs font-medium"
                                                         >
                                                             <Icon icon="solar:eye-linear" className="size-4" />
                                                         </Link>
                                                         <Link
                                                             href={`/admin/units/${unit.kode_unit}/edit`}
-                                                            className="hover:bg-lightprimary inline-flex items-center justify-center size-8 rounded-md text-xs font-medium text-primary"
+                                                            className="hover:bg-lightprimary text-primary inline-flex size-8 items-center justify-center rounded-md text-xs font-medium"
                                                         >
                                                             <Icon icon="solar:pen-linear" className="size-4" />
                                                         </Link>
                                                         <button
                                                             onClick={() => setDeleteTarget({ kode: unit.kode_unit, name: unit.nama_unit })}
-                                                            className="hover:bg-error/10 inline-flex items-center justify-center size-8 rounded-md text-xs font-medium text-error"
+                                                            className="hover:bg-error/10 text-error inline-flex size-8 items-center justify-center rounded-md text-xs font-medium"
                                                         >
                                                             <Icon icon="solar:trash-bin-trash-linear" className="size-4" />
                                                         </button>
@@ -222,19 +247,27 @@ export default function UnitsIndex({
                                 </table>
                             </div>
                         ) : (
-                            <EmptyState icon={() => <Icon icon="solar:buildings-linear" className="size-10 text-muted-foreground/50" />} title="Belum ada data" description="Belum ada unit kerja yang terdaftar" actionLabel="Tambah Unit" actionHref="/admin/units/create" />
+                            <EmptyState
+                                icon={() => <Icon icon="solar:buildings-linear" className="text-muted-foreground/50 size-10" />}
+                                title="Belum ada data"
+                                description="Belum ada unit kerja yang terdaftar"
+                                actionLabel="Tambah Unit"
+                                actionHref="/admin/units/create"
+                            />
                         )}
 
                         {units.last_page > 1 && (
                             <div className="flex items-center justify-between pt-4 text-sm">
                                 <span className="text-muted-foreground text-xs">
-                                    Menampilkan <span className="font-medium text-foreground">{units.from}</span> - <span className="font-medium text-foreground">{units.to}</span> dari <span className="font-medium text-foreground">{units.total}</span>
+                                    Menampilkan <span className="text-foreground font-medium">{units.from}</span> -{' '}
+                                    <span className="text-foreground font-medium">{units.to}</span> dari{' '}
+                                    <span className="text-foreground font-medium">{units.total}</span>
                                 </span>
                                 <div className="flex gap-1">
                                     {Array.from({ length: units.last_page }, (_, i) => i + 1).map((page) => (
                                         <Link
                                             key={page}
-                                            href={`/admin/units?page=${page}${filters?.search ? '&search='+filters.search : ''}${filters?.status ? '&status='+filters.status : ''}`}
+                                            href={`/admin/units?page=${page}${filters?.search ? '&search=' + filters.search : ''}${filters?.status ? '&status=' + filters.status : ''}`}
                                             className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium ${
                                                 page === units.current_page
                                                     ? 'bg-primary text-primary-foreground'
@@ -252,7 +285,12 @@ export default function UnitsIndex({
                 <ConfirmDialog
                     open={deleteTarget !== null}
                     onClose={() => setDeleteTarget(null)}
-                    onConfirm={() => { if (deleteTarget) { router.delete(`/admin/units/${deleteTarget.kode}`); setDeleteTarget(null); } }}
+                    onConfirm={() => {
+                        if (deleteTarget) {
+                            router.delete(`/admin/units/${deleteTarget.kode}`);
+                            setDeleteTarget(null);
+                        }
+                    }}
                     title="Hapus Unit Kerja"
                     message={`Apakah Anda yakin ingin menghapus unit "${deleteTarget?.name}"?`}
                     confirmLabel="Ya, hapus"

@@ -1,5 +1,5 @@
-import { useTheme } from '@/components/theme-provider';
 import type { Appearance } from '@/components/theme-provider';
+import { useTheme } from '@/components/theme-provider';
 
 export { type Appearance };
 

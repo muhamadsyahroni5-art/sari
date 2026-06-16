@@ -15,7 +15,7 @@
 .mobile-header-menu {
     height: 0;
     overflow: hidden;
-    transition: all .3s ease-in-out;
+    transition: all 0.3s ease-in-out;
 }
 
 .mobile-header-menu.active {
@@ -29,8 +29,8 @@ select {
     background: transparent !important;
     background-image: url("data:image/svg+xml,%3csvg aria-hidden='true' xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 10 6'%3e %3cpath stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m1 1 4 4 4-4'/%3e %3c/svg%3e") !important;
     background-repeat: no-repeat !important;
-    background-position: right .75rem center !important;
-    background-size: .75em .75em !important;
+    background-position: right 0.75rem center !important;
+    background-size: 0.75em 0.75em !important;
 }
 
 .no-inset {
@@ -88,7 +88,9 @@ select:focus {
 .dropdown-enter-active {
     opacity: 1;
     transform: translate(0);
-    transition: opacity 150ms, transform 150ms;
+    transition:
+        opacity 150ms,
+        transform 150ms;
 }
 
 .dropdown-leave {
@@ -99,7 +101,9 @@ select:focus {
 .dropdown-leave-active {
     opacity: 0;
     transform: scale(0.95);
-    transition: opacity 150ms, transform 150ms;
+    transition:
+        opacity 150ms,
+        transform 150ms;
 }
 
 .megamenu {

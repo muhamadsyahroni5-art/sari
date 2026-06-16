@@ -1,8 +1,8 @@
+import FlashMessages from '@/components/flash-messages';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, Check, FileSignature, FileText, Send, ThumbsUp, User } from 'lucide-react';
-import FlashMessages from '@/components/flash-messages';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Surat Menyurat', href: '/admin/outgoing-letters' },
@@ -76,13 +76,16 @@ export default function OutgoingLettersShow({ letter }: { letter: OutgoingLetter
             <Head title="Detail Surat Keluar" />
             <div className="flex h-full flex-1 flex-col gap-6 rounded-xl p-4">
                 <div className="flex items-center gap-4">
-                    <Link href="/admin/outgoing-letters" className="hover:bg-muted inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium transition-colors">
+                    <Link
+                        href="/admin/outgoing-letters"
+                        className="hover:bg-muted inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium transition-colors"
+                    >
                         <ArrowLeft className="size-4" />
                         Kembali
                     </Link>
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight">Detail Surat Keluar</h1>
-                        <p className="text-sm text-muted-foreground">Informasi lengkap surat keluar</p>
+                        <p className="text-muted-foreground text-sm">Informasi lengkap surat keluar</p>
                     </div>
                 </div>
 
@@ -90,36 +93,36 @@ export default function OutgoingLettersShow({ letter }: { letter: OutgoingLetter
 
                 <div className="glass-strong rounded-xl p-6">
                     <div className="mb-6 flex items-center gap-3">
-                        <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10">
-                            <Send className="size-5 text-primary" />
+                        <div className="bg-primary/10 flex size-10 items-center justify-center rounded-lg">
+                            <Send className="text-primary size-5" />
                         </div>
                         <div>
-                            <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Informasi Surat</h2>
+                            <h2 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Informasi Surat</h2>
                         </div>
                     </div>
                     <dl className="grid gap-4 lg:grid-cols-3">
                         <div className="space-y-1">
-                            <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Perihal</dt>
+                            <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Perihal</dt>
                             <dd className="font-medium">{letter.perihal}</dd>
                         </div>
                         <div className="space-y-1">
-                            <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Tujuan</dt>
+                            <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Tujuan</dt>
                             <dd>{letter.tujuan}</dd>
                         </div>
                         <div className="space-y-1">
-                            <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Nomor Surat</dt>
+                            <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Nomor Surat</dt>
                             <dd className="font-mono text-xs">{letter.nomor_surat}</dd>
                         </div>
                         <div className="space-y-1">
-                            <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Klasifikasi</dt>
+                            <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Klasifikasi</dt>
                             <dd>{letter.classification?.nama_klasifikasi ?? '-'}</dd>
                         </div>
                         <div className="space-y-1">
-                            <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Unit Pengirim</dt>
+                            <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Unit Pengirim</dt>
                             <dd>{letter.unitPengirim?.nama_unit ?? '-'}</dd>
                         </div>
                         <div className="space-y-1">
-                            <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Status</dt>
+                            <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Status</dt>
                             <dd>
                                 <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadge(letter.status)}`}>
                                     {letter.status}
@@ -128,7 +131,7 @@ export default function OutgoingLettersShow({ letter }: { letter: OutgoingLetter
                         </div>
                         {letter.catatan && (
                             <div className="space-y-1 lg:col-span-3">
-                                <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Catatan</dt>
+                                <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Catatan</dt>
                                 <dd>{letter.catatan}</dd>
                             </div>
                         )}
@@ -137,24 +140,24 @@ export default function OutgoingLettersShow({ letter }: { letter: OutgoingLetter
 
                 <div className="glass-strong rounded-xl p-6">
                     <div className="mb-6 flex items-center gap-3">
-                        <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10">
-                            <User className="size-5 text-primary" />
+                        <div className="bg-primary/10 flex size-10 items-center justify-center rounded-lg">
+                            <User className="text-primary size-5" />
                         </div>
                         <div>
-                            <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Informasi Pengguna</h2>
+                            <h2 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Informasi Pengguna</h2>
                         </div>
                     </div>
                     <dl className="grid gap-4 lg:grid-cols-3">
                         <div className="space-y-1">
-                            <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Dibuat Oleh</dt>
+                            <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Dibuat Oleh</dt>
                             <dd>{letter.creator?.name ?? '-'}</dd>
                         </div>
                         <div className="space-y-1">
-                            <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Direview Oleh</dt>
+                            <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Direview Oleh</dt>
                             <dd>{letter.reviewer?.name ?? '-'}</dd>
                         </div>
                         <div className="space-y-1">
-                            <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Disetujui Oleh</dt>
+                            <dt className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Disetujui Oleh</dt>
                             <dd>{letter.approver?.name ?? '-'}</dd>
                         </div>
                     </dl>
@@ -163,11 +166,11 @@ export default function OutgoingLettersShow({ letter }: { letter: OutgoingLetter
                 {letter.isi_surat && (
                     <div className="glass-strong rounded-xl p-6">
                         <div className="mb-6 flex items-center gap-3">
-                            <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10">
-                                <FileText className="size-5 text-primary" />
+                            <div className="bg-primary/10 flex size-10 items-center justify-center rounded-lg">
+                                <FileText className="text-primary size-5" />
                             </div>
                             <div>
-                                <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Isi Surat</h2>
+                                <h2 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Isi Surat</h2>
                             </div>
                         </div>
                         <p className="text-sm whitespace-pre-wrap">{letter.isi_surat}</p>
@@ -176,25 +179,37 @@ export default function OutgoingLettersShow({ letter }: { letter: OutgoingLetter
 
                 <div className="flex flex-wrap gap-3">
                     {showAction('draft') && (
-                        <button onClick={handleReview} className="bg-primary text-primary-foreground hover:bg-primary/90 active:scale-95 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all">
+                        <button
+                            onClick={handleReview}
+                            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all active:scale-95"
+                        >
                             <Check className="size-4" />
                             Review
                         </button>
                     )}
                     {showAction('direview') && (
-                        <button onClick={handleApprove} className="bg-primary text-primary-foreground hover:bg-primary/90 active:scale-95 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all">
+                        <button
+                            onClick={handleApprove}
+                            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all active:scale-95"
+                        >
                             <ThumbsUp className="size-4" />
                             Approve
                         </button>
                     )}
                     {showAction('disetujui') && (
-                        <button onClick={handleSign} className="bg-primary text-primary-foreground hover:bg-primary/90 active:scale-95 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all">
+                        <button
+                            onClick={handleSign}
+                            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all active:scale-95"
+                        >
                             <FileSignature className="size-4" />
                             Sign
                         </button>
                     )}
                     {showAction('ditandatangani') && (
-                        <button onClick={handleSend} className="bg-primary text-primary-foreground hover:bg-primary/90 active:scale-95 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all">
+                        <button
+                            onClick={handleSend}
+                            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all active:scale-95"
+                        >
                             <Send className="size-4" />
                             Send
                         </button>

@@ -41,7 +41,9 @@ export default function ConfirmDialog({
         } else {
             document.body.style.overflow = '';
         }
-        return () => { document.body.style.overflow = ''; };
+        return () => {
+            document.body.style.overflow = '';
+        };
     }, [open]);
 
     if (!open) return null;
@@ -49,28 +51,27 @@ export default function ConfirmDialog({
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
             <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-            <div
-                ref={dialogRef}
-                className="relative mx-4 w-full max-w-md rounded-2xl border border-border bg-white p-6 shadow-2xl dark:bg-gray-900"
-            >
+            <div ref={dialogRef} className="border-border relative mx-4 w-full max-w-md rounded-2xl border bg-white p-6 shadow-2xl dark:bg-gray-900">
                 <button
                     onClick={onClose}
-                    className="absolute top-4 right-4 rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="text-muted-foreground hover:bg-muted hover:text-foreground absolute top-4 right-4 rounded-lg p-1 transition-colors"
                 >
                     <X className="size-4" />
                 </button>
 
                 <div className="mb-4 flex items-center gap-4">
-                    <div className={`flex size-12 shrink-0 items-center justify-center rounded-xl ${
-                        variant === 'danger' ? 'bg-red-100 dark:bg-red-900/30' : 'bg-yellow-100 dark:bg-yellow-900/30'
-                    }`}>
-                        <AlertTriangle className={`size-6 ${
-                            variant === 'danger' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400'
-                        }`} />
+                    <div
+                        className={`flex size-12 shrink-0 items-center justify-center rounded-xl ${
+                            variant === 'danger' ? 'bg-red-100 dark:bg-red-900/30' : 'bg-yellow-100 dark:bg-yellow-900/30'
+                        }`}
+                    >
+                        <AlertTriangle
+                            className={`size-6 ${variant === 'danger' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400'}`}
+                        />
                     </div>
                     <div>
                         <h3 className="text-base font-semibold">{title}</h3>
-                        <p className="mt-0.5 text-sm text-muted-foreground">{message}</p>
+                        <p className="text-muted-foreground mt-0.5 text-sm">{message}</p>
                     </div>
                 </div>
 
@@ -86,9 +87,7 @@ export default function ConfirmDialog({
                         onClick={onConfirm}
                         disabled={processing}
                         className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white transition-all active:scale-95 ${
-                            variant === 'danger'
-                                ? 'bg-red-600 hover:bg-red-700'
-                                : 'bg-yellow-600 hover:bg-yellow-700'
+                            variant === 'danger' ? 'bg-red-600 hover:bg-red-700' : 'bg-yellow-600 hover:bg-yellow-700'
                         } disabled:opacity-50 disabled:active:scale-100`}
                     >
                         {processing ? 'Memproses...' : confirmLabel}

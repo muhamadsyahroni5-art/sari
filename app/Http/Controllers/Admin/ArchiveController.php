@@ -14,10 +14,11 @@ use App\Models\StorageLocation;
 use App\Models\Unit;
 use App\Services\ActivityLogService;
 use chillerlan\QRCode\QRCode;
-use Illuminate\Support\Facades\Storage;
 use chillerlan\QRCode\QROptions;
 use Dompdf\Dompdf;
 use Dompdf\Options;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class ArchiveController extends Controller
@@ -174,10 +175,35 @@ class ArchiveController extends Controller
 
     public function store(StoreArchiveRequest $request)
     {
+        $data = Arr::except($request->validated(), ['files']);
         $archive = Archive::create(array_merge(
-            $request->validated(),
+            $data,
             ['created_by' => auth()->id()]
         ));
+
+        if ($request->hasFile('files')) {
+            foreach ($request->file('files') as $uploadedFile) {
+                $originalName = pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME);
+                $extension = $uploadedFile->getClientOriginalExtension();
+                $storedName = now()->format('Ymd_His').'_'.$originalName.($extension ? '.'.$extension : '');
+                $filePath = $uploadedFile->storeAs('archives/'.$archive->id, $storedName);
+                $lastUrutan = $archive->files()->max('urutan');
+
+                $archive->files()->create([
+                    'nama_file' => $uploadedFile->getClientOriginalName(),
+                    'file_path' => $filePath,
+                    'mime_type' => $uploadedFile->getMimeType(),
+                    'file_size' => $uploadedFile->getSize(),
+                    'file_hash' => hash_file('sha256', $uploadedFile->getRealPath()),
+                    'original_name' => $uploadedFile->getClientOriginalName(),
+                    'disk' => config('filesystems.default'),
+                    'is_primary' => $lastUrutan === null,
+                    'urutan' => $lastUrutan !== null ? $lastUrutan + 1 : 0,
+                    'uploaded_by' => auth()->id(),
+                ]);
+            }
+        }
+
         $this->activityLog->log('create', 'archives', $archive, 'Arsip '.$archive->nomor_arsip.' created');
 
         return redirect()->route('admin.archives.index')
