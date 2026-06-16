@@ -4,13 +4,13 @@
     <meta charset="utf-8">
     <title>Laporan {{ ucfirst($type) }}</title>
     <style>
-        body { font-family: 'DejaVu Sans', sans-serif; font-size: 10pt; color: #333; }
+        body { font-family: 'DejaVu Sans', sans-serif; font-size: 7pt; color: #333; }
         .header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
-        .header h1 { font-size: 16pt; text-transform: uppercase; margin: 0; }
-        .header p { font-size: 9pt; color: #666; margin: 5px 0 0; }
+        .header h1 { font-size: 11pt; text-transform: uppercase; margin: 0; }
+        .header p { font-size: 7pt; color: #666; margin: 5px 0 0; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-        table th { background: #f5f5f5; font-weight: 600; padding: 8px 10px; border: 1px solid #ddd; text-align: left; font-size: 9pt; }
-        table td { padding: 6px 10px; border: 1px solid #ddd; font-size: 9pt; }
+        table th { background: #f5f5f5; font-weight: 600; padding: 4px 6px; border: 1px solid #ddd; text-align: left; font-size: 7pt; }
+        table td { padding: 3px 6px; border: 1px solid #ddd; font-size: 7pt; }
         tr:nth-child(even) td { background: #fafafa; }
         .footer { text-align: center; font-size: 8pt; color: #999; margin-top: 30px; border-top: 1px solid #ddd; padding-top: 10px; }
         .empty { text-align: center; padding: 20px; color: #999; }

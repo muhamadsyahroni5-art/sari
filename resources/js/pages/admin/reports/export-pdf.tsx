@@ -1,7 +1,8 @@
 import FlashMessages from '@/components/flash-messages';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, useForm } from '@inertiajs/react';
+import { useState } from 'react';
+import { Head } from '@inertiajs/react';
 import { FileText } from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -19,16 +20,18 @@ const reportTypes = [
 ];
 
 export default function ExportPdf({ type: initialType, filters: initialFilters }: { type?: string; filters?: Record<string, string> }) {
-    const { data, setData, post, processing } = useForm({
-        type: initialType ?? 'archives',
-        date_from: initialFilters?.date_from ?? '',
-        date_to: initialFilters?.date_to ?? '',
-        status: initialFilters?.status ?? '',
-    });
+    const [type, setType] = useState(initialType ?? 'archives');
+    const [dateFrom, setDateFrom] = useState(initialFilters?.date_from ?? '');
+    const [dateTo, setDateTo] = useState(initialFilters?.date_to ?? '');
+    const [status, setStatus] = useState(initialFilters?.status ?? '');
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
-        post('/admin/reports/export-pdf');
+        const params = new URLSearchParams({ type });
+        if (dateFrom) params.set('date_from', dateFrom);
+        if (dateTo) params.set('date_to', dateTo);
+        if (status) params.set('status', status);
+        window.open(`/admin/reports/export-pdf/download?${params}`, '_blank');
     }
 
     return (
@@ -47,8 +50,8 @@ export default function ExportPdf({ type: initialType, filters: initialFilters }
                             </label>
                             <select
                                 id="type"
-                                value={data.type}
-                                onChange={(e) => setData('type', e.target.value)}
+                                value={type}
+                                onChange={(e) => setType(e.target.value)}
                                 className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                             >
                                 {reportTypes.map((rt) => (
@@ -67,8 +70,8 @@ export default function ExportPdf({ type: initialType, filters: initialFilters }
                                 <input
                                     id="date_from"
                                     type="date"
-                                    value={data.date_from}
-                                    onChange={(e) => setData('date_from', e.target.value)}
+                                    value={dateFrom}
+                                    onChange={(e) => setDateFrom(e.target.value)}
                                     className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                 />
                             </div>
@@ -79,8 +82,8 @@ export default function ExportPdf({ type: initialType, filters: initialFilters }
                                 <input
                                     id="date_to"
                                     type="date"
-                                    value={data.date_to}
-                                    onChange={(e) => setData('date_to', e.target.value)}
+                                    value={dateTo}
+                                    onChange={(e) => setDateTo(e.target.value)}
                                     className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                 />
                             </div>
@@ -92,8 +95,8 @@ export default function ExportPdf({ type: initialType, filters: initialFilters }
                             </label>
                             <select
                                 id="status"
-                                value={data.status}
-                                onChange={(e) => setData('status', e.target.value)}
+                                value={status}
+                                onChange={(e) => setStatus(e.target.value)}
                                 className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                             >
                                 <option value="">Semua Status</option>
@@ -109,11 +112,10 @@ export default function ExportPdf({ type: initialType, filters: initialFilters }
 
                         <button
                             type="submit"
-                            disabled={processing}
-                            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50"
+                            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors"
                         >
                             <FileText className="size-4" />
-                            {processing ? 'Memproses...' : 'Export PDF'}
+                            Export PDF
                         </button>
                     </form>
                 </div>

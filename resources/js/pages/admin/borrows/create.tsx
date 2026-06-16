@@ -1,151 +1,207 @@
 import FlashMessages from '@/components/flash-messages';
+import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, BookOpen, Save } from 'lucide-react';
+import { ArrowLeft, BookOpen, Calendar, FileText, Save } from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Peminjaman', href: '/admin/borrows' },
-    { title: 'Peminjaman Arsip', href: '/admin/borrows' },
-    { title: 'Tambah', href: '/admin/borrows/create' },
+  { title: 'Peminjaman', href: '/admin/borrows' },
+  { title: 'Peminjaman Arsip', href: '/admin/borrows' },
+  { title: 'Tambah', href: '/admin/borrows/create' },
 ];
 
 interface ArchiveOption {
-    id: number;
-    judul_arsip: string;
+  id: number;
+  judul_arsip: string;
+  nomor_arsip: string;
 }
 
 export default function BorrowsCreate({ archives }: { archives: ArchiveOption[] }) {
-    const { props } = usePage();
-    const flash = props.flash as Record<string, string> | undefined;
-    const { data, setData, post, processing, errors } = useForm({
-        archive_id: '',
-        alasan_peminjaman: '',
-        batas_waktu: '',
-    });
+  const { props } = usePage();
+  const flash = props.flash as Record<string, string> | undefined;
+  const user = props.auth.user;
+  const { data, setData, post, processing, errors } = useForm({
+    archive_id: '',
+    alasan_peminjaman: '',
+    tanggal_pinjam: '',
+    batas_waktu: '',
+    nama_peminjam: '',
+    nip_peminjam: '',
+    unit_peminjam: '',
+    telepon_peminjam: '',
+  });
 
-    function submit(e: React.FormEvent) {
-        e.preventDefault();
-        post('/admin/borrows');
-    }
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    post('/admin/borrows');
+  }
 
-    function inputClass(error?: string) {
-        return `rounded-lg border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none flex h-10 w-full border px-3 py-2 text-sm ${error ? 'border-red-500' : ''}`;
-    }
+  function inputClass(error?: string) {
+    return `rounded-md border border-input bg-transparent dark:bg-transparent w-full text-sm px-3 py-2.5 focus:border-primary dark:focus:border-primary outline-hidden shadow-none ring-offset-0 ring-transparent ${error ? 'border-error' : ''}`;
+  }
 
-    function selectClass(error?: string) {
-        return `rounded-lg border-input bg-background ring-offset-background focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none flex h-10 w-full border px-3 py-2 text-sm ${error ? 'border-red-500' : ''}`;
-    }
-
-    function errMsg(key: string) {
-        if (!errors[key as keyof typeof errors]) return null;
-        return (
-            <p className="flex items-center gap-1.5 text-xs text-red-500">
-                <span className="inline-block size-1 rounded-full bg-red-500" />
-                {errors[key as keyof typeof errors]}
-            </p>
-        );
-    }
-
+  function label(text: string, required?: boolean) {
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Tambah Peminjaman" />
-            <div className="flex h-full flex-1 flex-col gap-6 rounded-xl p-4">
-                <div className="flex items-center gap-4">
-                    <Link
-                        href="/admin/borrows"
-                        className="hover:bg-muted inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium transition-colors"
-                    >
-                        <ArrowLeft className="size-4" />
-                        Kembali
-                    </Link>
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">Tambah Peminjaman</h1>
-                        <p className="text-muted-foreground text-sm">Lengkapi form berikut untuk mencatat peminjaman arsip</p>
-                    </div>
-                </div>
-
-                <FlashMessages success={flash?.success} error={flash?.error} />
-
-                <form onSubmit={submit} className="space-y-6">
-                    <div className="glass-strong rounded-xl p-6">
-                        <div className="mb-6 flex items-center gap-3">
-                            <div className="bg-primary/10 flex size-10 items-center justify-center rounded-lg">
-                                <BookOpen className="text-primary size-5" />
-                            </div>
-                            <div>
-                                <h2 className="font-semibold">Data Peminjaman</h2>
-                                <p className="text-muted-foreground text-xs">Pilih arsip dan alasan peminjaman</p>
-                            </div>
-                        </div>
-                        <div className="space-y-4">
-                            <div className="space-y-2">
-                                <label htmlFor="archive_id" className="text-sm font-medium">
-                                    Arsip
-                                </label>
-                                <select
-                                    id="archive_id"
-                                    value={data.archive_id}
-                                    onChange={(e) => setData('archive_id', e.target.value)}
-                                    className={selectClass(errors.archive_id)}
-                                >
-                                    <option value="">Pilih arsip</option>
-                                    {archives.map((a) => (
-                                        <option key={a.id} value={a.id}>
-                                            {a.judul_arsip}
-                                        </option>
-                                    ))}
-                                </select>
-                                {errMsg('archive_id')}
-                            </div>
-                            <div className="space-y-2">
-                                <label htmlFor="alasan_peminjaman" className="text-sm font-medium">
-                                    Alasan Peminjaman
-                                </label>
-                                <textarea
-                                    id="alasan_peminjaman"
-                                    value={data.alasan_peminjaman}
-                                    onChange={(e) => setData('alasan_peminjaman', e.target.value)}
-                                    rows={4}
-                                    className={`${inputClass(errors.alasan_peminjaman)} h-auto min-h-[100px]`}
-                                    placeholder="Tulis alasan peminjaman arsip"
-                                />
-                                {errMsg('alasan_peminjaman')}
-                            </div>
-                            <div className="space-y-2">
-                                <label htmlFor="batas_waktu" className="text-sm font-medium">
-                                    Batas Waktu
-                                </label>
-                                <input
-                                    id="batas_waktu"
-                                    type="date"
-                                    value={data.batas_waktu}
-                                    onChange={(e) => setData('batas_waktu', e.target.value)}
-                                    className={inputClass(errors.batas_waktu)}
-                                />
-                                {errMsg('batas_waktu')}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all active:scale-95 disabled:opacity-50"
-                        >
-                            <Save className="size-4" />
-                            {processing ? 'Menyimpan...' : 'Simpan'}
-                        </button>
-                        <Link
-                            href="/admin/borrows"
-                            className="hover:bg-muted inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors"
-                        >
-                            Batal
-                        </Link>
-                    </div>
-                </form>
-            </div>
-        </AppLayout>
+      <label className="text-foreground text-sm font-medium">
+        {text}
+        {required && <span className="text-error"> *</span>}
+      </label>
     );
+  }
+
+  function errorMsg(msg?: string) {
+    return msg ? <p className="text-error mt-1 text-xs">{msg}</p> : null;
+  }
+
+  return (
+    <AppLayout breadcrumbs={breadcrumbs}>
+      <Head title="Tambah Peminjaman" />
+      <div className="flex flex-col gap-6">
+        <div className="flex items-center gap-4">
+          <Link
+            href="/admin/borrows"
+            className="hover:bg-lightprimary text-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-all"
+          >
+            <ArrowLeft className="size-4" />
+            Kembali
+          </Link>
+          <div>
+            <h1 className="card-title">Tambah Peminjaman</h1>
+            <p className="text-muted-foreground mt-0.5 text-xs">Lengkapi form berikut untuk mencatat peminjaman arsip</p>
+          </div>
+        </div>
+
+        <FlashMessages success={flash?.success} error={flash?.error} />
+
+        <form onSubmit={submit} className="space-y-6">
+          <CardBox title="Data Peminjam" subtitle="Identitas orang yang meminjam arsip">
+            <div className="p-6">
+              <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-2">
+                <div className="space-y-2">
+                  {label('Nama Peminjam', true)}
+                  <input
+                    id="nama_peminjam"
+                    value={data.nama_peminjam}
+                    onChange={(e) => setData('nama_peminjam', e.target.value)}
+                    className={inputClass(errors.nama_peminjam)}
+                    placeholder="Masukkan nama peminjam"
+                  />
+                  {errorMsg(errors.nama_peminjam)}
+                </div>
+                <div className="space-y-2">
+                  {label('NIP')}
+                  <input
+                    id="nip_peminjam"
+                    value={data.nip_peminjam}
+                    onChange={(e) => setData('nip_peminjam', e.target.value)}
+                    className={inputClass(errors.nip_peminjam)}
+                    placeholder="Masukkan NIP (jika ada)"
+                  />
+                  {errorMsg(errors.nip_peminjam)}
+                </div>
+                <div className="space-y-2">
+                  {label('Unit / Instansi', true)}
+                  <input
+                    id="unit_peminjam"
+                    value={data.unit_peminjam}
+                    onChange={(e) => setData('unit_peminjam', e.target.value)}
+                    className={inputClass(errors.unit_peminjam)}
+                    placeholder="Masukkan unit/instansi peminjam"
+                  />
+                  {errorMsg(errors.unit_peminjam)}
+                </div>
+                <div className="space-y-2">
+                  {label('Telepon')}
+                  <input
+                    id="telepon_peminjam"
+                    value={data.telepon_peminjam}
+                    onChange={(e) => setData('telepon_peminjam', e.target.value)}
+                    className={inputClass(errors.telepon_peminjam)}
+                    placeholder="Masukkan nomor telepon"
+                  />
+                  {errorMsg(errors.telepon_peminjam)}
+                </div>
+              </div>
+            </div>
+          </CardBox>
+
+          <CardBox title="Data Peminjaman" subtitle="Pilih arsip dan lengkapi keterangan peminjaman">
+            <div className="p-6">
+              <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-2">
+                <div className="space-y-2 lg:col-span-2">
+                  {label('Arsip', true)}
+                  <select
+                    id="archive_id"
+                    value={data.archive_id}
+                    onChange={(e) => setData('archive_id', e.target.value)}
+                    className={`${inputClass(errors.archive_id)} ${!data.archive_id ? 'text-muted-foreground' : ''}`}
+                  >
+                    <option value="">Pilih arsip yang akan dipinjam</option>
+                    {archives.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.judul_arsip} ({a.nomor_arsip})
+                      </option>
+                    ))}
+                  </select>
+                  {errorMsg(errors.archive_id)}
+                </div>
+                <div className="space-y-2 lg:col-span-2">
+                  {label('Perihal', true)}
+                  <textarea
+                    id="alasan_peminjaman"
+                    value={data.alasan_peminjaman}
+                    onChange={(e) => setData('alasan_peminjaman', e.target.value)}
+                    rows={3}
+                    className={`${inputClass(errors.alasan_peminjaman)} min-h-[80px]`}
+                    placeholder="Tulis perihal / alasan peminjaman arsip"
+                  />
+                  {errorMsg(errors.alasan_peminjaman)}
+                </div>
+                <div className="space-y-2">
+                  {label('Tanggal Pinjam', true)}
+                  <input
+                    id="tanggal_pinjam"
+                    type="date"
+                    value={data.tanggal_pinjam}
+                    onChange={(e) => setData('tanggal_pinjam', e.target.value)}
+                    className={inputClass(errors.tanggal_pinjam)}
+                  />
+                  {errorMsg(errors.tanggal_pinjam)}
+                </div>
+                <div className="space-y-2">
+                  {label('Batas Waktu', true)}
+                  <input
+                    id="batas_waktu"
+                    type="date"
+                    value={data.batas_waktu}
+                    onChange={(e) => setData('batas_waktu', e.target.value)}
+                    className={inputClass(errors.batas_waktu)}
+                  />
+                  {errorMsg(errors.batas_waktu)}
+                </div>
+              </div>
+            </div>
+          </CardBox>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="submit"
+              disabled={processing}
+              className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all active:scale-95 disabled:opacity-50"
+            >
+              <Save className="size-4" />
+              {processing ? 'Menyimpan...' : 'Simpan'}
+            </button>
+            <Link
+              href="/admin/borrows"
+              className="hover:bg-lightprimary text-primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all"
+            >
+              Batal
+            </Link>
+          </div>
+        </form>
+      </div>
+    </AppLayout>
+  );
 }

@@ -26,6 +26,9 @@ class UserFactory extends Factory
     {
         return [
             'name' => fake()->name(),
+            'nip' => fake()->numerify('################'),  // 16 digit NIP
+            'pangkat' => fake()->randomElement(['Pembina', 'Penata', 'Penata Muda', 'Pengatur']),
+            'telepon' => fake()->numerify('08##########'),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),

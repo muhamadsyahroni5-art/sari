@@ -174,9 +174,18 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::get('borrows', [BorrowController::class, 'index'])->name('borrows.index');
     Route::get('borrows/create', [BorrowController::class, 'create'])->name('borrows.create');
     Route::post('borrows', [BorrowController::class, 'store'])->name('borrows.store');
+    Route::get('borrows/{archiveBorrow}', [BorrowController::class, 'show'])->name('borrows.show');
+    Route::get('borrows/{archiveBorrow}/edit', [BorrowController::class, 'edit'])->name('borrows.edit');
+    Route::put('borrows/{archiveBorrow}', [BorrowController::class, 'update'])->name('borrows.update');
+    Route::delete('borrows/{archiveBorrow}', [BorrowController::class, 'destroy'])->name('borrows.destroy');
     Route::post('borrows/{archiveBorrow}/approve', [BorrowController::class, 'approve'])->name('borrows.approve');
     Route::post('borrows/{archiveBorrow}/reject', [BorrowController::class, 'reject'])->name('borrows.reject');
+    Route::post('borrows/{archiveBorrow}/accept-rejection', [BorrowController::class, 'acceptRejection'])->name('borrows.accept-rejection');
     Route::post('borrows/{archiveBorrow}/return', [BorrowController::class, 'return'])->name('borrows.return');
+    Route::get('borrows/{archiveBorrow}/print-letter', [BorrowController::class, 'printLetter'])->name('borrows.print-letter');
+    Route::get('borrows/export/pdf', [BorrowController::class, 'exportPdf'])->name('borrows.export-pdf');
+    Route::post('borrows/bulk/approve', [BorrowController::class, 'bulkApprove'])->name('borrows.bulk-approve');
+    Route::post('borrows/bulk/reject', [BorrowController::class, 'bulkReject'])->name('borrows.bulk-reject');
 
     // Penyusutan — super_admin, admin_arsip, pimpinan
     Route::middleware('role:super_admin|admin_arsip|pimpinan')->group(function () {
@@ -198,7 +207,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::get('reports/export-pdf', [ReportController::class, 'showExportPdf'])->name('reports.show-export-pdf');
     Route::get('reports/export-excel', [ReportController::class, 'showExportExcel'])->name('reports.show-export-excel');
     Route::post('reports/export-pdf', [ReportController::class, 'exportPdf'])->name('reports.export-pdf');
+    Route::get('reports/export-pdf/download', [ReportController::class, 'exportPdf'])->name('reports.export-pdf.download');
     Route::post('reports/export-excel', [ReportController::class, 'exportExcel'])->name('reports.export-excel');
+    Route::get('reports/export-excel/download', [ReportController::class, 'exportExcel'])->name('reports.export-excel.download');
 
     // Audit Trail — super_admin, admin_arsip, pimpinan
     Route::middleware('role:super_admin|admin_arsip|pimpinan')->group(function () {

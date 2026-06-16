@@ -1,5 +1,5 @@
 import { AlertTriangle, X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 
 interface ConfirmDialogProps {
     open: boolean;
@@ -11,6 +11,7 @@ interface ConfirmDialogProps {
     cancelLabel?: string;
     variant?: 'danger' | 'warning';
     processing?: boolean;
+    children?: ReactNode;
 }
 
 export default function ConfirmDialog({
@@ -23,6 +24,7 @@ export default function ConfirmDialog({
     cancelLabel = 'Batal',
     variant = 'danger',
     processing = false,
+    children,
 }: ConfirmDialogProps) {
     const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -74,6 +76,8 @@ export default function ConfirmDialog({
                         <p className="text-muted-foreground mt-0.5 text-sm">{message}</p>
                     </div>
                 </div>
+
+                {children && <div className="mb-4">{children}</div>}
 
                 <div className="flex items-center justify-end gap-3">
                     <button

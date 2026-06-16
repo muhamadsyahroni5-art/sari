@@ -34,6 +34,9 @@ export interface SharedData {
 export interface User {
     id: number;
     name: string;
+    nip?: string;
+    pangkat?: string;
+    telepon?: string;
     email: string;
     avatar?: string;
     email_verified_at: string | null;
@@ -43,5 +46,6 @@ export interface User {
     position_id?: number;
     is_active?: boolean;
     roles?: { id: number; name: string; pivot?: Record<string, unknown> }[];
+    unit?: { kode_unit: string; nama_unit: string };
     [key: string]: unknown;
 }
