@@ -19,7 +19,8 @@ class DigitizationPolicy
 
     public function update(User $user, Digitization $digitization): bool
     {
-        return $user->can('digitizations.update');
+        return $user->can('digitizations.update')
+            && in_array($digitization->status?->value ?? $digitization->status, ['register', 'revision']);
     }
 
     public function verify(User $user, Digitization $digitization): bool
@@ -54,7 +55,8 @@ class DigitizationPolicy
 
     public function delete(User $user, Digitization $digitization): bool
     {
-        return $user->can('digitizations.delete');
+        return $user->can('digitizations.delete')
+            && in_array($digitization->status?->value ?? $digitization->status, ['register', 'revision']);
     }
 
     public function report(User $user, Digitization $digitization): bool

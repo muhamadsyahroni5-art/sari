@@ -123,6 +123,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::post('digitizations/{digitization}/ocr', [DigitizationController::class, 'ocr'])->name('digitizations.ocr');
     Route::get('digitizations/{digitization}/qc', [DigitizationController::class, 'qc'])->name('digitizations.qc');
     Route::post('digitizations/{digitization}/qc-approve', [DigitizationController::class, 'qcApprove'])->name('digitizations.qc-approve');
+    Route::post('digitizations/{digitization}/qc-reject', [DigitizationController::class, 'qcReject'])->name('digitizations.qc-reject');
     Route::get('digitizations/{digitization}/report', [DigitizationController::class, 'generateReport'])->name('digitizations.report');
     Route::delete('digitizations/{digitization}', [DigitizationController::class, 'destroy'])->name('digitizations.destroy');
 

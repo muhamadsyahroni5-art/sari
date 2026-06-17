@@ -2,7 +2,7 @@ import FlashMessages from '@/components/flash-messages';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowLeft, Calendar, CheckCircle, Scan, Settings, ShieldCheck, Users, XCircle } from 'lucide-react';
+import { ArrowLeft, Calendar, CheckCircle, FileText, Scan, Search, Settings, ShieldCheck, Users, XCircle } from 'lucide-react';
 import { formatDateTime } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -82,21 +82,33 @@ interface Digitization {
     qualityControls: QualityControl[];
 }
 
-const statusClass: Record<string, { class: string; label: string }> = {
-    draft: { class: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300', label: 'Draft' },
-    diproses: { class: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300', label: 'Diproses' },
-    selesai: { class: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300', label: 'Selesai' },
-    ditolak: { class: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300', label: 'Ditolak' },
+const statusConfig: Record<string, { label: string; classes: string }> = {
+    register: { label: 'Register', classes: 'bg-lightprimary text-primary' },
+    scan: { label: 'Scan', classes: 'bg-lightwarning text-warning' },
+    ocr: { label: 'OCR', classes: 'bg-lightinfo text-info' },
+    qc: { label: 'QC', classes: 'bg-lightsuccess text-success' },
+    revision: { label: 'Revisi', classes: 'bg-lighterror text-error' },
+    verification: { label: 'Verifikasi', classes: 'bg-lightwarning text-warning' },
+    approved: { label: 'Disetujui', classes: 'bg-lightsuccess text-success' },
 };
 
 export default function DigitizationsShow({ digitization }: { digitization: Digitization }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
+    const permissions = ((props.auth as { permissions?: string[] } | undefined)?.permissions) ?? [];
 
     const statusBadge = (status: string) => {
-        const s = statusClass[status] ?? { class: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400', label: status };
-        return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.class}`}>{s.label}</span>;
+        const s = statusConfig[status] ?? { label: status, classes: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400' };
+        return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.classes}`}>{s.label}</span>;
     };
+
+    function handleScan() {
+        router.post(`/admin/digitizations/${digitization.id}/scan`);
+    }
+
+    function handleOcr() {
+        router.post(`/admin/digitizations/${digitization.id}/ocr`);
+    }
 
     function handleVerify() {
         router.post(`/admin/digitizations/${digitization.id}/verify`);
@@ -370,14 +382,42 @@ export default function DigitizationsShow({ digitization }: { digitization: Digi
                 </div>
 
                 <div className="flex items-center gap-3">
-                    <Link
-                        href={`/admin/digitizations/${digitization.id}/edit`}
-                        className="inline-flex items-center gap-2 rounded-lg border px-5 py-2 text-sm font-medium transition-all hover:bg-muted active:scale-95"
-                    >
-                        <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                        Edit
-                    </Link>
-                    {digitization.status === 'draft' && (
+                    {(digitization.status === 'register' || digitization.status === 'revision') && permissions.includes('digitizations.update') && (
+                        <>
+                            <Link
+                                href={`/admin/digitizations/${digitization.id}/edit`}
+                                className="inline-flex items-center gap-2 rounded-lg border px-5 py-2 text-sm font-medium transition-all hover:bg-muted active:scale-95"
+                            >
+                                <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                                Edit
+                            </Link>
+                            <button
+                                onClick={handleScan}
+                                className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-5 py-2 text-sm font-medium transition-all active:scale-95"
+                            >
+                                <Scan className="size-4" />
+                            </button>
+                        </>
+                    )}
+                    {digitization.status === 'scan' && permissions.includes('digitizations.update') && (
+                        <button
+                            onClick={handleOcr}
+                            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-5 py-2 text-sm font-medium transition-all active:scale-95"
+                        >
+                            <FileText className="size-4" />
+                            OCR
+                        </button>
+                    )}
+                    {digitization.status === 'ocr' && permissions.includes('qc.view') && (
+                        <Link
+                            href={`/admin/digitizations/${digitization.id}/qc`}
+                            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-5 py-2 text-sm font-medium transition-all active:scale-95"
+                        >
+                            <Search className="size-4" />
+                            QC
+                        </Link>
+                    )}
+                    {digitization.status === 'qc' && permissions.includes('digitizations.verify') && (
                         <button
                             onClick={handleVerify}
                             className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-5 py-2 text-sm font-medium transition-all active:scale-95"
@@ -386,7 +426,7 @@ export default function DigitizationsShow({ digitization }: { digitization: Digi
                             Verifikasi
                         </button>
                     )}
-                    {digitization.status === 'diproses' && (
+                    {digitization.status === 'verification' && permissions.includes('digitizations.approve') && (
                         <>
                             <button
                                 onClick={handleApprove}

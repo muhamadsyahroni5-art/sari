@@ -9,7 +9,7 @@ class UpdateDigitizationRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('digitizations.create');
+        return $this->user()->can('digitizations.update');
     }
 
     public function rules(): array

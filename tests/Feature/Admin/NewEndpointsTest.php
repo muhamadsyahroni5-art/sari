@@ -162,7 +162,7 @@ test('digitization can be scanned', function () {
 });
 
 test('digitization can be ocr processed', function () {
-    $digitization = makeDigitization();
+    $digitization = tap(makeDigitization())->update(['status' => 'scan']);
 
     $response = $this->actingAs($this->superAdmin)
         ->post(route('admin.digitizations.ocr', $digitization));
@@ -178,7 +178,7 @@ test('digitization can be ocr processed', function () {
 });
 
 test('digitization qc page displayed', function () {
-    $digitization = makeDigitization();
+    $digitization = tap(makeDigitization())->update(['status' => 'ocr']);
 
     $response = $this->actingAs($this->superAdmin)
         ->get(route('admin.digitizations.qc', $digitization));
@@ -188,12 +188,25 @@ test('digitization qc page displayed', function () {
 });
 
 test('digitization qc can be approved', function () {
-    $digitization = makeDigitization();
+    $digitization = tap(makeDigitization())->update(['status' => 'ocr']);
 
     $response = $this->actingAs($this->superAdmin)
         ->post(route('admin.digitizations.qc-approve', $digitization));
 
     $response->assertSessionHas('success');
+});
+
+test('digitization qc can be rejected', function () {
+    $digitization = tap(makeDigitization())->update(['status' => 'ocr']);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.digitizations.qc-reject', $digitization));
+
+    $response->assertSessionHas('success');
+    $this->assertDatabaseHas('digitizations', [
+        'id' => $digitization->id,
+        'status' => 'revision',
+    ]);
 });
 
 test('digitization report page displayed', function () {

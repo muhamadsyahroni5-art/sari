@@ -82,6 +82,7 @@ export default function DigitizationsIndex({
 }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
+    const permissions = ((props.auth as { permissions?: string[] } | undefined)?.permissions) ?? [];
     const [deleteTarget, setDeleteTarget] = useState<{ id: number; label: string } | null>(null);
 
     function applyFilter(key: string, value: string) {
@@ -312,49 +313,53 @@ export default function DigitizationsIndex({
                                                                     <p>Lihat Detail</p>
                                                                 </TooltipContent>
                                                             </Tooltip>
-                                                            <Tooltip>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button
-                                                                        variant="lightprimary"
-                                                                        size="icon"
-                                                                        className="size-8! rounded-full"
-                                                                        asChild
-                                                                    >
-                                                                        <Link href={`/admin/digitizations/${d.id}/edit`}>
+                                                            {(d.status === 'register' || d.status === 'revision') && permissions.includes('digitizations.update') && (
+                                                                <Tooltip>
+                                                                    <TooltipTrigger asChild>
+                                                                        <Button
+                                                                            variant="lightprimary"
+                                                                            size="icon"
+                                                                            className="size-8! rounded-full"
+                                                                            asChild
+                                                                        >
+                                                                            <Link href={`/admin/digitizations/${d.id}/edit`}>
+                                                                                <Icon
+                                                                                    icon="solar:pen-linear"
+                                                                                    className="size-4"
+                                                                                />
+                                                                            </Link>
+                                                                        </Button>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent>
+                                                                        <p>Edit</p>
+                                                                    </TooltipContent>
+                                                                </Tooltip>
+                                                            )}
+                                                            {(d.status === 'register' || d.status === 'revision') && permissions.includes('digitizations.delete') && (
+                                                                <Tooltip>
+                                                                    <TooltipTrigger asChild>
+                                                                        <Button
+                                                                            variant="lighterror"
+                                                                            size="icon"
+                                                                            className="size-8! rounded-full"
+                                                                            onClick={() =>
+                                                                                setDeleteTarget({
+                                                                                    id: d.id,
+                                                                                    label: d.nomor_register,
+                                                                                })
+                                                                            }
+                                                                        >
                                                                             <Icon
-                                                                                icon="solar:pen-linear"
+                                                                                icon="solar:trash-bin-trash-linear"
                                                                                 className="size-4"
                                                                             />
-                                                                        </Link>
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>Edit</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                            <Tooltip>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button
-                                                                        variant="lighterror"
-                                                                        size="icon"
-                                                                        className="size-8! rounded-full"
-                                                                        onClick={() =>
-                                                                            setDeleteTarget({
-                                                                                id: d.id,
-                                                                                label: d.nomor_register,
-                                                                            })
-                                                                        }
-                                                                    >
-                                                                        <Icon
-                                                                            icon="solar:trash-bin-trash-linear"
-                                                                            className="size-4"
-                                                                        />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>Hapus</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
+                                                                        </Button>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent>
+                                                                        <p>Hapus</p>
+                                                                    </TooltipContent>
+                                                                </Tooltip>
+                                                            )}
                                                         </div>
                                                     </TooltipProvider>
                                                     </TableCell>

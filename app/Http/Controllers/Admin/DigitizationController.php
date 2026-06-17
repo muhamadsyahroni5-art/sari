@@ -101,9 +101,18 @@ class DigitizationController extends Controller
             ->with('success', 'Registrasi alih media berhasil diperbarui');
     }
 
+    private function validateStatusTransition(Digitization $digitization, string $expected): void
+    {
+        $current = $digitization->status?->value;
+        if ($current !== $expected) {
+            abort(422, "Status saat ini ($current) tidak dapat diproses. Status yang diharapkan: $expected");
+        }
+    }
+
     public function verify(Digitization $digitization)
     {
         $this->authorize('verify', $digitization);
+        $this->validateStatusTransition($digitization, DigitizationStatus::Qc->value);
         $digitization->update(['status' => DigitizationStatus::Verification->value]);
         $this->activityLog->log('verify', 'digitizations', $digitization);
 
@@ -113,6 +122,7 @@ class DigitizationController extends Controller
     public function approve(Digitization $digitization)
     {
         $this->authorize('approve', $digitization);
+        $this->validateStatusTransition($digitization, DigitizationStatus::Verification->value);
         $digitization->update([
             'status' => DigitizationStatus::Approved->value,
             'verified_by' => auth()->id(),
@@ -126,6 +136,7 @@ class DigitizationController extends Controller
     public function reject(Digitization $digitization)
     {
         $this->authorize('approve', $digitization);
+        $this->validateStatusTransition($digitization, DigitizationStatus::Verification->value);
         $digitization->update(['status' => DigitizationStatus::Revision->value]);
         $this->activityLog->log('reject', 'digitizations', $digitization);
 
@@ -135,6 +146,10 @@ class DigitizationController extends Controller
     public function scan(Digitization $digitization)
     {
         $this->authorize('scan', $digitization);
+        $current = $digitization->status?->value;
+        if (! in_array($current, ['register', 'revision'])) {
+            abort(422, "Status saat ini ($current) tidak dapat diproses. Hanya status Register atau Revisi yang dapat diproses");
+        }
         $digitization->update(['status' => DigitizationStatus::Scan->value]);
         $this->activityLog->log('scan', 'digitizations', $digitization);
 
@@ -144,6 +159,7 @@ class DigitizationController extends Controller
     public function ocr(Digitization $digitization)
     {
         $this->authorize('ocr', $digitization);
+        $this->validateStatusTransition($digitization, DigitizationStatus::Scan->value);
         $digitization->update(['status' => DigitizationStatus::Ocr->value]);
         $digitization->ocrResults()->create([
             'status' => 'pending',
@@ -157,6 +173,7 @@ class DigitizationController extends Controller
     public function qc(Digitization $digitization)
     {
         $this->authorize('qc', $digitization);
+        $this->validateStatusTransition($digitization, DigitizationStatus::Ocr->value);
         $digitization->loadMissing('qualityControls');
 
         return Inertia::render('admin/digitizations/qc', [
@@ -167,6 +184,7 @@ class DigitizationController extends Controller
     public function qcApprove(Digitization $digitization)
     {
         $this->authorize('qcApprove', $digitization);
+        $this->validateStatusTransition($digitization, DigitizationStatus::Ocr->value);
         $digitization->qualityControls()->create([
             'qc_by' => auth()->id(),
             'hasil' => 'approved',
@@ -176,6 +194,21 @@ class DigitizationController extends Controller
         $this->activityLog->log('qc_approve', 'digitizations', $digitization);
 
         return back()->with('success', 'QC lulus');
+    }
+
+    public function qcReject(Digitization $digitization)
+    {
+        $this->authorize('qcApprove', $digitization);
+        $this->validateStatusTransition($digitization, DigitizationStatus::Ocr->value);
+        $digitization->qualityControls()->create([
+            'qc_by' => auth()->id(),
+            'hasil' => 'rejected',
+            'qc_at' => now(),
+        ]);
+        $digitization->update(['status' => DigitizationStatus::Revision->value]);
+        $this->activityLog->log('qc_reject', 'digitizations', $digitization);
+
+        return back()->with('success', 'QC ditolak, dokumen dikembalikan ke revisi');
     }
 
     public function generateReport(Digitization $digitization)
