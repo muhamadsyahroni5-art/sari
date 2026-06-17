@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ArchiveStatus;
+use App\Models\Archive;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreDisposalRequest extends FormRequest
@@ -17,9 +19,43 @@ class StoreDisposalRequest extends FormRequest
             'nomor_usul' => ['required', 'string', 'max:100', 'unique:archive_disposals,nomor_usul'],
             'archive_id' => ['required', 'exists:archives,id'],
             'jenis' => ['required', 'string', 'in:musnah,serah'],
-            'alasan' => ['required', 'string'],
-            'referensi_jra' => ['nullable', 'string'],
+            'alasan' => ['required', 'string', 'max:2000'],
+            'referensi_jra' => ['nullable', 'string', 'max:500'],
             'lembaga_tujuan' => ['required_if:jenis,serah', 'nullable', 'string', 'max:255'],
         ];
+    }
+
+    public function withValidator($validator)
+    {
+        $validator->after(function ($validator) {
+            $archive = Archive::with('retentionSchedule')->find($this->archive_id);
+            if (! $archive) {
+                return;
+            }
+
+            if ($archive->status->value !== ArchiveStatus::Inactive->value) {
+                $validator->errors()->add('archive_id', 'Arsip harus berstatus Inaktif sebelum dapat diusulkan penyusutan.');
+            }
+
+            $jra = $archive->retentionSchedule;
+            if (! $jra) {
+                $validator->errors()->add('archive_id', 'Arsip belum memiliki JRA (Jadwal Retensi Arsip).');
+
+                return;
+            }
+
+            $eligibleYear = $archive->tahun + $jra->retensi_aktif_tahun + $jra->retensi_inaktif_tahun;
+            if ($eligibleYear > now()->year) {
+                $validator->errors()->add('archive_id', 'Masa retensi arsip belum terlampaui (retensi aktif '.$jra->retensi_aktif_tahun.' th + inaktif '.$jra->retensi_inaktif_tahun.' th = '.$eligibleYear.', saat ini '.now()->year.').');
+            }
+
+            $jenis = $this->jenis;
+            if ($jenis === 'musnah' && $jra->nasib_akhir !== 'musnah') {
+                $validator->errors()->add('jenis', 'Berdasarkan JRA, arsip ini tidak dapat dimusnahkan (nasib akhir: '.$jra->nasib_akhir.').');
+            }
+            if ($jenis === 'serah' && $jra->nasib_akhir !== 'permanen') {
+                $validator->errors()->add('jenis', 'Berdasarkan JRA, arsip ini tidak dapat diserahkan (nasib akhir: '.$jra->nasib_akhir.'). Hanya arsip dengan status permanen yang dapat diserahkan.');
+            }
+        });
     }
 }

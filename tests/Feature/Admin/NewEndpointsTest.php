@@ -80,18 +80,18 @@ function makeDisposition(): Disposition
     ]);
 }
 
-function makeDisposal(): ArchiveDisposal
+function makeDisposal(array $overrides = []): ArchiveDisposal
 {
     $archive = makeArchive();
 
-    return ArchiveDisposal::create([
+    return ArchiveDisposal::create(array_merge([
         'nomor_usul' => 'USUL-TEST-'.Str::random(6),
         'archive_id' => $archive->id,
         'jenis' => 'musnah',
-        'status' => 'proposed',
+        'status' => 'approved',
         'alasan' => 'Test alasan penyusutan',
         'created_by' => User::where('email', 'superadmin@siadi.test')->first()->id,
-    ]);
+    ], $overrides));
 }
 
 // ==================== DASHBOARD ====================
@@ -278,7 +278,7 @@ test('disposal cannot be destroyed by pimpinan', function () {
 });
 
 test('disposal can be transferred by super_admin', function () {
-    $archiveDisposal = makeDisposal();
+    $archiveDisposal = makeDisposal(['jenis' => 'serah']);
 
     $response = $this->actingAs($this->superAdmin)
         ->from(route('admin.disposals.index'))
@@ -297,12 +297,128 @@ test('disposal can be transferred by super_admin', function () {
 });
 
 test('disposal cannot be transferred by admin_arsip', function () {
-    $archiveDisposal = makeDisposal();
+    $archiveDisposal = makeDisposal(['jenis' => 'serah']);
 
     $response = $this->actingAs($this->adminArsip)
         ->post(route('admin.disposals.transfer', $archiveDisposal));
 
     $response->assertForbidden();
+});
+
+test('disposal show page displayed', function () {
+    $archiveDisposal = makeDisposal();
+
+    $response = $this->actingAs($this->superAdmin)
+        ->get(route('admin.disposals.show', $archiveDisposal));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/disposals/show'));
+});
+
+test('disposal can be submitted by creator', function () {
+    $archiveDisposal = makeDisposal(['status' => 'identified']);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.disposals.submit', $archiveDisposal));
+
+    $response->assertSessionHas('success');
+    $this->assertDatabaseHas('archive_disposals', [
+        'id' => $archiveDisposal->id,
+        'status' => 'proposed',
+    ]);
+});
+
+test('disposal cannot be submitted by non-creator', function () {
+    $archiveDisposal = makeDisposal([
+        'status' => 'identified',
+        'created_by' => User::where('email', 'petugas@siadi.test')->first()->id,
+    ]);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.disposals.submit', $archiveDisposal));
+
+    $response->assertForbidden();
+});
+
+test('disposal can be reviewed by admin_arsip', function () {
+    $archiveDisposal = makeDisposal(['status' => 'proposed']);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.disposals.review', $archiveDisposal));
+
+    $response->assertSessionHas('success');
+    $this->assertDatabaseHas('archive_disposals', [
+        'id' => $archiveDisposal->id,
+        'status' => 'reviewed',
+    ]);
+});
+
+test('disposal can be approved after review', function () {
+    $archiveDisposal = makeDisposal(['status' => 'reviewed']);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.disposals.approve', $archiveDisposal));
+
+    $response->assertSessionHas('success');
+    $this->assertDatabaseHas('archive_disposals', [
+        'id' => $archiveDisposal->id,
+        'status' => 'approved',
+    ]);
+});
+
+test('disposal can be rejected by authorized user', function () {
+    $archiveDisposal = makeDisposal(['status' => 'proposed']);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.disposals.reject', $archiveDisposal), [
+            'catatan' => 'Alasan tidak sesuai',
+        ]);
+
+    $response->assertSessionHas('success');
+    $this->assertDatabaseHas('archive_disposals', [
+        'id' => $archiveDisposal->id,
+        'status' => 'rejected',
+    ]);
+});
+
+test('disposal cannot be destroyed with wrong jenis', function () {
+    $archiveDisposal = makeDisposal(['jenis' => 'serah']);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.disposals.destroy', $archiveDisposal));
+
+    $response->assertForbidden();
+});
+
+test('disposal cannot be transferred with wrong jenis', function () {
+    $archiveDisposal = makeDisposal();
+
+    $response = $this->actingAs($this->superAdmin)
+        ->post(route('admin.disposals.transfer', $archiveDisposal));
+
+    $response->assertForbidden();
+});
+
+test('disposal destroy auto-creates destruction report', function () {
+    $archiveDisposal = makeDisposal();
+
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.disposals.destroy', $archiveDisposal));
+
+    $this->assertDatabaseHas('destruction_reports', [
+        'archive_disposal_id' => $archiveDisposal->id,
+    ]);
+});
+
+test('disposal transfer auto-creates transfer report', function () {
+    $archiveDisposal = makeDisposal(['jenis' => 'serah']);
+
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.disposals.transfer', $archiveDisposal));
+
+    $this->assertDatabaseHas('transfer_reports', [
+        'archive_disposal_id' => $archiveDisposal->id,
+    ]);
 });
 
 // ==================== SETTINGS ====================

@@ -28,6 +28,7 @@ class Archive extends Model
         'jumlah_berkas',
         'satuan',
         'keterangan',
+        'tingkat_perkembangan',
         'created_by',
         'verified_by',
         'verified_at',

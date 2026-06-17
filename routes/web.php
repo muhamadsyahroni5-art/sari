@@ -188,14 +188,16 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::post('borrows/bulk/approve', [BorrowController::class, 'bulkApprove'])->name('borrows.bulk-approve');
     Route::post('borrows/bulk/reject', [BorrowController::class, 'bulkReject'])->name('borrows.bulk-reject');
 
-    // Penyusutan — super_admin, admin_arsip, pimpinan
-    Route::middleware('role:super_admin|admin_arsip|pimpinan')->group(function () {
+    // Penyusutan — super_admin, admin_arsip, pimpinan, petugas_pengolah
+    Route::middleware('role:super_admin|admin_arsip|pimpinan|petugas_pengolah')->group(function () {
         Route::get('disposals', [DisposalController::class, 'index'])->name('disposals.index');
         Route::get('disposals/create', [DisposalController::class, 'create'])->name('disposals.create');
+        Route::get('disposals/{archiveDisposal}', [DisposalController::class, 'show'])->name('disposals.show');
         Route::post('disposals', [DisposalController::class, 'store'])->name('disposals.store');
         Route::post('disposals/{archiveDisposal}/submit', [DisposalController::class, 'submit'])->name('disposals.submit');
         Route::post('disposals/{archiveDisposal}/review', [DisposalController::class, 'review'])->name('disposals.review');
         Route::post('disposals/{archiveDisposal}/approve', [DisposalController::class, 'approve'])->name('disposals.approve');
+        Route::post('disposals/{archiveDisposal}/reject', [DisposalController::class, 'reject'])->name('disposals.reject');
         Route::post('disposals/{archiveDisposal}/destroy', [DisposalController::class, 'destroy'])->name('disposals.destroy');
         Route::post('disposals/{archiveDisposal}/transfer', [DisposalController::class, 'transfer'])->name('disposals.transfer');
     });
