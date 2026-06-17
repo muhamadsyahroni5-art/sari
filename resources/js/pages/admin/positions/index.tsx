@@ -4,6 +4,7 @@ import FlashMessages from '@/components/flash-messages';
 import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Icon } from '@iconify/react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
@@ -225,28 +226,51 @@ export default function PositionsIndex({
                                                     <LevelBadge level={position.level} />
                                                 </td>
                                                 <td className="px-6 py-3.5 text-right">
-                                                    <div className="flex items-center justify-end gap-1">
-                                                        <Link
-                                                            href={`/admin/positions/${position.kode_jabatan}`}
-                                                            className="hover:bg-lightprimary text-primary inline-flex size-8 items-center justify-center rounded-md text-xs font-medium"
-                                                        >
-                                                            <Icon icon="solar:eye-linear" className="size-4" />
-                                                        </Link>
-                                                        <Link
-                                                            href={`/admin/positions/${position.kode_jabatan}/edit`}
-                                                            className="hover:bg-lightprimary text-primary inline-flex size-8 items-center justify-center rounded-md text-xs font-medium"
-                                                        >
-                                                            <Icon icon="solar:pen-linear" className="size-4" />
-                                                        </Link>
-                                                        <button
-                                                            onClick={() =>
-                                                                setDeleteTarget({ kode: position.kode_jabatan, name: position.nama_jabatan })
-                                                            }
-                                                            className="hover:bg-error/10 text-error inline-flex size-8 items-center justify-center rounded-md text-xs font-medium"
-                                                        >
-                                                            <Icon icon="solar:trash-bin-trash-linear" className="size-4" />
-                                                        </button>
-                                                    </div>
+                                                    <TooltipProvider>
+                                                        <div className="flex items-center justify-end gap-1">
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <Link
+                                                                        href={`/admin/positions/${position.kode_jabatan}`}
+                                                                        className="hover:bg-lightprimary text-primary inline-flex size-8 items-center justify-center rounded-md text-xs font-medium"
+                                                                    >
+                                                                        <Icon icon="solar:eye-linear" className="size-4" />
+                                                                    </Link>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>Lihat Detail</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <Link
+                                                                        href={`/admin/positions/${position.kode_jabatan}/edit`}
+                                                                        className="hover:bg-lightprimary text-primary inline-flex size-8 items-center justify-center rounded-md text-xs font-medium"
+                                                                    >
+                                                                        <Icon icon="solar:pen-linear" className="size-4" />
+                                                                    </Link>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>Edit</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <button
+                                                                        onClick={() =>
+                                                                            setDeleteTarget({ kode: position.kode_jabatan, name: position.nama_jabatan })
+                                                                        }
+                                                                        className="hover:bg-error/10 text-error inline-flex size-8 items-center justify-center rounded-md text-xs font-medium"
+                                                                    >
+                                                                        <Icon icon="solar:trash-bin-trash-linear" className="size-4" />
+                                                                    </button>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>Hapus</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                        </div>
+                                                    </TooltipProvider>
                                                 </td>
                                             </tr>
                                         ))}

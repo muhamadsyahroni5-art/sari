@@ -5,6 +5,7 @@ import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   AlertTriangle,
   BookOpen,
@@ -475,54 +476,98 @@ export default function BorrowsIndex({
                           </span>
                         </td>
                         <td className="px-6 py-3.5 text-right">
-                          <div className="inline-flex items-center gap-1">
-                            <Link
-                              href={`/admin/borrows/${b.id}`}
-                              className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-info transition-colors"
-                            >
-                              <Eye className="size-4" />
-                            </Link>
-                            {b.status === 'requested' && canApprove && (
-                              <>
-                                <button
-                                  onClick={() => handleApprove(b.id)}
-                                  className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-green-600 transition-colors"
-                                >
-                                  <Check className="size-4" />
-                                </button>
-                                <button
-                                  onClick={() => handleReject(b.id, b.archive?.judul_arsip ?? `#${b.id}`)}
-                                  className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-red-600 transition-colors"
-                                >
-                                  <X className="size-4" />
-                                </button>
-                              </>
-                            )}
-                            {b.status === 'borrowed' && canReturn && (
-                              <button
-                                onClick={() => handleReturn(b.id)}
-                                className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-blue-600 transition-colors"
-                              >
-                                <Undo2 className="size-4" />
-                              </button>
-                            )}
-                            {(b.status === 'requested' || canApprove) && (
-                              <Link
-                                href={`/admin/borrows/${b.id}/edit`}
-                                className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium transition-colors"
-                              >
-                                <Pencil className="size-4" />
-                              </Link>
-                            )}
-                            {(b.status === 'requested' || canApprove) && (
-                              <button
-                                onClick={() => setDeleteTarget({ id: b.id, label: b.archive?.judul_arsip ?? `#${b.id}` })}
-                                className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-red-600 transition-colors"
-                              >
-                                <Trash2 className="size-4" />
-                              </button>
-                            )}
-                          </div>
+                          <TooltipProvider>
+                            <div className="inline-flex items-center gap-1">
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Link
+                                    href={`/admin/borrows/${b.id}`}
+                                    className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-info transition-colors"
+                                  >
+                                    <Eye className="size-4" />
+                                  </Link>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>Lihat Detail</p>
+                                </TooltipContent>
+                              </Tooltip>
+                              {b.status === 'requested' && canApprove && (
+                                <>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <button
+                                        onClick={() => handleApprove(b.id)}
+                                        className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-green-600 transition-colors"
+                                      >
+                                        <Check className="size-4" />
+                                      </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      <p>Setujui</p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <button
+                                        onClick={() => handleReject(b.id, b.archive?.judul_arsip ?? `#${b.id}`)}
+                                        className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-red-600 transition-colors"
+                                      >
+                                        <X className="size-4" />
+                                      </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      <p>Tolak</p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </>
+                              )}
+                              {b.status === 'borrowed' && canReturn && (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <button
+                                      onClick={() => handleReturn(b.id)}
+                                      className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-blue-600 transition-colors"
+                                    >
+                                      <Undo2 className="size-4" />
+                                    </button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>Kembalikan</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              )}
+                              {(b.status === 'requested' || canApprove) && (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Link
+                                      href={`/admin/borrows/${b.id}/edit`}
+                                      className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium transition-colors"
+                                    >
+                                      <Pencil className="size-4" />
+                                    </Link>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>Edit</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              )}
+                              {(b.status === 'requested' || canApprove) && (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <button
+                                      onClick={() => setDeleteTarget({ id: b.id, label: b.archive?.judul_arsip ?? `#${b.id}` })}
+                                      className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-red-600 transition-colors"
+                                    >
+                                      <Trash2 className="size-4" />
+                                    </button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>Hapus</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              )}
+                            </div>
+                          </TooltipProvider>
                         </td>
                       </tr>
                     ))}

@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import ConfirmDialog from '@/components/confirm-dialog';
 import EmptyState from '@/components/empty-state';
@@ -260,23 +261,46 @@ export default function DispositionsIndex({ dispositions, stats, filters, units 
                                             </TableCell>
                                             <TableCell className="text-muted-foreground text-xs">{d.created_at ? new Date(d.created_at).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-'}</TableCell>
                                             <TableCell className="text-right">
+                                                <TooltipProvider>
                                                 <div className="inline-flex items-center gap-1">
-                                                    <Button variant="ghost" size="icon" className="size-8 rounded-full" asChild>
-                                                        <Link href={`/admin/dispositions/${d.id}`}>
-                                                            <Icon icon="solar:eye-linear" className="size-4" />
-                                                        </Link>
-                                                    </Button>
+                                                    <Tooltip>
+                                                        <TooltipTrigger asChild>
+                                                            <Button variant="ghost" size="icon" className="size-8 rounded-full" asChild>
+                                                                <Link href={`/admin/dispositions/${d.id}`}>
+                                                                    <Icon icon="solar:eye-linear" className="size-4" />
+                                                                </Link>
+                                                            </Button>
+                                                        </TooltipTrigger>
+                                                        <TooltipContent>
+                                                            <p>Lihat Detail</p>
+                                                        </TooltipContent>
+                                                    </Tooltip>
                                                     {d.status === 'new' && (
-                                                        <Button variant="ghost" size="icon" className="size-8 rounded-full text-success hover:text-success" onClick={() => handleComplete(d.id)}>
-                                                            <Icon icon="solar:check-circle-linear" className="size-4" />
-                                                        </Button>
+                                                        <Tooltip>
+                                                            <TooltipTrigger asChild>
+                                                                <Button variant="ghost" size="icon" className="size-8 rounded-full text-success hover:text-success" onClick={() => handleComplete(d.id)}>
+                                                                    <Icon icon="solar:check-circle-linear" className="size-4" />
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent>
+                                                                <p>Selesaikan</p>
+                                                            </TooltipContent>
+                                                        </Tooltip>
                                                     )}
                                                     {(d.status === 'new' || d.status === 'in_progress') && (
-                                                        <Button variant="ghost" size="icon" className="size-8 rounded-full text-error hover:text-error" onClick={() => handleCancel(d.id)}>
-                                                            <Icon icon="solar:close-circle-linear" className="size-4" />
-                                                        </Button>
+                                                        <Tooltip>
+                                                            <TooltipTrigger asChild>
+                                                                <Button variant="ghost" size="icon" className="size-8 rounded-full text-error hover:text-error" onClick={() => handleCancel(d.id)}>
+                                                                    <Icon icon="solar:close-circle-linear" className="size-4" />
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent>
+                                                                <p>Batalkan</p>
+                                                            </TooltipContent>
+                                                        </Tooltip>
                                                     )}
                                                 </div>
+                                            </TooltipProvider>
                                             </TableCell>
                                         </TableRow>
                                     );

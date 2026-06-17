@@ -5,6 +5,7 @@ import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { AlertTriangle, CheckCircle2, Clock, Eye, FileArchive, FileText, MapPin, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -340,28 +341,51 @@ export default function ArchivesAktif({
                                                     </td>
                                                     <td className="text-muted-foreground px-6 py-3.5">{archive.creator?.name ?? '-'}</td>
                                                     <td className="px-6 py-3.5 text-right">
-                                                        <div className="flex items-center justify-end gap-1">
-                                                            <Link
-                                                                href={`/admin/archives/${archive.id}`}
-                                                                className="hover:bg-lightprimary text-primary inline-flex size-8 items-center justify-center rounded-md"
-                                                            >
-                                                                <Eye className="size-4" />
-                                                            </Link>
-                                                            <Link
-                                                                href={`/admin/archives/${archive.id}/edit`}
-                                                                className="hover:bg-lightprimary text-primary inline-flex size-8 items-center justify-center rounded-md"
-                                                            >
-                                                                <Pencil className="size-4" />
-                                                            </Link>
-                                                            {canDelete && (
-                                                                <button
-                                                                    onClick={() => setDeleteTarget({ id: archive.id, name: archive.judul_arsip })}
-                                                                    className="hover:bg-error/10 text-error inline-flex size-8 items-center justify-center rounded-md"
-                                                                >
-                                                                    <Trash2 className="size-4" />
-                                                                </button>
-                                                            )}
-                                                        </div>
+                                                        <TooltipProvider>
+                                                            <div className="flex items-center justify-end gap-1">
+                                                                <Tooltip>
+                                                                    <TooltipTrigger asChild>
+                                                                        <Link
+                                                                            href={`/admin/archives/${archive.id}`}
+                                                                            className="hover:bg-lightprimary text-primary inline-flex size-8 items-center justify-center rounded-md"
+                                                                        >
+                                                                            <Eye className="size-4" />
+                                                                        </Link>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent>
+                                                                        <p>Lihat Detail</p>
+                                                                    </TooltipContent>
+                                                                </Tooltip>
+                                                                <Tooltip>
+                                                                    <TooltipTrigger asChild>
+                                                                        <Link
+                                                                            href={`/admin/archives/${archive.id}/edit`}
+                                                                            className="hover:bg-lightprimary text-primary inline-flex size-8 items-center justify-center rounded-md"
+                                                                        >
+                                                                            <Pencil className="size-4" />
+                                                                        </Link>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent>
+                                                                        <p>Edit Arsip</p>
+                                                                    </TooltipContent>
+                                                                </Tooltip>
+                                                                {canDelete && (
+                                                                    <Tooltip>
+                                                                        <TooltipTrigger asChild>
+                                                                            <button
+                                                                                onClick={() => setDeleteTarget({ id: archive.id, name: archive.judul_arsip })}
+                                                                                className="hover:bg-error/10 text-error inline-flex size-8 items-center justify-center rounded-md"
+                                                                            >
+                                                                                <Trash2 className="size-4" />
+                                                                            </button>
+                                                                        </TooltipTrigger>
+                                                                        <TooltipContent>
+                                                                            <p>Hapus Arsip</p>
+                                                                        </TooltipContent>
+                                                                    </Tooltip>
+                                                                )}
+                                                            </div>
+                                                        </TooltipProvider>
                                                     </td>
                                                 </tr>
                                             );

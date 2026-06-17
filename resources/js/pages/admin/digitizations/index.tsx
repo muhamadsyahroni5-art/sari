@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import ConfirmDialog from '@/components/confirm-dialog';
 import EmptyState from '@/components/empty-state';
@@ -289,50 +290,73 @@ export default function DigitizationsIndex({
                                                         {formatDate(d.created_at)}
                                                     </TableCell>
                                                     <TableCell className="text-right">
+                                                        <TooltipProvider>
                                                         <div className="flex items-center justify-end gap-1">
-                                                            <Button
-                                                                variant="lightprimary"
-                                                                size="icon"
-                                                                className="size-8! rounded-full"
-                                                                asChild
-                                                            >
-                                                                <Link href={`/admin/digitizations/${d.id}`}>
-                                                                    <Icon
-                                                                        icon="solar:eye-linear"
-                                                                        className="size-4"
-                                                                    />
-                                                                </Link>
-                                                            </Button>
-                                                            <Button
-                                                                variant="lightprimary"
-                                                                size="icon"
-                                                                className="size-8! rounded-full"
-                                                                asChild
-                                                            >
-                                                                <Link href={`/admin/digitizations/${d.id}/edit`}>
-                                                                    <Icon
-                                                                        icon="solar:pen-linear"
-                                                                        className="size-4"
-                                                                    />
-                                                                </Link>
-                                                            </Button>
-                                                            <Button
-                                                                variant="lighterror"
-                                                                size="icon"
-                                                                className="size-8! rounded-full"
-                                                                onClick={() =>
-                                                                    setDeleteTarget({
-                                                                        id: d.id,
-                                                                        label: d.nomor_register,
-                                                                    })
-                                                                }
-                                                            >
-                                                                <Icon
-                                                                    icon="solar:trash-bin-trash-linear"
-                                                                    className="size-4"
-                                                                />
-                                                            </Button>
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <Button
+                                                                        variant="lightprimary"
+                                                                        size="icon"
+                                                                        className="size-8! rounded-full"
+                                                                        asChild
+                                                                    >
+                                                                        <Link href={`/admin/digitizations/${d.id}`}>
+                                                                            <Icon
+                                                                                icon="solar:eye-linear"
+                                                                                className="size-4"
+                                                                            />
+                                                                        </Link>
+                                                                    </Button>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>Lihat Detail</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <Button
+                                                                        variant="lightprimary"
+                                                                        size="icon"
+                                                                        className="size-8! rounded-full"
+                                                                        asChild
+                                                                    >
+                                                                        <Link href={`/admin/digitizations/${d.id}/edit`}>
+                                                                            <Icon
+                                                                                icon="solar:pen-linear"
+                                                                                className="size-4"
+                                                                            />
+                                                                        </Link>
+                                                                    </Button>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>Edit</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <Button
+                                                                        variant="lighterror"
+                                                                        size="icon"
+                                                                        className="size-8! rounded-full"
+                                                                        onClick={() =>
+                                                                            setDeleteTarget({
+                                                                                id: d.id,
+                                                                                label: d.nomor_register,
+                                                                            })
+                                                                        }
+                                                                    >
+                                                                        <Icon
+                                                                            icon="solar:trash-bin-trash-linear"
+                                                                            className="size-4"
+                                                                        />
+                                                                    </Button>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>Hapus</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
                                                         </div>
+                                                    </TooltipProvider>
                                                     </TableCell>
                                                 </TableRow>
                                             );

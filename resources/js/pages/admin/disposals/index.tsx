@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/app-layout';
 import { formatDate } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import {
     AlertTriangle,
     Check,
@@ -331,60 +332,98 @@ export default function DisposalsIndex({ disposals, filters, stats }: { disposal
                                                 </span>
                                             </td>
                                             <td className="px-6 py-3.5 text-right">
-                                                <div className="inline-flex items-center gap-1">
-                                                    <Link
-                                                        href={`/admin/disposals/${d.id}`}
-                                                        className="hover:bg-muted rounded-md p-2 text-xs font-medium text-gray-600 transition-colors"
-                                                        title="Lihat Detail"
-                                                    >
-                                                        <Eye className="size-4" />
-                                                    </Link>
-                                                    {d.status === 'identified' && canSubmit && (
-                                                        <button
-                                                            onClick={() => handleSubmit(d.id)}
-                                                            className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-blue-600 transition-colors"
-                                                            title="Ajukan"
-                                                        >
-                                                            <Send className="size-4" />
-                                                        </button>
-                                                    )}
-                                                    {d.status === 'proposed' && canReview && (
-                                                        <button
-                                                            onClick={() => handleReview(d.id)}
-                                                            className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-blue-600 transition-colors"
-                                                            title="Review"
-                                                        >
-                                                            <Check className="size-4" />
-                                                        </button>
-                                                    )}
-                                                    {d.status === 'proposed' && canReject && (
-                                                        <button
-                                                            onClick={() => handleReject(d.id, d.nomor_usul)}
-                                                            className="hover:bg-lighterror rounded-md p-2 text-xs font-medium text-red-600 transition-colors"
-                                                            title="Tolak"
-                                                        >
-                                                            <X className="size-4" />
-                                                        </button>
-                                                    )}
-                                                    {d.status === 'reviewed' && canApprove && (
-                                                        <button
-                                                            onClick={() => handleApprove(d.id)}
-                                                            className="hover:bg-lightsuccess rounded-md p-2 text-xs font-medium text-green-600 transition-colors"
-                                                            title="Setujui"
-                                                        >
-                                                            <ThumbsUp className="size-4" />
-                                                        </button>
-                                                    )}
-                                                    {d.status === 'reviewed' && canReject && (
-                                                        <button
-                                                            onClick={() => handleReject(d.id, d.nomor_usul)}
-                                                            className="hover:bg-lighterror rounded-md p-2 text-xs font-medium text-red-600 transition-colors"
-                                                            title="Tolak"
-                                                        >
-                                                            <X className="size-4" />
-                                                        </button>
-                                                    )}
-                                                </div>
+                                                <TooltipProvider>
+                                                    <div className="inline-flex items-center gap-1">
+                                                        <Tooltip>
+                                                            <TooltipTrigger asChild>
+                                                                <Link
+                                                                    href={`/admin/disposals/${d.id}`}
+                                                                    className="hover:bg-muted rounded-md p-2 text-xs font-medium text-gray-600 transition-colors"
+                                                                >
+                                                                    <Eye className="size-4" />
+                                                                </Link>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent>
+                                                                <p>Lihat Detail</p>
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                        {d.status === 'identified' && canSubmit && (
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <button
+                                                                        onClick={() => handleSubmit(d.id)}
+                                                                        className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-blue-600 transition-colors"
+                                                                    >
+                                                                        <Send className="size-4" />
+                                                                    </button>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>Ajukan Usulan</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                        )}
+                                                        {d.status === 'proposed' && canReview && (
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <button
+                                                                        onClick={() => handleReview(d.id)}
+                                                                        className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-blue-600 transition-colors"
+                                                                    >
+                                                                        <Check className="size-4" />
+                                                                    </button>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>Review Usulan</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                        )}
+                                                        {d.status === 'proposed' && canReject && (
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <button
+                                                                        onClick={() => handleReject(d.id, d.nomor_usul)}
+                                                                        className="hover:bg-lighterror rounded-md p-2 text-xs font-medium text-red-600 transition-colors"
+                                                                    >
+                                                                        <X className="size-4" />
+                                                                    </button>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>Tolak Usulan</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                        )}
+                                                        {d.status === 'reviewed' && canApprove && (
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <button
+                                                                        onClick={() => handleApprove(d.id)}
+                                                                        className="hover:bg-lightsuccess rounded-md p-2 text-xs font-medium text-green-600 transition-colors"
+                                                                    >
+                                                                        <ThumbsUp className="size-4" />
+                                                                    </button>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>Setujui Final</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                        )}
+                                                        {d.status === 'reviewed' && canReject && (
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <button
+                                                                        onClick={() => handleReject(d.id, d.nomor_usul)}
+                                                                        className="hover:bg-lighterror rounded-md p-2 text-xs font-medium text-red-600 transition-colors"
+                                                                    >
+                                                                        <X className="size-4" />
+                                                                    </button>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>Tolak Usulan</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                        )}
+                                                    </div>
+                                                </TooltipProvider>
                                             </td>
                                         </tr>
                                     ))}

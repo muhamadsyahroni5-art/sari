@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -266,21 +267,44 @@ export default function OutgoingLettersIndex({ letters, stats, filters, units }:
                                                         <Badge className={`border-0 ${status.classes}`}>{status.label}</Badge>
                                                     </TableCell>
                                                     <TableCell className="text-right">
+                                                        <TooltipProvider>
                                                         <div className="flex items-center justify-end gap-1">
-                                                            <Button variant="lightprimary" size="icon" className="size-8! rounded-full" asChild>
-                                                                <Link href={`/admin/outgoing-letters/${letter.id}`}>
-                                                                    <Icon icon="solar:eye-linear" className="size-4" />
-                                                                </Link>
-                                                            </Button>
-                                                            <Button variant="lightprimary" size="icon" className="size-8! rounded-full" asChild>
-                                                                <Link href={`/admin/outgoing-letters/${letter.id}/edit`}>
-                                                                    <Icon icon="solar:pen-linear" className="size-4" />
-                                                                </Link>
-                                                            </Button>
-                                                            <Button variant="lighterror" size="icon" className="size-8! rounded-full" onClick={() => setDeleteTarget({ id: letter.id, label: letter.perihal })}>
-                                                                <Icon icon="solar:trash-bin-trash-linear" className="size-4" />
-                                                            </Button>
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <Button variant="lightprimary" size="icon" className="size-8! rounded-full" asChild>
+                                                                        <Link href={`/admin/outgoing-letters/${letter.id}`}>
+                                                                            <Icon icon="solar:eye-linear" className="size-4" />
+                                                                        </Link>
+                                                                    </Button>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>Lihat Detail</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <Button variant="lightprimary" size="icon" className="size-8! rounded-full" asChild>
+                                                                        <Link href={`/admin/outgoing-letters/${letter.id}/edit`}>
+                                                                            <Icon icon="solar:pen-linear" className="size-4" />
+                                                                        </Link>
+                                                                    </Button>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>Edit</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <Button variant="lighterror" size="icon" className="size-8! rounded-full" onClick={() => setDeleteTarget({ id: letter.id, label: letter.perihal })}>
+                                                                        <Icon icon="solar:trash-bin-trash-linear" className="size-4" />
+                                                                    </Button>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>Hapus</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
                                                         </div>
+                                                    </TooltipProvider>
                                                     </TableCell>
                                                 </TableRow>
                                             );
