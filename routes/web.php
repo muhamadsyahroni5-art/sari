@@ -43,51 +43,50 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::get('dashboard/pimpinan', [DashboardController::class, 'pimpinan'])->name('dashboard.pimpinan');
     Route::get('dashboard/arsip', [DashboardController::class, 'arsip'])->name('dashboard.arsip');
 
-    // Master Data: Unit Kerja — super_admin, admin_arsip
-    Route::middleware('role:super_admin|admin_arsip')->group(function () {
-        Route::get('units', [UnitController::class, 'index'])->name('units.index');
-        Route::get('units/create', [UnitController::class, 'create'])->name('units.create');
-        Route::post('units', [UnitController::class, 'store'])->name('units.store');
-        Route::get('units/{unit}', [UnitController::class, 'show'])->name('units.show');
-        Route::get('units/{unit}/edit', [UnitController::class, 'edit'])->name('units.edit');
-        Route::put('units/{unit}', [UnitController::class, 'update'])->name('units.update');
-        Route::delete('units/{unit}', [UnitController::class, 'destroy'])->name('units.destroy');
+    // Master Data: Unit Kerja
+    Route::get('units', [UnitController::class, 'index'])->name('units.index');
+    Route::get('units/create', [UnitController::class, 'create'])->name('units.create');
+    Route::post('units', [UnitController::class, 'store'])->name('units.store');
+    Route::get('units/{unit}', [UnitController::class, 'show'])->name('units.show');
+    Route::get('units/{unit}/edit', [UnitController::class, 'edit'])->name('units.edit');
+    Route::put('units/{unit}', [UnitController::class, 'update'])->name('units.update');
+    Route::delete('units/{unit}', [UnitController::class, 'destroy'])->name('units.destroy');
 
-        Route::get('positions', [PositionController::class, 'index'])->name('positions.index');
-        Route::get('positions/create', [PositionController::class, 'create'])->name('positions.create');
-        Route::post('positions', [PositionController::class, 'store'])->name('positions.store');
-        Route::get('positions/{position}', [PositionController::class, 'show'])->name('positions.show');
-        Route::get('positions/{position}/edit', [PositionController::class, 'edit'])->name('positions.edit');
-        Route::put('positions/{position}', [PositionController::class, 'update'])->name('positions.update');
-        Route::delete('positions/{position}', [PositionController::class, 'destroy'])->name('positions.destroy');
-    });
+    // Master Data: Jabatan
+    Route::get('positions', [PositionController::class, 'index'])->name('positions.index');
+    Route::get('positions/create', [PositionController::class, 'create'])->name('positions.create');
+    Route::post('positions', [PositionController::class, 'store'])->name('positions.store');
+    Route::get('positions/{position}', [PositionController::class, 'show'])->name('positions.show');
+    Route::get('positions/{position}/edit', [PositionController::class, 'edit'])->name('positions.edit');
+    Route::put('positions/{position}', [PositionController::class, 'update'])->name('positions.update');
+    Route::delete('positions/{position}', [PositionController::class, 'destroy'])->name('positions.destroy');
 
-    // Master Data: Klasifikasi — all roles (view), super_admin|admin_arsip (write)
+    // Master Data: Klasifikasi
     Route::get('classifications', [ClassificationController::class, 'index'])->name('classifications.index');
-    Route::get('classifications/create', [ClassificationController::class, 'create'])->name('classifications.create')->middleware('role:super_admin|admin_arsip');
-    Route::post('classifications', [ClassificationController::class, 'store'])->name('classifications.store')->middleware('role:super_admin|admin_arsip');
+    Route::get('classifications/create', [ClassificationController::class, 'create'])->name('classifications.create');
+    Route::post('classifications', [ClassificationController::class, 'store'])->name('classifications.store');
     Route::get('classifications/{classification}', [ClassificationController::class, 'show'])->name('classifications.show');
-    Route::get('classifications/{classification}/edit', [ClassificationController::class, 'edit'])->name('classifications.edit')->middleware('role:super_admin|admin_arsip');
-    Route::put('classifications/{classification}', [ClassificationController::class, 'update'])->name('classifications.update')->middleware('role:super_admin|admin_arsip');
-    Route::delete('classifications/{classification}', [ClassificationController::class, 'destroy'])->name('classifications.destroy')->middleware('role:super_admin|admin_arsip');
+    Route::get('classifications/{classification}/edit', [ClassificationController::class, 'edit'])->name('classifications.edit');
+    Route::put('classifications/{classification}', [ClassificationController::class, 'update'])->name('classifications.update');
+    Route::delete('classifications/{classification}', [ClassificationController::class, 'destroy'])->name('classifications.destroy');
 
-    // Master Data: JRA — super_admin, admin_arsip, pimpinan
+    // Master Data: JRA
     Route::get('retentions', [RetentionScheduleController::class, 'index'])->name('retentions.index');
-    Route::get('retentions/create', [RetentionScheduleController::class, 'create'])->name('retentions.create')->middleware('role:super_admin|admin_arsip');
-    Route::post('retentions', [RetentionScheduleController::class, 'store'])->name('retentions.store')->middleware('role:super_admin|admin_arsip');
+    Route::get('retentions/create', [RetentionScheduleController::class, 'create'])->name('retentions.create');
+    Route::post('retentions', [RetentionScheduleController::class, 'store'])->name('retentions.store');
     Route::get('retentions/{retention}', [RetentionScheduleController::class, 'show'])->name('retentions.show');
-    Route::get('retentions/{retention}/edit', [RetentionScheduleController::class, 'edit'])->name('retentions.edit')->middleware('role:super_admin|admin_arsip');
-    Route::put('retentions/{retention}', [RetentionScheduleController::class, 'update'])->name('retentions.update')->middleware('role:super_admin|admin_arsip');
-    Route::delete('retentions/{retention}', [RetentionScheduleController::class, 'destroy'])->name('retentions.destroy')->middleware('role:super_admin|admin_arsip');
+    Route::get('retentions/{retention}/edit', [RetentionScheduleController::class, 'edit'])->name('retentions.edit');
+    Route::put('retentions/{retention}', [RetentionScheduleController::class, 'update'])->name('retentions.update');
+    Route::delete('retentions/{retention}', [RetentionScheduleController::class, 'destroy'])->name('retentions.destroy');
 
-    // Master Data: SKKA — super_admin, admin_arsip, pimpinan
+    // Master Data: SKKA
     Route::get('security-levels', [SecurityLevelController::class, 'index'])->name('security-levels.index');
-    Route::get('security-levels/create', [SecurityLevelController::class, 'create'])->name('security-levels.create')->middleware('role:super_admin|admin_arsip');
-    Route::post('security-levels', [SecurityLevelController::class, 'store'])->name('security-levels.store')->middleware('role:super_admin|admin_arsip');
+    Route::get('security-levels/create', [SecurityLevelController::class, 'create'])->name('security-levels.create');
+    Route::post('security-levels', [SecurityLevelController::class, 'store'])->name('security-levels.store');
     Route::get('security-levels/{securityLevel}', [SecurityLevelController::class, 'show'])->name('security-levels.show');
-    Route::get('security-levels/{securityLevel}/edit', [SecurityLevelController::class, 'edit'])->name('security-levels.edit')->middleware('role:super_admin|admin_arsip');
-    Route::put('security-levels/{securityLevel}', [SecurityLevelController::class, 'update'])->name('security-levels.update')->middleware('role:super_admin|admin_arsip');
-    Route::delete('security-levels/{securityLevel}', [SecurityLevelController::class, 'destroy'])->name('security-levels.destroy')->middleware('role:super_admin|admin_arsip');
+    Route::get('security-levels/{securityLevel}/edit', [SecurityLevelController::class, 'edit'])->name('security-levels.edit');
+    Route::put('security-levels/{securityLevel}', [SecurityLevelController::class, 'update'])->name('security-levels.update');
+    Route::delete('security-levels/{securityLevel}', [SecurityLevelController::class, 'destroy'])->name('security-levels.destroy');
 
     // Arsip Dinamis — all roles
     Route::get('archives', [ArchiveController::class, 'index'])->name('archives.index');
@@ -279,16 +278,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::put('tags/{archiveTag}', [TagController::class, 'update'])->name('tags.update');
     Route::delete('tags/{archiveTag}', [TagController::class, 'destroy'])->name('tags.destroy');
 
-    // Lokasi Penyimpanan — super_admin, admin_arsip
-    Route::middleware('role:super_admin|admin_arsip')->group(function () {
-        Route::get('storage-locations', [StorageLocationController::class, 'index'])->name('storage-locations.index');
-        Route::get('storage-locations/create', [StorageLocationController::class, 'create'])->name('storage-locations.create');
-        Route::post('storage-locations', [StorageLocationController::class, 'store'])->name('storage-locations.store');
-        Route::get('storage-locations/{storageLocation}', [StorageLocationController::class, 'show'])->name('storage-locations.show');
-        Route::get('storage-locations/{storageLocation}/edit', [StorageLocationController::class, 'edit'])->name('storage-locations.edit');
-        Route::put('storage-locations/{storageLocation}', [StorageLocationController::class, 'update'])->name('storage-locations.update');
-        Route::delete('storage-locations/{storageLocation}', [StorageLocationController::class, 'destroy'])->name('storage-locations.destroy');
-    });
+    // Lokasi Penyimpanan
+    Route::get('storage-locations', [StorageLocationController::class, 'index'])->name('storage-locations.index');
+    Route::get('storage-locations/create', [StorageLocationController::class, 'create'])->name('storage-locations.create');
+    Route::post('storage-locations', [StorageLocationController::class, 'store'])->name('storage-locations.store');
+    Route::get('storage-locations/{storageLocation}', [StorageLocationController::class, 'show'])->name('storage-locations.show');
+    Route::get('storage-locations/{storageLocation}/edit', [StorageLocationController::class, 'edit'])->name('storage-locations.edit');
+    Route::put('storage-locations/{storageLocation}', [StorageLocationController::class, 'update'])->name('storage-locations.update');
+    Route::delete('storage-locations/{storageLocation}', [StorageLocationController::class, 'destroy'])->name('storage-locations.destroy');
 
     // Monitoring
     Route::get('monitoring/activities', [MonitoringController::class, 'activities'])->name('monitoring.activities');

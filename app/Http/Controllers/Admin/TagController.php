@@ -18,6 +18,7 @@ class TagController extends Controller
 
     public function index()
     {
+        $this->authorize('viewAny', ArchiveTag::class);
         $query = ArchiveTag::query();
 
         if ($search = request('search')) {
@@ -42,6 +43,7 @@ class TagController extends Controller
 
     public function show(ArchiveTag $archiveTag)
     {
+        $this->authorize('view', $archiveTag);
         $archiveCount = $archiveTag->archives()->count();
         $archives = $archiveTag->archives()->latest()->take(10)->get();
 
@@ -56,11 +58,14 @@ class TagController extends Controller
 
     public function create()
     {
+        $this->authorize('create', ArchiveTag::class);
+
         return Inertia::render('admin/tags/create');
     }
 
     public function store(Request $request)
     {
+        $this->authorize('create', ArchiveTag::class);
         $validated = $request->validate([
             'nama_tag' => 'required|string|max:255|unique:archive_tags,nama_tag',
         ]);
@@ -78,6 +83,8 @@ class TagController extends Controller
 
     public function edit(ArchiveTag $archiveTag)
     {
+        $this->authorize('update', $archiveTag);
+
         return Inertia::render('admin/tags/edit', [
             'tag' => $archiveTag,
         ]);
@@ -85,6 +92,7 @@ class TagController extends Controller
 
     public function update(Request $request, ArchiveTag $archiveTag)
     {
+        $this->authorize('update', $archiveTag);
         $validated = $request->validate([
             'nama_tag' => 'required|string|max:255|unique:archive_tags,nama_tag,'.$archiveTag->id,
         ]);
@@ -103,6 +111,7 @@ class TagController extends Controller
 
     public function destroy(ArchiveTag $archiveTag)
     {
+        $this->authorize('delete', $archiveTag);
         if ($archiveTag->archives()->exists()) {
             return back()->with('error', 'Tidak dapat menghapus tag yang masih digunakan oleh arsip');
         }

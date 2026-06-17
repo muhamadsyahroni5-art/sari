@@ -18,6 +18,7 @@ class RetentionScheduleController extends Controller
 
     public function index()
     {
+        $this->authorize('viewAny', RetentionSchedule::class);
         $query = RetentionSchedule::with('classification');
 
         if ($search = request('search')) {
@@ -55,6 +56,7 @@ class RetentionScheduleController extends Controller
 
     public function show(RetentionSchedule $retention)
     {
+        $this->authorize('view', $retention);
         $retention->load('classification');
         $archiveCount = $retention->archives()->count();
         $archives = $retention->archives()->latest()->take(10)->get();
@@ -70,6 +72,8 @@ class RetentionScheduleController extends Controller
 
     public function create()
     {
+        $this->authorize('create', RetentionSchedule::class);
+
         return Inertia::render('admin/retentions/create', [
             'classifications' => ArchiveClassification::where('is_active', true)->get(),
         ]);
@@ -77,6 +81,7 @@ class RetentionScheduleController extends Controller
 
     public function store(Request $request)
     {
+        $this->authorize('create', RetentionSchedule::class);
         $validValues = implode(',', array_map(fn ($case) => $case->value, RetentionFinalAction::cases()));
 
         $data = $request->validate([
@@ -105,6 +110,7 @@ class RetentionScheduleController extends Controller
 
     public function edit(RetentionSchedule $retention)
     {
+        $this->authorize('update', $retention);
         $retention->load('classification');
 
         return Inertia::render('admin/retentions/edit', [
@@ -115,6 +121,7 @@ class RetentionScheduleController extends Controller
 
     public function update(Request $request, RetentionSchedule $retention)
     {
+        $this->authorize('update', $retention);
         $validValues = implode(',', array_map(fn ($case) => $case->value, RetentionFinalAction::cases()));
 
         $data = $request->validate([
@@ -143,6 +150,7 @@ class RetentionScheduleController extends Controller
 
     public function destroy(RetentionSchedule $retention)
     {
+        $this->authorize('delete', $retention);
         if ($retention->archives()->exists()) {
             return back()->with('error', 'Tidak dapat menghapus JRA yang masih digunakan oleh arsip');
         }

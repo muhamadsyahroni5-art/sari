@@ -17,6 +17,7 @@ class StorageLocationController extends Controller
 
     public function index()
     {
+        $this->authorize('viewAny', StorageLocation::class);
         $query = StorageLocation::query();
 
         if ($search = request('search')) {
@@ -48,6 +49,7 @@ class StorageLocationController extends Controller
 
     public function show(StorageLocation $storageLocation)
     {
+        $this->authorize('view', $storageLocation);
         $archiveCount = $storageLocation->archives()->count();
         $archives = $storageLocation->archives()->latest()->take(10)->get();
 
@@ -62,11 +64,14 @@ class StorageLocationController extends Controller
 
     public function create()
     {
+        $this->authorize('create', StorageLocation::class);
+
         return Inertia::render('admin/storage-locations/create');
     }
 
     public function store(Request $request)
     {
+        $this->authorize('create', StorageLocation::class);
         $validated = $request->validate([
             'ruang' => 'required|string|max:100',
             'rak' => 'nullable|string|max:100',
@@ -85,6 +90,8 @@ class StorageLocationController extends Controller
 
     public function edit(StorageLocation $storageLocation)
     {
+        $this->authorize('update', $storageLocation);
+
         return Inertia::render('admin/storage-locations/edit', [
             'location' => $storageLocation,
         ]);
@@ -92,6 +99,7 @@ class StorageLocationController extends Controller
 
     public function update(Request $request, StorageLocation $storageLocation)
     {
+        $this->authorize('update', $storageLocation);
         $validated = $request->validate([
             'ruang' => 'required|string|max:100',
             'rak' => 'nullable|string|max:100',
@@ -111,6 +119,7 @@ class StorageLocationController extends Controller
 
     public function destroy(StorageLocation $storageLocation)
     {
+        $this->authorize('delete', $storageLocation);
         if ($storageLocation->archives()->exists()) {
             return back()->with('error', 'Tidak dapat menghapus lokasi yang masih digunakan oleh arsip');
         }

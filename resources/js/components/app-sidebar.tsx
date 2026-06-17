@@ -94,8 +94,8 @@ export function AppSidebar({ onClose }: { onClose?: () => void }) {
         { title: 'Klasifikasi Arsip', url: '/admin/classifications', icon: 'solar:book-bookmark-linear', perm: 'classifications.view' },
         { title: 'JRA', url: '/admin/retentions', icon: 'solar:document-text-linear', perm: 'retentions.view' },
         { title: 'SKKA', url: '/admin/security-levels', icon: 'solar:shield-linear', perm: 'security_levels.view' },
-        { title: 'Tag Arsip', url: '/admin/tags', icon: 'solar:tag-linear', perm: 'units.view' },
-        { title: 'Lokasi Penyimpanan', url: '/admin/storage-locations', icon: 'solar:map-point-linear', perm: 'units.view' },
+        { title: 'Tag Arsip', url: '/admin/tags', icon: 'solar:tag-linear', perm: 'tags.view' },
+        { title: 'Lokasi Penyimpanan', url: '/admin/storage-locations', icon: 'solar:map-point-linear', perm: 'storage_locations.view' },
 
         { heading: 'ARSIP DINAMIS' },
         { title: 'Semua Arsip', url: '/admin/archives', icon: 'solar:archive-linear', perm: 'archives.view', exact: true },

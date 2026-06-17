@@ -18,6 +18,7 @@ class UnitController extends Controller
 
     public function index()
     {
+        $this->authorize('viewAny', Unit::class);
         $query = Unit::with('parent');
 
         if ($search = request('search')) {
@@ -52,6 +53,7 @@ class UnitController extends Controller
 
     public function show(Unit $unit)
     {
+        $this->authorize('view', $unit);
         $unit->load(['parent', 'children']);
 
         $archiveCount = $unit->archives()->count();
@@ -74,6 +76,7 @@ class UnitController extends Controller
 
     public function create()
     {
+        $this->authorize('create', Unit::class);
         $parents = Unit::whereNull('parent_kode')->orderBy('nama_unit')->get();
 
         return Inertia::render('admin/units/create', [
@@ -83,6 +86,7 @@ class UnitController extends Controller
 
     public function store(StoreUnitRequest $request)
     {
+        $this->authorize('create', Unit::class);
         $unit = Unit::create($request->validated());
         $this->activityLog->log('create', 'units', $unit, 'Unit '.$unit->nama_unit.' created');
 
@@ -92,6 +96,7 @@ class UnitController extends Controller
 
     public function edit(Unit $unit)
     {
+        $this->authorize('update', $unit);
         $parents = Unit::whereNull('parent_kode')
             ->where('kode_unit', '!=', $unit->kode_unit)
             ->orderBy('nama_unit')
@@ -105,6 +110,7 @@ class UnitController extends Controller
 
     public function update(UpdateUnitRequest $request, Unit $unit)
     {
+        $this->authorize('update', $unit);
         $old = $unit->toArray();
         $unit->update($request->validated());
         $this->activityLog->log('update', 'units', $unit, 'Unit updated', $old, $unit->toArray());
@@ -115,6 +121,7 @@ class UnitController extends Controller
 
     public function destroy(Unit $unit)
     {
+        $this->authorize('delete', $unit);
         if ($unit->children()->exists()) {
             return back()->with('error', 'Tidak dapat menghapus unit yang memiliki sub-unit');
         }

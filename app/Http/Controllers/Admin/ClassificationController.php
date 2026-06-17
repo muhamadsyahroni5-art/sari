@@ -18,6 +18,7 @@ class ClassificationController extends Controller
 
     public function index()
     {
+        $this->authorize('viewAny', ArchiveClassification::class);
         $query = ArchiveClassification::query();
 
         if ($search = request('search')) {
@@ -54,6 +55,7 @@ class ClassificationController extends Controller
 
     public function show(ArchiveClassification $classification)
     {
+        $this->authorize('view', $classification);
         $archiveCount = $classification->archives()->count();
         $retentionCount = $classification->retentionSchedules()->count();
         $retentions = $classification->retentionSchedules()
@@ -73,11 +75,14 @@ class ClassificationController extends Controller
 
     public function create()
     {
+        $this->authorize('create', ArchiveClassification::class);
+
         return Inertia::render('admin/classifications/create');
     }
 
     public function store(Request $request)
     {
+        $this->authorize('create', ArchiveClassification::class);
         $data = $request->validate([
             'kode_klasifikasi' => 'required|string|max:255|unique:archive_classifications,kode_klasifikasi',
             'nama_klasifikasi' => 'required|string|max:255',
@@ -98,6 +103,8 @@ class ClassificationController extends Controller
 
     public function edit(ArchiveClassification $classification)
     {
+        $this->authorize('update', $classification);
+
         return Inertia::render('admin/classifications/edit', [
             'classification' => $classification,
         ]);
@@ -105,6 +112,7 @@ class ClassificationController extends Controller
 
     public function update(Request $request, ArchiveClassification $classification)
     {
+        $this->authorize('update', $classification);
         $data = $request->validate([
             'kode_klasifikasi' => 'required|string|max:255|unique:archive_classifications,kode_klasifikasi,'.$classification->kode_klasifikasi.',kode_klasifikasi',
             'nama_klasifikasi' => 'required|string|max:255',
@@ -125,6 +133,7 @@ class ClassificationController extends Controller
 
     public function destroy(ArchiveClassification $classification)
     {
+        $this->authorize('delete', $classification);
         if ($classification->archives()->exists()) {
             return back()->with('error', 'Tidak dapat menghapus klasifikasi yang masih digunakan');
         }

@@ -18,6 +18,7 @@ class PositionController extends Controller
 
     public function index()
     {
+        $this->authorize('viewAny', Position::class);
         $query = Position::with('unit');
 
         if ($search = request('search')) {
@@ -53,6 +54,7 @@ class PositionController extends Controller
 
     public function show(Position $position)
     {
+        $this->authorize('view', $position);
         $position->load('unit');
 
         $usersCount = $position->users()->count();
@@ -69,6 +71,8 @@ class PositionController extends Controller
 
     public function create()
     {
+        $this->authorize('create', Position::class);
+
         return Inertia::render('admin/positions/create', [
             'units' => Unit::where('status', 'aktif')->get(),
         ]);
@@ -76,6 +80,7 @@ class PositionController extends Controller
 
     public function store(Request $request)
     {
+        $this->authorize('create', Position::class);
         $data = $request->validate([
             'kode_jabatan' => 'required|string|max:20|unique:positions,kode_jabatan',
             'nama_jabatan' => 'required|string|max:255',
@@ -93,6 +98,8 @@ class PositionController extends Controller
 
     public function edit(Position $position)
     {
+        $this->authorize('update', $position);
+
         return Inertia::render('admin/positions/edit', [
             'position' => $position,
             'units' => Unit::where('status', 'aktif')->get(),
@@ -101,6 +108,7 @@ class PositionController extends Controller
 
     public function update(Request $request, Position $position)
     {
+        $this->authorize('update', $position);
         $data = $request->validate([
             'nama_jabatan' => 'required|string|max:255',
             'kode_unit' => 'required|exists:units,kode_unit',
@@ -118,6 +126,7 @@ class PositionController extends Controller
 
     public function destroy(Position $position)
     {
+        $this->authorize('delete', $position);
         if ($position->users()->exists()) {
             return back()->with('error', 'Tidak dapat menghapus jabatan yang memiliki pengguna');
         }

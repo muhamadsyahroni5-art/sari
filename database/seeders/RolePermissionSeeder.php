@@ -46,6 +46,8 @@ class RolePermissionSeeder extends Seeder
             'audit_logs.view', 'audit_logs.export', 'audit_logs.print',
             'notifications.view', 'notifications.send', 'notifications.delete',
             'settings.view', 'settings.update', 'settings.backup', 'settings.restore', 'settings.storage', 'settings.search',
+            'tags.view', 'tags.create', 'tags.update', 'tags.delete',
+            'storage_locations.view', 'storage_locations.create', 'storage_locations.update', 'storage_locations.delete',
         ];
 
         $now = now();
@@ -94,9 +96,13 @@ class RolePermissionSeeder extends Seeder
                 'dashboard.view', 'dashboard.analytics',
                 'audit_logs.view', 'audit_logs.export',
                 'notifications.view', 'notifications.send',
+                'tags.view', 'tags.create', 'tags.update', 'tags.delete',
+                'storage_locations.view', 'storage_locations.create', 'storage_locations.update', 'storage_locations.delete',
             ],
             'pimpinan' => [
+                'units.view', 'positions.view',
                 'classifications.view', 'retentions.view', 'security_levels.view',
+                'tags.view', 'storage_locations.view',
                 'archives.view', 'archives.export', 'archives.download', 'archives.approve', 'archives.reject', 'archives.view_secret', 'archives.view_top_secret', 'archives.qr_verify',
                 'archive_files.view', 'archive_files.download',
                 'digitizations.view', 'digitizations.approve', 'digitizations.reject',
@@ -111,7 +117,9 @@ class RolePermissionSeeder extends Seeder
                 'notifications.view',
             ],
             'petugas_pengolah' => [
-                'classifications.view',
+                'units.view', 'positions.view',
+                'classifications.view', 'retentions.view', 'security_levels.view',
+                'tags.view', 'storage_locations.view',
                 'archives.view', 'archives.create', 'archives.update', 'archives.download', 'archives.restore',
                 'archive_files.view', 'archive_files.upload', 'archive_files.download', 'archive_files.versioning', 'archive_files.restore_version',
                 'digitizations.view', 'digitizations.create', 'digitizations.update', 'digitizations.submit',

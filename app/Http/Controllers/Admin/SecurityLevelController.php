@@ -17,6 +17,7 @@ class SecurityLevelController extends Controller
 
     public function index()
     {
+        $this->authorize('viewAny', SecurityLevel::class);
         $query = SecurityLevel::query();
 
         if ($search = request('search')) {
@@ -52,6 +53,7 @@ class SecurityLevelController extends Controller
 
     public function show(SecurityLevel $securityLevel)
     {
+        $this->authorize('view', $securityLevel);
         $archiveCount = $securityLevel->archives()->count();
         $archives = $securityLevel->archives()->latest()->take(10)->get();
 
@@ -66,11 +68,14 @@ class SecurityLevelController extends Controller
 
     public function create()
     {
+        $this->authorize('create', SecurityLevel::class);
+
         return Inertia::render('admin/security-levels/create');
     }
 
     public function store(Request $request)
     {
+        $this->authorize('create', SecurityLevel::class);
         $data = $request->validate([
             'kode_keamanan' => 'required|string|max:20|unique:security_levels,kode_keamanan',
             'nama_tingkat' => 'required|string|max:255',
@@ -92,6 +97,8 @@ class SecurityLevelController extends Controller
 
     public function edit(SecurityLevel $securityLevel)
     {
+        $this->authorize('update', $securityLevel);
+
         return Inertia::render('admin/security-levels/edit', [
             'securityLevel' => $securityLevel,
         ]);
@@ -99,6 +106,7 @@ class SecurityLevelController extends Controller
 
     public function update(Request $request, SecurityLevel $securityLevel)
     {
+        $this->authorize('update', $securityLevel);
         $data = $request->validate([
             'nama_tingkat' => 'required|string|max:255',
             'level' => 'required|integer|min:1|max:4',
@@ -119,6 +127,7 @@ class SecurityLevelController extends Controller
 
     public function destroy(SecurityLevel $securityLevel)
     {
+        $this->authorize('delete', $securityLevel);
         if ($securityLevel->archives()->exists()) {
             return back()->with('error', 'Tidak dapat menghapus SKKA yang masih digunakan oleh arsip');
         }
