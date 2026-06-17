@@ -17,12 +17,18 @@ class RoleController extends Controller
 
     public function index()
     {
-        $roles = Role::with('permissions')
+        $roles = Role::withCount(['permissions', 'users'])
             ->orderBy('name')
-            ->paginate(20);
+            ->paginate(20)->withQueryString();
+
+        $stats = [
+            'total_roles' => Role::count(),
+            'total_permissions' => Permission::count(),
+        ];
 
         return Inertia::render('admin/roles/index', [
             'roles' => $roles,
+            'stats' => $stats,
         ]);
     }
 
@@ -38,7 +44,7 @@ class RoleController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:255|unique:roles,name',
             'permissions' => 'array',
-            'permissions.*' => 'exists:permissions,name',
+            'permissions.*' => 'exists:permissions,id',
         ]);
 
         $role = Role::create(['name' => $data['name']]);
@@ -64,7 +70,7 @@ class RoleController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:255|unique:roles,name,'.$role->id,
             'permissions' => 'array',
-            'permissions.*' => 'exists:permissions,name',
+            'permissions.*' => 'exists:permissions,id',
         ]);
 
         $role->update(['name' => $data['name']]);

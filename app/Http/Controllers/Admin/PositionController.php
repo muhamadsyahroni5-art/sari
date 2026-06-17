@@ -32,7 +32,7 @@ class PositionController extends Controller
             $query->where('kode_unit', $kode_unit);
         }
 
-        $positions = $query->orderBy('kode_jabatan')->paginate(20);
+        $positions = $query->orderBy('kode_jabatan')->paginate(20)->withQueryString();
 
         $totalPositions = Position::count();
         $totalUnits = Unit::whereHas('positions')->count();

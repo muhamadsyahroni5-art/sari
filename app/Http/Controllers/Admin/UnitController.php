@@ -32,7 +32,7 @@ class UnitController extends Controller
             $query->where('status', $status);
         }
 
-        $units = $query->orderBy('kode_unit')->paginate(20);
+        $units = $query->orderBy('kode_unit')->paginate(20)->withQueryString();
 
         $totalUnits = Unit::count();
         $activeUnits = Unit::where('status', 'aktif')->count();

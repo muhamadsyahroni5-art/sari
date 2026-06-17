@@ -21,7 +21,7 @@ class OcrResultController extends Controller
             $query->where('status', $status);
         }
 
-        $ocrResults = $query->orderBy('created_at', 'desc')->paginate(20);
+        $ocrResults = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
         $stats = [
             'total' => OcrResult::count(),

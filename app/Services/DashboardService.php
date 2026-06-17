@@ -31,7 +31,7 @@ class DashboardService
             'digitizations' => Digitization::count(),
             'pending_qc' => Digitization::where('status', DigitizationStatus::Qc->value)->count(),
             'active_borrows' => ArchiveBorrow::where('status', BorrowStatus::Borrowed->value)->count(),
-            'active_archives_borrowed' => ArchiveBorrow::where('status', BorrowStatus::Borrowed->value)->count(),
+            'active_archives_borrowed' => ArchiveBorrow::where('status', BorrowStatus::Borrowed->value)->distinct('archive_id')->count('archive_id'),
             'pending_borrows' => ArchiveBorrow::where('status', BorrowStatus::Requested->value)->count(),
             'pending_disposals' => ArchiveDisposal::whereIn('status', [DisposalStatus::Proposed->value, DisposalStatus::Reviewed->value])->count(),
             'incoming_letters_today' => IncomingLetter::whereDate('created_at', today())->count(),
@@ -285,12 +285,15 @@ class DashboardService
     {
         $units = Unit::whereHas('archives')->withCount('archives')->get();
 
+        $digitalCounts = ArchiveFile::selectRaw('archives.kode_unit, count(distinct archive_files.archive_id) as total')
+            ->join('archives', 'archive_files.archive_id', '=', 'archives.id')
+            ->groupBy('archives.kode_unit')
+            ->pluck('total', 'kode_unit');
+
         $result = [];
         foreach ($units as $unit) {
             $totalArchives = $unit->archives_count;
-            $digitalCount = ArchiveFile::whereHas('archive', fn ($q) => $q->where('kode_unit', $unit->kode_unit))
-                ->distinct('archive_id')
-                ->count('archive_id');
+            $digitalCount = (int) ($digitalCounts[$unit->kode_unit] ?? 0);
 
             $result[] = [
                 'kode_unit' => $unit->kode_unit,

@@ -13,11 +13,13 @@ use App\Models\SecurityLevel;
 use App\Models\StorageLocation;
 use App\Models\Unit;
 use App\Services\ActivityLogService;
+use App\Services\NotificationService;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
@@ -25,6 +27,7 @@ class ArchiveController extends Controller
 {
     public function __construct(
         private readonly ActivityLogService $activityLog,
+        private readonly NotificationService $notification,
     ) {}
 
     public function generateNumber()
@@ -37,10 +40,13 @@ class ArchiveController extends Controller
 
         $tahunBerjalan = (int) date('Y');
 
-        $lastUrut = Archive::where('kode_klasifikasi', $kodeKlasifikasi)
-            ->whereYear('created_at', $tahunBerjalan)
-            ->withTrashed()
-            ->max('nomor_urut') ?? 0;
+        $lastUrut = DB::transaction(function () use ($kodeKlasifikasi, $tahunBerjalan) {
+            return Archive::where('kode_klasifikasi', $kodeKlasifikasi)
+                ->whereYear('created_at', $tahunBerjalan)
+                ->withTrashed()
+                ->lockForUpdate()
+                ->max('nomor_urut') ?? 0;
+        });
 
         return response()->json([
             'number' => $kodeKlasifikasi.'/'.$tahunBerjalan.'/'.str_pad($lastUrut + 1, 3, '0', STR_PAD_LEFT),
@@ -71,18 +77,12 @@ class ArchiveController extends Controller
             $query->where('tahun', $tahun);
         }
 
-        $archives = $query->paginate(20);
+        $archives = $query->paginate(20)->withQueryString();
 
         return Inertia::render('admin/archives/index', [
             'archives' => $archives,
             'filters' => request()->only(['search', 'status', 'unit', 'tahun']),
-            'stats' => [
-                'total' => Archive::count(),
-                'active' => Archive::where('status', ArchiveStatus::Active)->count(),
-                'inactive' => Archive::where('status', ArchiveStatus::Inactive)->count(),
-                'draft' => Archive::where('status', ArchiveStatus::Draft)->count(),
-                'verification' => Archive::where('status', ArchiveStatus::Verification)->count(),
-            ],
+            'stats' => $this->archiveStats(),
             'unitsList' => Unit::where('status', 'aktif')->orderBy('nama_unit')->get(['kode_unit', 'nama_unit']),
             'tahunList' => Archive::select('tahun')->distinct()->orderBy('tahun', 'desc')->pluck('tahun'),
         ]);
@@ -109,18 +109,12 @@ class ArchiveController extends Controller
             $query->where('tahun', $tahun);
         }
 
-        $archives = $query->paginate(20);
+        $archives = $query->paginate(20)->withQueryString();
 
         return Inertia::render('admin/archives/aktif', [
             'archives' => $archives,
             'filters' => request()->only(['search', 'unit', 'tahun']),
-            'stats' => [
-                'total' => Archive::count(),
-                'active' => Archive::where('status', ArchiveStatus::Active)->count(),
-                'inactive' => Archive::where('status', ArchiveStatus::Inactive)->count(),
-                'draft' => Archive::where('status', ArchiveStatus::Draft)->count(),
-                'verification' => Archive::where('status', ArchiveStatus::Verification)->count(),
-            ],
+            'stats' => $this->archiveStats(),
             'unitsList' => Unit::where('status', 'aktif')->orderBy('nama_unit')->get(['kode_unit', 'nama_unit']),
             'tahunList' => Archive::select('tahun')->distinct()->orderBy('tahun', 'desc')->pluck('tahun'),
         ]);
@@ -147,18 +141,12 @@ class ArchiveController extends Controller
             $query->where('tahun', $tahun);
         }
 
-        $archives = $query->paginate(20);
+        $archives = $query->paginate(20)->withQueryString();
 
         return Inertia::render('admin/archives/inaktif', [
             'archives' => $archives,
             'filters' => request()->only(['search', 'unit', 'tahun']),
-            'stats' => [
-                'total' => Archive::count(),
-                'active' => Archive::where('status', ArchiveStatus::Active)->count(),
-                'inactive' => Archive::where('status', ArchiveStatus::Inactive)->count(),
-                'draft' => Archive::where('status', ArchiveStatus::Draft)->count(),
-                'verification' => Archive::where('status', ArchiveStatus::Verification)->count(),
-            ],
+            'stats' => $this->archiveStats(),
             'unitsList' => Unit::where('status', 'aktif')->orderBy('nama_unit')->get(['kode_unit', 'nama_unit']),
             'tahunList' => Archive::select('tahun')->distinct()->orderBy('tahun', 'desc')->pluck('tahun'),
         ]);
@@ -207,6 +195,7 @@ class ArchiveController extends Controller
         }
 
         $this->activityLog->log('create', 'archives', $archive, 'Arsip '.$archive->nomor_arsip.' created');
+        $this->notification->archiveCreated($archive);
 
         return redirect()->route('admin.archives.index')
             ->with('success', 'Arsip berhasil ditambahkan');
@@ -295,6 +284,7 @@ class ArchiveController extends Controller
             'verified_at' => now(),
         ]);
         $this->activityLog->log('verify', 'archives', $archive, 'Arsip '.$archive->nomor_arsip.' verified');
+        $this->notification->archiveVerified($archive);
 
         return back()->with('success', 'Arsip berhasil diverifikasi');
     }
@@ -304,6 +294,7 @@ class ArchiveController extends Controller
         $this->authorize('approve', $archive);
         $archive->update(['status' => ArchiveStatus::Active]);
         $this->activityLog->log('approve', 'archives', $archive, 'Arsip '.$archive->nomor_arsip.' approved');
+        $this->notification->archiveApproved($archive);
 
         return back()->with('success', 'Arsip berhasil disetujui');
     }
@@ -313,6 +304,7 @@ class ArchiveController extends Controller
         $this->authorize('approve', $archive);
         $archive->update(['status' => ArchiveStatus::Draft]);
         $this->activityLog->log('reject', 'archives', $archive, 'Arsip '.$archive->nomor_arsip.' rejected');
+        $this->notification->archiveRejected($archive);
 
         return back()->with('success', 'Arsip berhasil ditolak');
     }
@@ -371,7 +363,7 @@ class ArchiveController extends Controller
     public function exportPdf(Archive $archive)
     {
         $this->authorize('download', $archive);
-        $archive->load(['classification', 'unit', 'securityLevel', 'creator', 'files', 'tags']);
+        $archive->load(['classification', 'unit', 'securityLevel', 'creator', 'verifier', 'files', 'tags', 'storageLocation', 'retentionSchedule']);
 
         $html = view('exports.archive-pdf', ['archive' => $archive])->render();
 
@@ -390,5 +382,29 @@ class ArchiveController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.$filename.'"',
         ]);
+    }
+
+    private function archiveStats(): array
+    {
+        $counts = Archive::selectRaw('
+                count(*) as total,
+                sum(case when status = ? then 1 else 0 end) as active,
+                sum(case when status = ? then 1 else 0 end) as inactive,
+                sum(case when status = ? then 1 else 0 end) as draft,
+                sum(case when status = ? then 1 else 0 end) as verification
+            ', [
+            ArchiveStatus::Active->value,
+            ArchiveStatus::Inactive->value,
+            ArchiveStatus::Draft->value,
+            ArchiveStatus::Verification->value,
+        ])->first();
+
+        return [
+            'total' => (int) ($counts->total ?? 0),
+            'active' => (int) ($counts->active ?? 0),
+            'inactive' => (int) ($counts->inactive ?? 0),
+            'draft' => (int) ($counts->draft ?? 0),
+            'verification' => (int) ($counts->verification ?? 0),
+        ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Setting;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -40,9 +41,15 @@ class HandleInertiaRequests extends Middleware
 
         $user = $request->user();
 
+        $appLogo = Setting::where('key', 'app_logo')->first();
+        $appFavicon = Setting::where('key', 'app_favicon')->first();
+        $appName = Setting::where('key', 'app_name')->first();
+
         return array_merge(parent::share($request), [
             ...parent::share($request),
-            'name' => config('app.name'),
+            'name' => $appName?->value ?: config('app.name'),
+            'appLogo' => $appLogo?->value ?: null,
+            'appFavicon' => $appFavicon?->value ?: null,
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
                 'user' => $user ? $user->load(['roles', 'unit']) : null,

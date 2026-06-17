@@ -10,13 +10,13 @@ use App\Http\Controllers\Admin\DigitizationController;
 use App\Http\Controllers\Admin\DisposalController;
 use App\Http\Controllers\Admin\DispositionController;
 use App\Http\Controllers\Admin\IncomingLetterController;
-use App\Http\Controllers\Admin\LoginHistoryController;
-use App\Http\Controllers\Admin\MonitoringController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OcrResultController;
 use App\Http\Controllers\Admin\OutgoingLetterController;
 use App\Http\Controllers\Admin\PositionController;
+use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\ReportManageController;
 use App\Http\Controllers\Admin\RetentionScheduleController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SecurityLevelController;
@@ -42,6 +42,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
     Route::get('dashboard/pimpinan', [DashboardController::class, 'pimpinan'])->name('dashboard.pimpinan');
     Route::get('dashboard/arsip', [DashboardController::class, 'arsip'])->name('dashboard.arsip');
+
+    // Profile — all roles
+    Route::get('profile', [AdminProfileController::class, 'index'])->name('profile.index');
+    Route::post('profile', [AdminProfileController::class, 'update'])->name('profile.update');
+    Route::post('profile/password', [AdminProfileController::class, 'updatePassword'])->name('profile.password');
+    Route::post('profile/photo', [AdminProfileController::class, 'updatePhoto'])->name('profile.photo');
+    Route::delete('profile/photo', [AdminProfileController::class, 'deletePhoto'])->name('profile.photo.destroy');
 
     // Master Data: Unit Kerja
     Route::get('units', [UnitController::class, 'index'])->name('units.index');
@@ -130,6 +137,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::get('incoming-letters', [IncomingLetterController::class, 'index'])->name('incoming-letters.index');
     Route::get('incoming-letters/create', [IncomingLetterController::class, 'create'])->name('incoming-letters.create');
     Route::post('incoming-letters', [IncomingLetterController::class, 'store'])->name('incoming-letters.store');
+    Route::get('incoming-letters/export/pdf', [IncomingLetterController::class, 'exportPdf'])->name('incoming-letters.export.pdf');
+    Route::get('incoming-letters/export/excel', [IncomingLetterController::class, 'exportExcel'])->name('incoming-letters.export.excel');
     Route::get('incoming-letters/{incomingLetter}', [IncomingLetterController::class, 'show'])->name('incoming-letters.show');
     Route::get('incoming-letters/{incomingLetter}/edit', [IncomingLetterController::class, 'edit'])->name('incoming-letters.edit');
     Route::put('incoming-letters/{incomingLetter}', [IncomingLetterController::class, 'update'])->name('incoming-letters.update');
@@ -139,13 +148,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::post('incoming-letters/{incomingLetter}/dispositions', [IncomingLetterController::class, 'storeDisposition'])->name('incoming-letters.dispositions.store');
     Route::post('incoming-letters/{incomingLetter}/files', [IncomingLetterController::class, 'storeFile'])->name('incoming-letters.files.store');
     Route::get('incoming-letters/{incomingLetter}/files/{file}/download', [IncomingLetterController::class, 'downloadFile'])->name('incoming-letters.files.download');
-    Route::get('incoming-letters/export/pdf', [IncomingLetterController::class, 'exportPdf'])->name('incoming-letters.export.pdf');
-    Route::get('incoming-letters/export/excel', [IncomingLetterController::class, 'exportExcel'])->name('incoming-letters.export.excel');
 
     // Surat Keluar — all roles
     Route::get('outgoing-letters', [OutgoingLetterController::class, 'index'])->name('outgoing-letters.index');
     Route::get('outgoing-letters/create', [OutgoingLetterController::class, 'create'])->name('outgoing-letters.create');
     Route::post('outgoing-letters', [OutgoingLetterController::class, 'store'])->name('outgoing-letters.store');
+    Route::get('outgoing-letters/export/pdf', [OutgoingLetterController::class, 'exportPdf'])->name('outgoing-letters.export.pdf');
+    Route::get('outgoing-letters/export/excel', [OutgoingLetterController::class, 'exportExcel'])->name('outgoing-letters.export.excel');
     Route::get('outgoing-letters/{outgoingLetter}', [OutgoingLetterController::class, 'show'])->name('outgoing-letters.show');
     Route::get('outgoing-letters/{outgoingLetter}/edit', [OutgoingLetterController::class, 'edit'])->name('outgoing-letters.edit');
     Route::match(['put', 'post'], 'outgoing-letters/{outgoingLetter}', [OutgoingLetterController::class, 'update'])->name('outgoing-letters.update');
@@ -156,8 +165,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::post('outgoing-letters/{outgoingLetter}/send', [OutgoingLetterController::class, 'send'])->name('outgoing-letters.send');
     Route::post('outgoing-letters/{outgoingLetter}/files', [OutgoingLetterController::class, 'storeFile'])->name('outgoing-letters.files.store');
     Route::get('outgoing-letters/{outgoingLetter}/files/{file}/download', [OutgoingLetterController::class, 'downloadFile'])->name('outgoing-letters.files.download');
-    Route::get('outgoing-letters/export/pdf', [OutgoingLetterController::class, 'exportPdf'])->name('outgoing-letters.export.pdf');
-    Route::get('outgoing-letters/export/excel', [OutgoingLetterController::class, 'exportExcel'])->name('outgoing-letters.export.excel');
 
     // Disposisi — all roles
     Route::get('dispositions', [DispositionController::class, 'index'])->name('dispositions.index');
@@ -174,6 +181,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::get('borrows', [BorrowController::class, 'index'])->name('borrows.index');
     Route::get('borrows/create', [BorrowController::class, 'create'])->name('borrows.create');
     Route::post('borrows', [BorrowController::class, 'store'])->name('borrows.store');
+    Route::get('borrows/export/pdf', [BorrowController::class, 'exportPdf'])->name('borrows.export-pdf');
+    Route::post('borrows/bulk/approve', [BorrowController::class, 'bulkApprove'])->name('borrows.bulk-approve');
+    Route::post('borrows/bulk/reject', [BorrowController::class, 'bulkReject'])->name('borrows.bulk-reject');
     Route::get('borrows/{archiveBorrow}', [BorrowController::class, 'show'])->name('borrows.show');
     Route::get('borrows/{archiveBorrow}/edit', [BorrowController::class, 'edit'])->name('borrows.edit');
     Route::put('borrows/{archiveBorrow}', [BorrowController::class, 'update'])->name('borrows.update');
@@ -185,9 +195,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::post('borrows/{archiveBorrow}/return', [BorrowController::class, 'return'])->name('borrows.return');
     Route::post('borrows/{archiveBorrow}/upload-bukti', [BorrowController::class, 'uploadBukti'])->name('borrows.upload-bukti');
     Route::get('borrows/{archiveBorrow}/print-letter', [BorrowController::class, 'printLetter'])->name('borrows.print-letter');
-    Route::get('borrows/export/pdf', [BorrowController::class, 'exportPdf'])->name('borrows.export-pdf');
-    Route::post('borrows/bulk/approve', [BorrowController::class, 'bulkApprove'])->name('borrows.bulk-approve');
-    Route::post('borrows/bulk/reject', [BorrowController::class, 'bulkReject'])->name('borrows.bulk-reject');
 
     // Penyusutan — super_admin, admin_arsip, pimpinan, petugas_pengolah
     Route::middleware('role:super_admin|admin_arsip|pimpinan|petugas_pengolah')->group(function () {
@@ -215,18 +222,47 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::post('reports/export-excel', [ReportController::class, 'exportExcel'])->name('reports.export-excel');
     Route::get('reports/export-excel/download', [ReportController::class, 'exportExcel'])->name('reports.export-excel.download');
 
+    // Report Management — all roles
+    Route::get('reports', [ReportManageController::class, 'index'])->name('reports.index');
+    Route::get('reports/generate', [ReportManageController::class, 'generate'])->name('reports.generate');
+
+    Route::get('reports/saved', [ReportManageController::class, 'saved'])->name('reports.saved');
+    Route::get('reports/saved/{savedReport}', [ReportManageController::class, 'savedShow'])->name('reports.saved.show');
+    Route::delete('reports/saved/{savedReport}', [ReportManageController::class, 'savedDestroy'])->name('reports.saved.destroy');
+    Route::get('reports/saved/{savedReport}/download', [ReportManageController::class, 'download'])->name('reports.saved.download');
+
+    Route::get('reports/schedules', [ReportManageController::class, 'schedules'])->name('reports.schedules');
+    Route::post('reports/schedules', [ReportManageController::class, 'schedulesStore'])->name('reports.schedules.store');
+    Route::put('reports/schedules/{reportSchedule}', [ReportManageController::class, 'schedulesUpdate'])->name('reports.schedules.update');
+    Route::post('reports/schedules/{reportSchedule}/toggle', [ReportManageController::class, 'schedulesToggle'])->name('reports.schedules.toggle');
+    Route::delete('reports/schedules/{reportSchedule}', [ReportManageController::class, 'schedulesDestroy'])->name('reports.schedules.destroy');
+
+    Route::get('reports/templates', [ReportManageController::class, 'templates'])->name('reports.templates');
+    Route::post('reports/templates', [ReportManageController::class, 'templatesStore'])->name('reports.templates.store');
+    Route::put('reports/templates/{reportTemplate}', [ReportManageController::class, 'templatesUpdate'])->name('reports.templates.update');
+    Route::delete('reports/templates/{reportTemplate}', [ReportManageController::class, 'templatesDestroy'])->name('reports.templates.destroy');
+
     // Audit Trail — super_admin, admin_arsip, pimpinan
     Route::middleware('role:super_admin|admin_arsip|pimpinan')->group(function () {
         Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
         Route::get('audit-logs/export', [AuditLogController::class, 'export'])->name('audit-logs.export');
     });
 
+    // Audit Trail Delete — super_admin only
+    Route::middleware('role:super_admin')->group(function () {
+        Route::delete('audit-logs/{id}', [AuditLogController::class, 'destroy'])->name('audit-logs.destroy');
+        Route::post('audit-logs/bulk-destroy', [AuditLogController::class, 'bulkDestroy'])->name('audit-logs.bulk-destroy');
+        Route::post('audit-logs/destroy-all', [AuditLogController::class, 'destroyAll'])->name('audit-logs.destroy-all');
+    });
+
     // Settings — super_admin only
     Route::middleware('role:super_admin')->group(function () {
         Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
-        Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
+        Route::post('settings/update', [SettingController::class, 'update'])->name('settings.update');
         Route::post('settings/backup', [SettingController::class, 'backup'])->name('settings.backup');
         Route::post('settings/restore', [SettingController::class, 'restore'])->name('settings.restore');
+        Route::delete('settings/backup/{filename}', [SettingController::class, 'deleteBackup'])->name('settings.backup.delete');
+        Route::post('settings/clear-cache', [SettingController::class, 'clearCache'])->name('settings.clear-cache');
     });
 
     // User Management — super_admin only
@@ -267,6 +303,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
 
     // Notifications
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('notifications/unread', [NotificationController::class, 'unread'])->name('notifications.unread');
     Route::post('notifications/{id}/read', [NotificationController::class, 'read'])->name('notifications.read');
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
 
@@ -289,8 +326,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::delete('storage-locations/{storageLocation}', [StorageLocationController::class, 'destroy'])->name('storage-locations.destroy');
 
     // Monitoring
-    Route::get('monitoring/activities', [MonitoringController::class, 'activities'])->name('monitoring.activities');
-    Route::get('monitoring/login-history', [LoginHistoryController::class, 'index'])->name('monitoring.login-history');
 });
 
 require __DIR__.'/settings.php';

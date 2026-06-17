@@ -32,7 +32,7 @@ class SecurityLevelController extends Controller
             $query->where('is_active', request('is_active'));
         }
 
-        $securityLevels = $query->orderBy('level')->paginate(20);
+        $securityLevels = $query->orderBy('level')->paginate(20)->withQueryString();
 
         $totalLevels = SecurityLevel::count();
         $activeLevels = SecurityLevel::where('is_active', true)->count();
@@ -115,7 +115,7 @@ class SecurityLevelController extends Controller
         ]);
 
         if (! isset($data['is_active'])) {
-            $data['is_active'] = false;
+            $data['is_active'] = true;
         }
 
         $securityLevel->update($data);

@@ -55,6 +55,6 @@
             @endforelse
         </tbody>
     </table>
-    <div class="footer">Dicetak {{ now()->format('d/m/Y H:i:s') }} &mdash; SIADI</div>
+    <div class="footer">Dicetak {{ now()->format('d/m/Y H:i:s') }} &mdash; {{ $sharedAppName }}</div>
 </body>
 </html>

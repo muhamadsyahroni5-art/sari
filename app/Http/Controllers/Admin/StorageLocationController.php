@@ -32,7 +32,7 @@ class StorageLocationController extends Controller
 
         $locations = $query->orderBy('ruang')
             ->orderBy('rak')
-            ->paginate(20);
+            ->paginate(20)->withQueryString();
 
         $totalLocations = StorageLocation::count();
         $totalArchives = Archive::count();

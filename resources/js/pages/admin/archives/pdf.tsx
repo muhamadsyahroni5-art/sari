@@ -5,6 +5,16 @@ import { Head, usePage } from '@inertiajs/react';
 import { Printer } from 'lucide-react';
 import { formatDateTime } from '@/lib/utils';
 
+const STATUS_LABEL: Record<string, string> = {
+    draft: 'Konsep',
+    verification: 'Verifikasi',
+    active: 'Aktif',
+    inactive: 'Inaktif',
+    vital: 'Vital',
+    permanent: 'Permanen',
+    destroyed: 'Musnah',
+};
+
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Arsip', href: '/admin/archives' },
     { title: 'Daftar Arsip', href: '/admin/archives' },
@@ -37,15 +47,28 @@ interface ArchiveTag {
     id: number;
     nama_tag: string;
 }
+interface StorageLocation {
+    display_name: string;
+    ruang: string | null;
+    rak: string | null;
+    box: string | null;
+    map: string | null;
+}
+interface RetentionSchedule {
+    retensi_aktif_tahun: number;
+    retensi_inaktif_tahun: number;
+    nasib_akhir: string;
+    dasar_pertimbangan: string | null;
+}
 
 interface Archive {
     id: number;
     nomor_arsip: string;
     judul_arsip: string;
     uraian: string | null;
+    keterangan: string | null;
     kode_klasifikasi: string;
     kode_unit: string;
-    security_level_id: number;
     status: string;
     tahun: string;
     lokasi_fisik: string | null;
@@ -53,12 +76,9 @@ interface Archive {
     nomor_rak: string | null;
     jumlah_berkas: number;
     satuan: string;
-    keterangan: string | null;
-    created_by: number;
+    created_at: string;
     verified_by: number | null;
     verified_at: string | null;
-    created_at: string;
-    updated_at: string;
     classification: Classification | null;
     unit: Unit | null;
     securityLevel: SecurityLevel | null;
@@ -66,6 +86,8 @@ interface Archive {
     verifier: Verifier | null;
     files: ArchiveFile[];
     tags: ArchiveTag[];
+    storageLocation: StorageLocation | null;
+    retentionSchedule: RetentionSchedule | null;
 }
 
 export default function ArchivesPdf({ archive }: { archive: Archive }) {
@@ -93,150 +115,224 @@ export default function ArchivesPdf({ archive }: { archive: Archive }) {
 
                 <FlashMessages success={flash?.success} error={flash?.error} />
 
-                <style>{`@media print { .no-print { display: none !important; } body { font-size: 12pt; } }`}</style>
+                <style>{`
+                    @media print {
+                        .no-print { display: none !important; }
+                        body { font-size: 9pt; }
+                        @page { margin: 18mm 14mm; }
+                    }
+                `}</style>
 
-                <div className="mx-auto w-full max-w-4xl rounded-xl border p-8">
-                    <div className="mb-8 border-b pb-6 text-center">
-                        <h2 className="text-xl font-bold uppercase">Kartu Arsip</h2>
-                        <p className="text-muted-foreground text-sm">{archive.nomor_arsip}</p>
+                <div className="mx-auto w-full max-w-4xl rounded-xl border p-8 print:border-0">
+                    <div className="mb-4 border-b pb-3 text-center">
+                        <h2 className="text-sm font-bold uppercase tracking-widest">Kartu Arsip</h2>
+                        <p className="text-muted-foreground text-xs">{archive.nomor_arsip}</p>
                     </div>
 
-                    <div className="mb-6">
-                        <div className="grid gap-6 sm:grid-cols-2">
-                            <div>
-                                <p className="text-muted-foreground text-xs">Judul Arsip</p>
-                                <p className="text-base font-semibold">{archive.judul_arsip}</p>
+                    <div className="mb-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 bg-muted px-2 py-1">
+                        Identitas Arsip
+                    </div>
+                    <table className="mb-3 w-full border-collapse text-xs">
+                        <tbody>
+                            <tr className="border">
+                                <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Judul Arsip</td>
+                                <td className="px-3 py-1.5">{archive.judul_arsip}</td>
+                            </tr>
+                            <tr className="border">
+                                <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Nomor Arsip</td>
+                                <td className="px-3 py-1.5">{archive.nomor_arsip}</td>
+                            </tr>
+                            <tr className="border">
+                                <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Kode Klasifikasi</td>
+                                <td className="px-3 py-1.5">
+                                    {archive.kode_klasifikasi}
+                                    {archive.classification && <span> — {archive.classification.nama_klasifikasi}</span>}
+                                </td>
+                            </tr>
+                            <tr className="border">
+                                <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Unit / Pengolah</td>
+                                <td className="px-3 py-1.5">
+                                    {archive.unit?.nama_unit ?? '-'}
+                                    {archive.kode_unit && <span> ({archive.kode_unit})</span>}
+                                </td>
+                            </tr>
+                            <tr className="border">
+                                <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Tingkat Keamanan</td>
+                                <td className="px-3 py-1.5">{archive.securityLevel?.nama_tingkat ?? '-'}</td>
+                            </tr>
+                            <tr className="border">
+                                <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Status</td>
+                                <td className="px-3 py-1.5">{STATUS_LABEL[archive.status] ?? archive.status}</td>
+                            </tr>
+                            <tr className="border">
+                                <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Tahun</td>
+                                <td className="px-3 py-1.5">{archive.tahun ?? '-'}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div className="mb-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 bg-muted px-2 py-1">
+                        Fisik &amp; Penyimpanan
+                    </div>
+                    <table className="mb-3 w-full border-collapse text-xs">
+                        <tbody>
+                            <tr className="border">
+                                <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Lokasi Penyimpanan</td>
+                                <td className="px-3 py-1.5">
+                                    {archive.storageLocation ? (
+                                        <span>{archive.storageLocation.display_name}</span>
+                                    ) : archive.lokasi_fisik ? (
+                                        archive.lokasi_fisik
+                                    ) : (
+                                        '-'
+                                    )}
+                                </td>
+                            </tr>
+                            {(archive.nomor_boks || archive.nomor_rak) && (
+                                <tr className="border">
+                                    <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Boks / Rak</td>
+                                    <td className="px-3 py-1.5">
+                                        {archive.nomor_boks && <span>Boks {archive.nomor_boks}</span>}
+                                        {archive.nomor_boks && archive.nomor_rak && <span> / </span>}
+                                        {archive.nomor_rak && <span>Rak {archive.nomor_rak}</span>}
+                                    </td>
+                                </tr>
+                            )}
+                            <tr className="border">
+                                <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Jumlah Berkas</td>
+                                <td className="px-3 py-1.5">
+                                    {archive.jumlah_berkas} {archive.satuan ?? 'Berkas'}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    {archive.retentionSchedule && (
+                        <>
+                            <div className="mb-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 bg-muted px-2 py-1">
+                                JRA — Jadwal Retensi Arsip
                             </div>
-                            <div>
-                                <p className="text-muted-foreground text-xs">Status</p>
-                                <p className="text-base font-semibold capitalize">{archive.status}</p>
-                            </div>
-                            <div>
-                                <p className="text-muted-foreground text-xs">Klasifikasi</p>
-                                <p className="text-sm font-medium">{archive.classification?.nama_klasifikasi ?? '-'}</p>
-                            </div>
-                            <div>
-                                <p className="text-muted-foreground text-xs">Kode Klasifikasi</p>
-                                <p className="text-sm font-medium">{archive.kode_klasifikasi}</p>
-                            </div>
-                            <div>
-                                <p className="text-muted-foreground text-xs">Unit</p>
-                                <p className="text-sm font-medium">{archive.unit?.nama_unit ?? '-'}</p>
-                            </div>
-                            <div>
-                                <p className="text-muted-foreground text-xs">Tingkat Keamanan</p>
-                                <p className="text-sm font-medium">{archive.securityLevel?.nama_tingkat ?? '-'}</p>
-                            </div>
-                            <div>
-                                <p className="text-muted-foreground text-xs">Lokasi Fisik</p>
-                                <p className="text-sm font-medium">{archive.lokasi_fisik ?? '-'}</p>
-                            </div>
-                            <div>
-                                <p className="text-muted-foreground text-xs">Nomor Boks</p>
-                                <p className="text-sm font-medium">{archive.nomor_boks ?? '-'}</p>
-                            </div>
-                            <div>
-                                <p className="text-muted-foreground text-xs">Nomor Rak</p>
-                                <p className="text-sm font-medium">{archive.nomor_rak ?? '-'}</p>
-                            </div>
-                            <div>
-                                <p className="text-muted-foreground text-xs">Jumlah</p>
-                                <p className="text-sm font-medium">
-                                    {archive.jumlah_berkas ? `${archive.jumlah_berkas} ${archive.satuan ?? 'Berkas'}` : '-'}
-                                </p>
-                            </div>
-                            <div>
-                                <p className="text-muted-foreground text-xs">Tahun</p>
-                                <p className="text-sm font-medium">{archive.tahun ?? '-'}</p>
-                            </div>
-                            <div>
-                                <p className="text-muted-foreground text-xs">Dibuat oleh</p>
-                                <p className="text-sm font-medium">{archive.creator?.name ?? '-'}</p>
-                            </div>
+                            <table className="mb-3 w-full border-collapse text-xs">
+                                <tbody>
+                                    <tr className="border">
+                                        <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Retensi Aktif</td>
+                                        <td className="px-3 py-1.5">{archive.retentionSchedule.retensi_aktif_tahun} tahun</td>
+                                    </tr>
+                                    <tr className="border">
+                                        <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Retensi Inaktif</td>
+                                        <td className="px-3 py-1.5">{archive.retentionSchedule.retensi_inaktif_tahun} tahun</td>
+                                    </tr>
+                                    <tr className="border">
+                                        <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Nasib Akhir</td>
+                                        <td className="px-3 py-1.5 capitalize">{archive.retentionSchedule.nasib_akhir}</td>
+                                    </tr>
+                                    {archive.retentionSchedule.dasar_pertimbangan && (
+                                        <tr className="border">
+                                            <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Dasar Pertimbangan</td>
+                                            <td className="px-3 py-1.5 italic">{archive.retentionSchedule.dasar_pertimbangan}</td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </>
+                    )}
+
+                    <div className="mb-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 bg-muted px-2 py-1">
+                        Audit
+                    </div>
+                    <table className="mb-3 w-full border-collapse text-xs">
+                        <tbody>
+                            <tr className="border">
+                                <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Dibuat Oleh</td>
+                                <td className="px-3 py-1.5">{archive.creator?.name ?? '-'}</td>
+                            </tr>
+                            <tr className="border">
+                                <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Tanggal Dibuat</td>
+                                <td className="px-3 py-1.5">{formatDateTime(archive.created_at)}</td>
+                            </tr>
                             {archive.verified_by && (
-                                <div>
-                                    <p className="text-muted-foreground text-xs">Diverifikasi oleh</p>
-                                    <p className="text-sm font-medium">{archive.verifier?.name ?? '-'}</p>
-                                </div>
+                                <tr className="border">
+                                    <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Diverifikasi Oleh</td>
+                                    <td className="px-3 py-1.5">{archive.verifier?.name ?? '-'}</td>
+                                </tr>
                             )}
-                            {archive.verified_at && (
-                                <div>
-                                    <p className="text-muted-foreground text-xs">Tgl Verifikasi</p>
-                                    <p className="text-sm font-medium">{archive.verified_at}</p>
-                                </div>
-                            )}
-                            <div>
-                                <p className="text-muted-foreground text-xs">Tanggal Dibuat</p>
-                                <p className="text-sm font-medium">{formatDateTime(archive.created_at)}</p>
-                            </div>
-                        </div>
-                    </div>
+                        </tbody>
+                    </table>
 
                     {archive.uraian && (
-                        <div className="mb-6 border-t pt-4">
-                            <p className="text-muted-foreground text-xs">Uraian</p>
-                            <p className="mt-1 text-sm">{archive.uraian}</p>
-                        </div>
+                        <>
+                            <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 bg-muted px-2 py-1">
+                                Uraian
+                            </div>
+                            <p className="mb-3 px-2 text-xs leading-relaxed">{archive.uraian}</p>
+                        </>
                     )}
 
                     {archive.keterangan && (
-                        <div className="mb-6 border-t pt-4">
-                            <p className="text-muted-foreground text-xs">Keterangan</p>
-                            <p className="mt-1 text-sm">{archive.keterangan}</p>
-                        </div>
+                        <>
+                            <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 bg-muted px-2 py-1">
+                                Keterangan
+                            </div>
+                            <p className="mb-3 px-2 text-xs leading-relaxed">{archive.keterangan}</p>
+                        </>
                     )}
 
                     {archive.tags.length > 0 && (
-                        <div className="mb-6 border-t pt-4">
-                            <p className="text-muted-foreground mb-2 text-xs">Tag</p>
-                            <div className="flex flex-wrap gap-2">
+                        <>
+                            <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 bg-muted px-2 py-1">
+                                Tag
+                            </div>
+                            <div className="mb-3 flex flex-wrap gap-1.5 px-2">
                                 {archive.tags.map((tag) => (
-                                    <span
-                                        key={tag.id}
-                                        className="bg-secondary text-secondary-foreground inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium"
-                                    >
+                                    <span key={tag.id} className="bg-muted text-muted-foreground rounded px-2 py-0.5 text-[10px]">
                                         {tag.nama_tag}
                                     </span>
                                 ))}
                             </div>
-                        </div>
+                        </>
                     )}
 
                     {archive.files.length > 0 && (
-                        <div className="mb-6 border-t pt-4">
-                            <p className="text-muted-foreground mb-2 text-xs">File Digital</p>
-                            <table className="w-full text-left text-sm">
-                                <thead className="bg-muted/50">
-                                    <tr>
-                                        <th className="px-4 py-2 font-medium">No</th>
-                                        <th className="px-4 py-2 font-medium">Nama File</th>
-                                        <th className="px-4 py-2 font-medium">Tipe</th>
-                                        <th className="px-4 py-2 font-medium">Ukuran</th>
+                        <>
+                            <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 bg-muted px-2 py-1">
+                                File Digital
+                            </div>
+                            <table className="mb-3 w-full border-collapse text-xs">
+                                <thead>
+                                    <tr className="border bg-muted/30">
+                                        <th className="w-[7%] px-3 py-1.5 text-left font-semibold">No</th>
+                                        <th className="w-[51%] px-3 py-1.5 text-left font-semibold">Nama File</th>
+                                        <th className="w-[24%] px-3 py-1.5 text-left font-semibold">Tipe</th>
+                                        <th className="w-[18%] px-3 py-1.5 text-left font-semibold">Ukuran</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y">
+                                <tbody>
                                     {archive.files.map((file, i) => (
-                                        <tr key={file.id}>
-                                            <td className="px-4 py-2">{i + 1}</td>
-                                            <td className="px-4 py-2">{file.original_name}</td>
-                                            <td className="text-muted-foreground px-4 py-2">{file.mime_type}</td>
-                                            <td className="text-muted-foreground px-4 py-2">{(file.file_size / 1024).toFixed(1)} KB</td>
+                                        <tr key={file.id} className="border">
+                                            <td className="px-3 py-1.5">{i + 1}</td>
+                                            <td className="px-3 py-1.5">{file.original_name}</td>
+                                            <td className="text-muted-foreground px-3 py-1.5">{file.mime_type}</td>
+                                            <td className="text-muted-foreground px-3 py-1.5">{(file.file_size / 1024).toFixed(1)} KB</td>
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
-                        </div>
+                        </>
                     )}
 
-                    <div className="mt-12 grid grid-cols-2 gap-8 text-center text-sm">
+                    <div className="mt-8 grid grid-cols-2 gap-8 text-center text-xs">
                         <div>
-                            <p className="mb-12 font-medium">Petugas</p>
-                            <p className="mt-16 border-t pt-2">{archive.creator?.name ?? '_______________'}</p>
+                            <p className="mb-2 font-semibold text-muted-foreground">Petugas,</p>
+                            <p className="mt-12">{archive.creator?.name ?? '_______________'}</p>
                         </div>
                         <div>
-                            <p className="mb-12 font-medium">Mengetahui</p>
-                            <p className="mt-16 border-t pt-2">_______________</p>
+                            <p className="mb-2 font-semibold text-muted-foreground">Mengetahui,</p>
+                            <p className="mt-12">_______________</p>
                         </div>
+                    </div>
+
+                    <div className="mt-6 border-t pt-2 text-center text-[9px] text-muted-foreground/60">
+                        Dicetak pada {new Date().toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })} — {props.name as string}
                     </div>
                 </div>
             </div>

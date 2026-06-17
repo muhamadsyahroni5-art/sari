@@ -39,8 +39,8 @@ export function AppHeader() {
 
     return (
         <>
-            <header className={`sticky top-0 z-[2] ${isSticky ? 'dark:bg-dark fixed w-full bg-white shadow-md' : 'bg-transparent'}`}>
-                <nav className="flex !max-w-full items-center justify-between rounded-none bg-transparent px-6 py-4 dark:bg-transparent">
+            <header className={`sticky top-0 z-50 bg-white dark:bg-dark ${isSticky ? 'shadow-md' : ''}`}>
+                <nav className="flex !max-w-full items-center justify-between rounded-none px-6 py-4">
                     <span
                         onClick={() => setIsOpen(true)}
                         className="hover:text-primary dark:hover:text-primary text-foreground dark:text-muted-foreground hover:after:bg-lightprimary relative flex cursor-pointer items-center justify-center rounded-full px-15 after:absolute after:h-10 after:w-10 after:rounded-full after:bg-transparent xl:hidden"
@@ -58,10 +58,6 @@ export function AppHeader() {
                             />
                             <span className="text-muted-foreground border-border rounded border px-1.5 py-0.5 text-xs">⌘K</span>
                         </div>
-                    </div>
-
-                    <div className="block xl:hidden">
-                        <span className="text-sidebar-foreground text-lg font-bold">SIADI</span>
                     </div>
 
                     <div className="!hidden xl:!block">

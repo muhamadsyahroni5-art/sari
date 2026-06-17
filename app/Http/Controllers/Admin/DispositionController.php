@@ -9,7 +9,9 @@ use App\Models\Disposition;
 use App\Models\IncomingLetter;
 use App\Models\Unit;
 use App\Services\ActivityLogService;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
@@ -17,6 +19,7 @@ class DispositionController extends Controller
 {
     public function __construct(
         private readonly ActivityLogService $activityLog,
+        private readonly NotificationService $notification,
     ) {}
 
     public function index()
@@ -52,14 +55,14 @@ class DispositionController extends Controller
             $query->whereDate('created_at', '<=', $sampai);
         }
 
-        $dispositions = $query->orderBy('created_at', 'desc')->paginate(20);
+        $dispositions = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
         $stats = [
             'total' => Disposition::count(),
-            'new' => Disposition::where('status', 'new')->count(),
-            'in_progress' => Disposition::where('status', 'in_progress')->count(),
-            'completed' => Disposition::where('status', 'completed')->count(),
-            'cancelled' => Disposition::where('status', 'cancelled')->count(),
+            'new' => Disposition::where('status', DispositionStatus::New->value)->count(),
+            'in_progress' => Disposition::where('status', DispositionStatus::InProgress->value)->count(),
+            'completed' => Disposition::where('status', DispositionStatus::Completed->value)->count(),
+            'cancelled' => Disposition::where('status', DispositionStatus::Cancelled->value)->count(),
         ];
 
         return Inertia::render('admin/dispositions/index', [
@@ -84,8 +87,6 @@ class DispositionController extends Controller
     {
         $this->authorize('create', Disposition::class);
 
-        $nomor = 'DP/'.now()->format('Y').'/'.str_pad(Disposition::whereYear('created_at', now()->year)->count() + 1, 4, '0', STR_PAD_LEFT);
-
         $data = $request->validated();
         $kodeUnits = $data['kode_unit_tujuan'];
         $data['kepada_kode_unit'] = $kodeUnits[0];
@@ -95,13 +96,24 @@ class DispositionController extends Controller
             $data['lampiran'] = $request->file('lampiran')->store('dispositions', 'public');
         }
 
-        $disposition = Disposition::create(array_merge(
-            $data,
-            ['dari_user_id' => auth()->id(), 'nomor_disposisi' => $nomor]
-        ));
+        $disposition = DB::transaction(function () use ($data, $kodeUnits) {
+            $last = Disposition::whereYear('created_at', now()->year)
+                ->lockForUpdate()
+                ->count();
+            $nomor = 'DP/'.now()->format('Y').'/'.str_pad($last + 1, 4, '0', STR_PAD_LEFT);
 
-        $disposition->units()->sync($kodeUnits);
+            $disposition = Disposition::create(array_merge(
+                $data,
+                ['dari_user_id' => auth()->id(), 'nomor_disposisi' => $nomor]
+            ));
+
+            $disposition->units()->sync($kodeUnits);
+
+            return $disposition;
+        });
+
         $this->activityLog->log('create', 'dispositions', $disposition);
+        $this->notification->dispositionCreated($disposition);
 
         return redirect()->route('admin.dispositions.index')
             ->with('success', 'Disposisi berhasil dikirim');
@@ -122,11 +134,16 @@ class DispositionController extends Controller
     {
         $this->authorize('complete', $disposition);
 
+        if (! in_array($disposition->status, [DispositionStatus::New, DispositionStatus::Read, DispositionStatus::InProgress])) {
+            return back()->with('error', 'Disposisi tidak dapat diselesaikan karena status saat ini: '.$disposition->status->value);
+        }
+
         $disposition->update([
             'status' => DispositionStatus::Completed->value,
             'completed_at' => now(),
         ]);
         $this->activityLog->log('complete', 'dispositions', $disposition);
+        $this->notification->dispositionCompleted($disposition);
 
         return back()->with('success', 'Disposisi selesai');
     }
@@ -180,8 +197,13 @@ class DispositionController extends Controller
     {
         $this->authorize('cancel', $disposition);
 
+        if (! in_array($disposition->status, [DispositionStatus::New, DispositionStatus::Read, DispositionStatus::InProgress])) {
+            return back()->with('error', 'Disposisi tidak dapat dibatalkan karena status saat ini: '.$disposition->status->value);
+        }
+
         $disposition->update(['status' => DispositionStatus::Cancelled->value]);
         $this->activityLog->log('cancel', 'dispositions', $disposition);
+        $this->notification->dispositionCancelled($disposition);
 
         return back()->with('success', 'Disposisi dibatalkan');
     }

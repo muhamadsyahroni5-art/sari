@@ -321,19 +321,29 @@ export default function IncomingLettersIndex({ letters, stats, filters, units }:
                                     <span className="text-foreground font-medium">{letters.total}</span>
                                 </span>
                                 <div className="flex gap-1">
-                                    {Array.from({ length: letters.last_page }, (_, i) => i + 1).map((page) => (
-                                        <Link
-                                            key={page}
-                                            href={`/admin/incoming-letters?page=${page}${filters?.search ? '&search=' + filters.search : ''}${filters?.status ? '&status=' + filters.status : ''}`}
-                                            className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium ${
-                                                page === letters.current_page
-                                                    ? 'bg-primary text-primary-foreground'
-                                                    : 'text-muted-foreground hover:bg-lightprimary hover:text-primary'
-                                            }`}
-                                        >
-                                            {page}
-                                        </Link>
-                                    ))}
+                                    {Array.from({ length: letters.last_page }, (_, i) => i + 1).map((page) => {
+                                        const params = new URLSearchParams();
+                                        params.set('page', String(page));
+                                        if (filters?.search) params.set('search', filters.search);
+                                        if (filters?.status) params.set('status', filters.status);
+                                        if (filters?.dari_tanggal) params.set('dari_tanggal', filters.dari_tanggal);
+                                        if (filters?.sampai_tanggal) params.set('sampai_tanggal', filters.sampai_tanggal);
+                                        if (filters?.kode_unit_tujuan) params.set('kode_unit_tujuan', filters.kode_unit_tujuan);
+
+                                        return (
+                                            <Link
+                                                key={page}
+                                                href={`/admin/incoming-letters?${params.toString()}`}
+                                                className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium ${
+                                                    page === letters.current_page
+                                                        ? 'bg-primary text-primary-foreground'
+                                                        : 'text-muted-foreground hover:bg-lightprimary hover:text-primary'
+                                                }`}
+                                            >
+                                                {page}
+                                            </Link>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         )}

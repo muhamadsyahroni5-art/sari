@@ -30,9 +30,9 @@
 </head>
 <body>
     <div class="kop">
-        <p class="logo-text">KANTOR KEMENTERIAN AGAMA KABUPATEN LEBAK</p>
-        <p class="address">Jl. Siliwangi No.2, Muara Ciujung Timur, Kec. Rangkasbitung, Kabupaten Lebak, Banten 42314</p>
-        <p class="address">Telp: (0252) 207xxx | Email: admin@siadi.test</p>
+        <p class="logo-text">{{ strtoupper($sharedInstitutionName) }}</p>
+        <p class="address">{{ $sharedInstitutionAddress }}</p>
+        <p class="address">Telp: {{ $sharedInstitutionPhone }} | Email: {{ $sharedInstitutionEmail }}</p>
         <div class="border-line"></div>
         <div class="border-line-thin"></div>
     </div>
@@ -118,7 +118,7 @@
     </div>
 
     <div class="footer">
-        <p>Sistem Informasi Arsip Dinamis (SIADI) &mdash; Dicetak pada {{ now()->format('d/m/Y H:i:s') }}</p>
+        <p>{{ $sharedAppName }} &mdash; Dicetak pada {{ now()->format('d/m/Y H:i:s') }}</p>
     </div>
 </body>
 </html>

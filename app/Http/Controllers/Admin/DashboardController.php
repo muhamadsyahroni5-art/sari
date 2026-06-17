@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\DigitizationStatus;
+use App\Enums\DisposalStatus;
+use App\Enums\LetterStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Archive;
@@ -33,7 +36,7 @@ class DashboardController extends Controller
     {
         $summary = $this->dashboardService->getExecutiveSummary();
 
-        $pendingDigitizations = Digitization::whereIn('status', ['verified', 'qc'])
+        $pendingDigitizations = Digitization::whereIn('status', [DigitizationStatus::Verification->value, DigitizationStatus::Qc->value])
             ->with('archive')
             ->latest()
             ->take(5)
@@ -45,7 +48,7 @@ class DashboardController extends Controller
                 'created_at' => $d->created_at->format('Y-m-d H:i'),
             ]);
 
-        $pendingDisposals = ArchiveDisposal::whereIn('status', ['proposed', 'reviewed'])
+        $pendingDisposals = ArchiveDisposal::whereIn('status', [DisposalStatus::Proposed->value, DisposalStatus::Reviewed->value])
             ->with('archive')
             ->latest()
             ->take(5)
@@ -57,7 +60,7 @@ class DashboardController extends Controller
                 'created_at' => $d->created_at->format('Y-m-d H:i'),
             ]);
 
-        $pendingLetters = OutgoingLetter::where('status', 'pending')
+        $pendingLetters = OutgoingLetter::where('status', LetterStatus::Review->value)
             ->latest()
             ->take(5)
             ->get()

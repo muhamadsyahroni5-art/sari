@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\RetentionFinalAction;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -26,6 +27,7 @@ class RetentionSchedule extends Model
         return [
             'retensi_aktif_tahun' => 'integer',
             'retensi_inaktif_tahun' => 'integer',
+            'nasib_akhir' => RetentionFinalAction::class,
             'is_active' => 'boolean',
         ];
     }

@@ -12,17 +12,22 @@ use App\Models\DestructionReport;
 use App\Models\DisposalApproval;
 use App\Models\TransferReport;
 use App\Services\ActivityLogService;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class DisposalController extends Controller
 {
     public function __construct(
         private readonly ActivityLogService $activityLog,
+        private readonly NotificationService $notification,
     ) {}
 
     public function index(Request $request)
     {
+        $this->authorize('viewAny', ArchiveDisposal::class);
+
         $query = ArchiveDisposal::with(['archive', 'creator']);
 
         if ($search = $request->get('search')) {
@@ -96,10 +101,41 @@ class DisposalController extends Controller
 
     public function store(StoreDisposalRequest $request)
     {
-        $disposal = ArchiveDisposal::create(array_merge(
-            $request->validated(),
-            ['created_by' => auth()->id(), 'status' => DisposalStatus::Identified->value]
-        ));
+        $data = $request->validated();
+
+        $disposal = DB::transaction(function () use ($data) {
+            $archive = Archive::where('id', $data['archive_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($archive->status !== ArchiveStatus::Inactive) {
+                abort(422, 'Arsip harus berstatus Inaktif sebelum dapat diusulkan penyusutan.');
+            }
+
+            if (! $archive->retentionSchedule) {
+                abort(422, 'Arsip belum memiliki JRA (Jadwal Retensi Arsip).');
+            }
+
+            $jra = $archive->retentionSchedule;
+            $eligibleYear = $archive->tahun + $jra->retensi_aktif_tahun + $jra->retensi_inaktif_tahun;
+            if ($eligibleYear > now()->year) {
+                abort(422, 'Masa retensi arsip belum terlampaui.');
+            }
+
+            $jenis = $data['jenis'];
+            if ($jenis === 'musnah' && $jra->nasib_akhir !== 'musnah') {
+                abort(422, 'Berdasarkan JRA, arsip ini tidak dapat dimusnahkan.');
+            }
+            if ($jenis === 'serah' && $jra->nasib_akhir !== 'permanen') {
+                abort(422, 'Berdasarkan JRA, arsip ini tidak dapat diserahkan.');
+            }
+
+            return ArchiveDisposal::create(array_merge(
+                $data,
+                ['created_by' => auth()->id(), 'status' => DisposalStatus::Identified->value]
+            ));
+        });
+
         $this->activityLog->log('create', 'disposals', $disposal);
 
         return redirect()->route('admin.disposals.index')
@@ -123,6 +159,7 @@ class DisposalController extends Controller
 
         $archiveDisposal->update(['status' => DisposalStatus::Proposed->value]);
         $this->activityLog->log('submit', 'disposals', $archiveDisposal);
+        $this->notification->disposalProposed($archiveDisposal);
 
         return back()->with('success', 'Usulan telah disubmit');
     }
@@ -140,6 +177,7 @@ class DisposalController extends Controller
             'approved_at' => now(),
         ]);
         $this->activityLog->log('review', 'disposals', $archiveDisposal);
+        $this->notification->disposalReviewed($archiveDisposal);
 
         return back()->with('success', 'Usulan telah direview');
     }
@@ -157,6 +195,7 @@ class DisposalController extends Controller
             'approved_at' => now(),
         ]);
         $this->activityLog->log('approve', 'disposals', $archiveDisposal);
+        $this->notification->disposalApproved($archiveDisposal);
 
         return back()->with('success', 'Usulan penyusutan disetujui');
     }
@@ -178,6 +217,7 @@ class DisposalController extends Controller
             'approved_at' => now(),
         ]);
         $this->activityLog->log('reject', 'disposals', $archiveDisposal);
+        $this->notification->disposalRejected($archiveDisposal);
 
         return back()->with('success', 'Usulan penyusutan ditolak');
     }
@@ -199,6 +239,7 @@ class DisposalController extends Controller
             'executed_by' => auth()->id(),
         ]);
         $this->activityLog->log('destroy', 'disposals', $archiveDisposal);
+        $this->notification->disposalDestroyed($archiveDisposal);
 
         return back()->with('success', 'Arsip berhasil dimusnahkan');
     }
@@ -217,6 +258,7 @@ class DisposalController extends Controller
             'executed_by' => auth()->id(),
         ]);
         $this->activityLog->log('transfer', 'disposals', $archiveDisposal);
+        $this->notification->disposalTransferred($archiveDisposal);
 
         return back()->with('success', 'Arsip berhasil ditransfer');
     }

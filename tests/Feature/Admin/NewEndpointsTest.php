@@ -6,10 +6,8 @@ use App\Models\ArchiveTag;
 use App\Models\Digitization;
 use App\Models\Disposition;
 use App\Models\IncomingLetter;
-use App\Models\LoginHistory;
 use App\Models\OcrResult;
 use App\Models\SecurityLevel;
-use App\Models\Setting;
 use App\Models\Unit;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -449,9 +447,6 @@ test('settings backup by super_admin', function () {
 });
 
 test('settings restore by super_admin', function () {
-    // Create a setting first so there's something to log
-    Setting::create(['key' => 'app_name', 'value' => 'SIADI', 'group' => 'general']);
-
     $response = $this->actingAs($this->superAdmin)
         ->post(route('admin.settings.restore'));
 
@@ -642,34 +637,12 @@ test('all notifications can be marked as read', function () {
 
 // ==================== MONITORING ====================
 
-test('monitoring activities page displayed', function () {
+test('audit logs page displayed', function () {
     $response = $this->actingAs($this->superAdmin)
-        ->get(route('admin.monitoring.activities'));
+        ->get(route('admin.audit-logs.index'));
 
     $response->assertOk();
-    $response->assertInertia(fn (Assert $page) => $page->component('admin/monitoring/activities'));
-});
-
-// ==================== LOGIN HISTORY ====================
-
-test('login history page displayed', function () {
-    LoginHistory::create([
-        'user_id' => $this->superAdmin->id,
-        'ip_address' => '127.0.0.1',
-        'user_agent' => 'Test',
-        'status' => 'success',
-        'login_at' => now(),
-    ]);
-
-    $response = $this->actingAs($this->superAdmin)
-        ->get(route('admin.monitoring.login-history'));
-
-    $response->assertOk();
-    $response->assertInertia(fn (Assert $page) => $page->component('admin/monitoring/login-history'));
-});
-
-test('guest redirected for login history', function () {
-    $this->get(route('admin.monitoring.login-history'))->assertRedirect(route('login'));
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/audit-logs/index'));
 });
 
 // ==================== GUEST ====================
@@ -679,8 +652,8 @@ test('guest redirected for dashboard variants', function () {
     $this->get(route('admin.dashboard.arsip'))->assertRedirect(route('login'));
 });
 
-test('guest redirected for monitoring', function () {
-    $this->get(route('admin.monitoring.activities'))->assertRedirect(route('login'));
+test('guest redirected for audit logs', function () {
+    $this->get(route('admin.audit-logs.index'))->assertRedirect(route('login'));
 });
 
 test('guest redirected for tags', function () {

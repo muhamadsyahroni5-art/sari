@@ -599,17 +599,25 @@ export default function BorrowsIndex({
               Menampilkan {borrows.from}-{borrows.to} dari {borrows.total}
             </span>
             <div className="flex gap-2">
-              {Array.from({ length: borrows.last_page }, (_, i) => i + 1).map((page) => (
-                <Link
-                  key={page}
-                  href={`/admin/borrows?page=${page}`}
-                  className={`active:bg-primary inline-flex h-8 w-8 items-center justify-center rounded-md text-sm ${
-                    page === borrows.current_page ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
-                  }`}
-                >
-                  {page}
-                </Link>
-              ))}
+              {Array.from({ length: borrows.last_page }, (_, i) => i + 1).map((page) => {
+                const params = new URLSearchParams();
+                params.set('page', String(page));
+                if (filters?.search) params.set('search', filters.search);
+                if (filters?.status) params.set('status', filters.status);
+                if (filters?.date_from) params.set('date_from', filters.date_from);
+                if (filters?.date_to) params.set('date_to', filters.date_to);
+                return (
+                  <Link
+                    key={page}
+                    href={`/admin/borrows?${params.toString()}`}
+                    className={`active:bg-primary inline-flex h-8 w-8 items-center justify-center rounded-md text-sm ${
+                      page === borrows.current_page ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
+                    }`}
+                  >
+                    {page}
+                  </Link>
+                );
+              })}
             </div>
           </div>
         )}

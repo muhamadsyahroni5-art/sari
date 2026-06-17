@@ -1,11 +1,13 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import CardBox from '@/components/shared/CardBox';
+import ConfirmDialog from '@/components/confirm-dialog';
 import FlashMessages from '@/components/flash-messages';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Icon } from '@iconify/react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Surat Menyurat', href: '/admin/dispositions' },
@@ -47,9 +49,17 @@ const statusConfig: Record<string, { label: string; classes: string }> = {
 export default function DispositionsShow({ disposition }: { disposition: Disposition }) {
     const flash = usePage().props.flash as Record<string, string> | undefined;
     const status = statusConfig[disposition.status] ?? { label: disposition.status, classes: 'bg-muted text-muted-foreground' };
+    const [confirmOpen, setConfirmOpen] = useState(false);
+    const [confirmAction, setConfirmAction] = useState<(() => void) | null>(null);
 
-    function handleComplete() { router.post(`/admin/dispositions/${disposition.id}/complete`); }
-    function handleCancel() { router.post(`/admin/dispositions/${disposition.id}/cancel`); }
+    function handleComplete() {
+        setConfirmAction(() => () => router.post(`/admin/dispositions/${disposition.id}/complete`));
+        setConfirmOpen(true);
+    }
+    function handleCancel() {
+        setConfirmAction(() => () => router.post(`/admin/dispositions/${disposition.id}/cancel`));
+        setConfirmOpen(true);
+    }
 
     const deadline = disposition.deadline_tindak_lanjut ? new Date(disposition.deadline_tindak_lanjut) : null;
     const isOverdue = deadline && deadline < new Date() && disposition.status !== 'completed' && disposition.status !== 'cancelled';
@@ -196,6 +206,14 @@ export default function DispositionsShow({ disposition }: { disposition: Disposi
                     </div>
                 </div>
             </div>
+
+            <ConfirmDialog
+                open={confirmOpen}
+                onOpenChange={setConfirmOpen}
+                title="Konfirmasi Tindakan"
+                description="Apakah Anda yakin ingin melanjutkan tindakan ini?"
+                onConfirm={() => { if (confirmAction) confirmAction(); setConfirmOpen(false); }}
+            />
         </AppLayout>
     );
 }

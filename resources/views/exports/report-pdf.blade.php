@@ -47,7 +47,7 @@
     @endif
 
     <div class="footer">
-        Sistem Informasi Arsip Dinamis (SIADI)
+        {{ $sharedAppName }} — {{ $sharedAppDescription }}
     </div>
 </body>
 </html>

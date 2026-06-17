@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Services\ActivityLogService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class SettingController extends Controller
 {
@@ -15,31 +18,78 @@ class SettingController extends Controller
         private readonly ActivityLogService $activityLog,
     ) {}
 
-    public function index()
+    public function index(): Response
     {
         $settings = Setting::all()->groupBy('group');
 
+        $backupFiles = collect(Storage::files('backups'))
+            ->map(fn ($path) => [
+                'name' => basename($path),
+                'size' => Storage::size($path),
+                'last_modified' => Storage::lastModified($path),
+            ])
+            ->sortByDesc('last_modified')
+            ->values();
+
+        $lastBackup = Setting::where('key', 'last_backup')->first();
+
         return Inertia::render('admin/settings/index', [
             'settings' => $settings,
+            'backupFiles' => $backupFiles,
+            'lastBackup' => $lastBackup?->value,
+            'systemInfo' => [
+                'php_version' => PHP_VERSION,
+                'laravel_version' => app()->version(),
+                'database' => config('database.default'),
+                'environment' => app()->environment(),
+                'debug_mode' => config('app.debug'),
+            ],
         ]);
     }
 
-    public function update(Request $request)
+    public function update(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'key' => 'required|string',
-            'value' => 'nullable|string',
-        ]);
+        $key = $request->input('key');
+
+        $rules = ['key' => 'required|string'];
+
+        if (in_array($key, ['app_logo', 'app_favicon'])) {
+            $rules['value'] = 'nullable';
+        } else {
+            $rules['value'] = 'nullable|string';
+        }
+
+        $data = $request->validate($rules);
+
+        $value = $data['value'] ?? '';
+
+        if (in_array($key, ['app_logo', 'app_favicon'])) {
+            if ($request->hasFile('value')) {
+                $file = $request->file('value');
+                $ext = $file->getClientOriginalExtension();
+                $filename = $key.'.'.$ext;
+                $path = $file->storeAs('uploads/settings', $filename, 'public');
+                $value = Storage::disk('public')->url($path);
+            } elseif ($value === '' || $value === null) {
+                $setting = Setting::where('key', $key)->first();
+                if ($setting?->value) {
+                    $oldPath = str_replace(Storage::disk('public')->url(''), '', $setting->value);
+                    if (Storage::disk('public')->exists($oldPath)) {
+                        Storage::disk('public')->delete($oldPath);
+                    }
+                }
+            }
+        }
 
         Setting::updateOrCreate(
-            ['key' => $data['key']],
-            ['value' => $data['value']]
+            ['key' => $key],
+            ['value' => $value],
         );
 
         return back()->with('success', 'Pengaturan berhasil disimpan');
     }
 
-    public function backup()
+    public function backup(): RedirectResponse
     {
         $filename = 'backup-'.now()->format('Y-m-d-H-i-s').'.sql';
         $path = 'backups/'.$filename;
@@ -53,7 +103,7 @@ class SettingController extends Controller
 
         Setting::updateOrCreate(
             ['key' => 'last_backup'],
-            ['value' => now()->toDateTimeString(), 'group' => 'system', 'deskripsi' => $filename]
+            ['value' => now()->toDateTimeString(), 'group' => 'system', 'deskripsi' => $filename],
         );
 
         $this->activityLog->log('backup', 'settings', Setting::where('key', 'last_backup')->first(), 'Database backup created: '.$filename);
@@ -61,18 +111,22 @@ class SettingController extends Controller
         return back()->with('success', 'Backup berhasil dibuat: '.$filename);
     }
 
-    public function restore()
+    public function restore(Request $request): RedirectResponse
     {
-        $lastBackup = Setting::where('key', 'last_backup')->first();
-        if (! $lastBackup || ! $lastBackup->deskripsi) {
-            return back()->with('error', 'Tidak ada file backup ditemukan');
-        }
+        $filename = $request->input('file');
 
-        $filename = $lastBackup->deskripsi;
-        $path = 'backups/'.$filename;
-
-        if (! Storage::exists($path)) {
-            return back()->with('error', 'File backup tidak ditemukan: '.$filename);
+        if ($filename) {
+            $path = 'backups/'.$filename;
+            if (! Storage::exists($path)) {
+                return back()->with('error', 'File backup tidak ditemukan: '.$filename);
+            }
+        } else {
+            $lastBackup = Setting::where('key', 'last_backup')->first();
+            if (! $lastBackup || ! $lastBackup->deskripsi) {
+                return back()->with('error', 'Tidak ada file backup ditemukan');
+            }
+            $filename = $lastBackup->deskripsi;
+            $path = 'backups/'.$filename;
         }
 
         $connection = config('database.default');
@@ -82,9 +136,38 @@ class SettingController extends Controller
             return back()->with('error', 'Restore gagal: '.$result);
         }
 
-        $this->activityLog->log('restore', 'settings', $lastBackup, 'Database restored from: '.$filename);
+        $subject = Setting::where('key', 'last_backup')->first() ?? new Setting;
+        $this->activityLog->log('restore', 'settings', $subject, 'Database restored from: '.$filename);
 
         return back()->with('success', 'Restore berhasil dari: '.$filename);
+    }
+
+    public function deleteBackup(string $filename): RedirectResponse
+    {
+        $path = 'backups/'.$filename;
+        if (! Storage::exists($path)) {
+            return back()->with('error', 'File backup tidak ditemukan');
+        }
+
+        Storage::delete($path);
+
+        return back()->with('success', 'File backup berhasil dihapus: '.$filename);
+    }
+
+    public function clearCache(): RedirectResponse
+    {
+        Artisan::call('cache:clear');
+        Artisan::call('config:clear');
+        Artisan::call('view:clear');
+
+        $this->activityLog->log('clear_cache', 'settings', new Setting, 'Application cache cleared');
+
+        return back()->with('success', 'Cache berhasil dibersihkan');
+    }
+
+    private function getBackupPath(string $path): string
+    {
+        return Storage::disk('local')->path($path);
     }
 
     private function performBackup(string $connection, string $path): true|string
@@ -97,7 +180,7 @@ class SettingController extends Controller
                 return 'SQLite in-memory database cannot be backed up via file copy';
             }
             if (file_exists($dbPath)) {
-                copy($dbPath, storage_path('app/'.$path));
+                copy($dbPath, $this->getBackupPath($path));
 
                 return true;
             }
@@ -114,7 +197,7 @@ class SettingController extends Controller
                 escapeshellarg((string) $config['username']),
                 ! empty($config['password']) ? '--password='.escapeshellarg($config['password']) : '',
                 escapeshellarg($config['database']),
-                escapeshellarg(storage_path('app/'.$path))
+                escapeshellarg($this->getBackupPath($path))
             );
 
             $output = null;
@@ -136,7 +219,7 @@ class SettingController extends Controller
             if ($dbPath === ':memory:') {
                 return 'SQLite in-memory database cannot be restored via file copy';
             }
-            copy(storage_path('app/'.$path), $dbPath);
+            copy($this->getBackupPath($path), $dbPath);
 
             return true;
         }
@@ -150,7 +233,7 @@ class SettingController extends Controller
                 escapeshellarg((string) $config['username']),
                 ! empty($config['password']) ? '--password='.escapeshellarg($config['password']) : '',
                 escapeshellarg($config['database']),
-                escapeshellarg(storage_path('app/'.$path))
+                escapeshellarg($this->getBackupPath($path))
             );
 
             $output = null;
@@ -172,7 +255,6 @@ class SettingController extends Controller
         $xamppPaths = [
             "C:\\xampp\\mysql\\bin\\$name.exe",
         ];
-        $unixPath = "/usr/bin/$name";
 
         foreach ([...$laragonPaths, ...$xamppPaths] as $p) {
             if (file_exists($p)) {

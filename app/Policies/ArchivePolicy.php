@@ -28,12 +28,12 @@ class ArchivePolicy
 
     public function update(User $user, Archive $archive): bool
     {
-        return $user->can('archives.update') && $archive->status === ArchiveStatus::Draft->value;
+        return $user->can('archives.update') && $archive->status === ArchiveStatus::Draft;
     }
 
     public function delete(User $user, Archive $archive): bool
     {
-        return $user->can('archives.delete') && $archive->status === ArchiveStatus::Draft->value;
+        return $user->can('archives.delete') && $archive->status === ArchiveStatus::Draft;
     }
 
     public function approve(User $user, Archive $archive): bool

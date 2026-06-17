@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\DigitizationStatus;
 use App\Models\Digitization;
 use App\Models\User;
 
@@ -20,7 +21,7 @@ class DigitizationPolicy
     public function update(User $user, Digitization $digitization): bool
     {
         return $user->can('digitizations.update')
-            && in_array($digitization->status?->value ?? $digitization->status, ['register', 'revision']);
+            && in_array($digitization->status?->value ?? $digitization->status, [DigitizationStatus::Register->value, DigitizationStatus::Revision->value]);
     }
 
     public function verify(User $user, Digitization $digitization): bool
@@ -56,7 +57,7 @@ class DigitizationPolicy
     public function delete(User $user, Digitization $digitization): bool
     {
         return $user->can('digitizations.delete')
-            && in_array($digitization->status?->value ?? $digitization->status, ['register', 'revision']);
+            && in_array($digitization->status?->value ?? $digitization->status, [DigitizationStatus::Register->value, DigitizationStatus::Revision->value]);
     }
 
     public function report(User $user, Digitization $digitization): bool

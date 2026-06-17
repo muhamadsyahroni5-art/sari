@@ -1,79 +1,138 @@
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Icon } from '@iconify/react';
-import { Link } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import SimpleBar from 'simplebar-react';
 import 'simplebar-react/dist/simplebar.min.css';
 
-const notifications = [
-    {
-        avatar: 'https://ui-avatars.com/api/?name=Roman&background=6366f1&color=fff',
-        title: 'Roman Joined the Team!',
-        subtitle: 'Congratulate him',
-    },
-    {
-        avatar: 'https://ui-avatars.com/api/?name=Salma&background=f59e0b&color=fff',
-        title: 'New message',
-        subtitle: 'Salma sent you new message',
-    },
-    {
-        avatar: 'https://ui-avatars.com/api/?name=Bianca&background=10b981&color=fff',
-        title: 'Bianca sent payment',
-        subtitle: 'Check your earnings',
-    },
-    {
-        avatar: 'https://ui-avatars.com/api/?name=Jolly&background=ef4444&color=fff',
-        title: 'Jolly completed tasks',
-        subtitle: 'Assign her new tasks',
-    },
-    {
-        avatar: 'https://ui-avatars.com/api/?name=John&background=8b5cf6&color=fff',
-        title: 'John received payment',
-        subtitle: '$230 deducted from account',
-    },
-];
+interface NotificationItem {
+    id: string;
+    type: string;
+    message: string;
+    action_url: string | null;
+    icon: string;
+    read_at: string | null;
+    created_at: string;
+    is_unread: boolean;
+}
 
 export default function Messages() {
+    const [unreadCount, setUnreadCount] = useState(0);
+    const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+    const [open, setOpen] = useState(false);
+
+    function fetchNotifications() {
+        fetch('/admin/notifications/unread')
+            .then((res) => res.json())
+            .then((data) => {
+                setUnreadCount(data.unread_count);
+                setNotifications(data.notifications);
+            })
+            .catch(() => {});
+    }
+
+    useEffect(() => {
+        fetchNotifications();
+        const interval = setInterval(fetchNotifications, 30000);
+        return () => clearInterval(interval);
+    }, []);
+
+    function handleClick(n: NotificationItem) {
+        if (n.is_unread) {
+            router.post(`/admin/notifications/${n.id}/read`, undefined, {
+                preserveState: true,
+                preserveScroll: true,
+                onSuccess: () => {
+                    fetchNotifications();
+                },
+            });
+        }
+        if (n.action_url) {
+            router.visit(n.action_url);
+        }
+        setOpen(false);
+    }
+
+    const iconMap: Record<string, string> = {
+        archive: 'tabler:archive',
+        borrow: 'tabler:book-2',
+        disposal: 'tabler:trash',
+        digitization: 'tabler:scan',
+        disposition: 'tabler:arrow-right-left',
+        mail: 'tabler:mail',
+    };
+
     return (
         <div className="group/menu relative px-4 sm:px-15">
-            <DropdownMenu>
+            <DropdownMenu open={open} onOpenChange={setOpen}>
                 <DropdownMenuTrigger asChild>
                     <div className="relative">
                         <span className="text-foreground dark:text-muted-foreground hover:text-primary dark:hover:text-primary hover:after:bg-lightprimary dark:hover:after:bg-lightprimary group-hover/menu:after:bg-lightprimary group-hover/menu:text-primary relative flex cursor-pointer items-center justify-center rounded-full after:absolute after:-top-1/2 after:h-10 after:w-10 after:rounded-full">
                             <Icon icon="tabler:bell-ringing" height={20} />
                         </span>
-                        <span className="bg-primary absolute -end-[6px] -top-[5px] flex h-2 w-2 items-center justify-center rounded-full text-[10px]"></span>
+                        {unreadCount > 0 && (
+                            <span className="bg-primary absolute -end-[6px] -top-[5px] flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-medium text-white">
+                                {unreadCount > 9 ? '9+' : unreadCount}
+                            </span>
+                        )}
                     </div>
                 </DropdownMenuTrigger>
 
-                <DropdownMenuContent align="end" className="border-border w-screen rounded-sm border py-6 sm:w-[300px]">
+                <DropdownMenuContent align="end" className="border-border w-screen rounded-sm border py-6 sm:w-[360px]">
                     <div className="flex items-center justify-between px-6">
-                        <h3 className="mb-0 text-lg font-semibold">Notification</h3>
-                        <Badge color="primary">5 new</Badge>
+                        <h3 className="mb-0 text-lg font-semibold">Notifikasi</h3>
+                        {unreadCount > 0 && (
+                            <span className="bg-primary/10 text-primary rounded-full px-2.5 py-0.5 text-xs font-medium">
+                                {unreadCount} baru
+                            </span>
+                        )}
                     </div>
 
-                    <SimpleBar className="mt-3 max-h-80">
-                        {notifications.map((item, index) => (
-                            <DropdownMenuItem className="bg-hover group/link flex w-full items-center justify-between px-6 py-3" key={index}>
-                                <Link href="#">
-                                    <div className="flex items-center">
-                                        <span className="relative flex-shrink-0">
-                                            <img src={item.avatar} width={45} height={45} alt={item.title} className="rounded-full" />
+                    {notifications.length > 0 ? (
+                        <SimpleBar className="mt-3 max-h-80">
+                            {notifications.map((n) => (
+                                <DropdownMenuItem
+                                    key={n.id}
+                                    className={`bg-hover group/link flex w-full cursor-pointer items-center gap-3 px-6 py-3 ${n.is_unread ? 'bg-primary/[0.02]' : ''}`}
+                                    onClick={() => handleClick(n)}
+                                >
+                                    <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${
+                                        n.is_unread ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
+                                    }`}>
+                                        <Icon icon={iconMap[n.icon] || 'tabler:bell'} width={16} />
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                        <p className={`truncate text-sm ${n.is_unread ? 'font-semibold' : ''}`}>
+                                            {n.message}
+                                        </p>
+                                        <span className="text-muted-foreground block truncate text-xs">
+                                            {n.created_at}
                                         </span>
-                                        <div className="ps-4">
-                                            <h5 className="group-hover/link:text-primary mb-1 text-sm">{item.title}</h5>
-                                            <span className="text-muted-foreground block truncate text-xs">{item.subtitle}</span>
-                                        </div>
                                     </div>
-                                </Link>
-                            </DropdownMenuItem>
-                        ))}
-                    </SimpleBar>
+                                    {n.is_unread && (
+                                        <span className="bg-primary block size-2 shrink-0 rounded-full" />
+                                    )}
+                                </DropdownMenuItem>
+                            ))}
+                        </SimpleBar>
+                    ) : (
+                        <div className="flex flex-col items-center gap-2 py-10">
+                            <Icon icon="tabler:bell-off" className="text-muted-foreground size-8" />
+                            <p className="text-muted-foreground text-sm">Tidak ada notifikasi</p>
+                        </div>
+                    )}
 
                     <div className="px-6 pt-5">
-                        <Button variant="outline" className="w-full">
-                            See All Notifications
+                        <Button
+                            variant="outline"
+                            className="w-full"
+                            onClick={() => {
+                                setOpen(false);
+                                router.visit('/admin/notifications');
+                            }}
+                        >
+                            Lihat Semua Notifikasi
                         </Button>
                     </div>
                 </DropdownMenuContent>

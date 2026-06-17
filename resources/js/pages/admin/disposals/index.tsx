@@ -445,19 +445,26 @@ export default function DisposalsIndex({ disposals, filters, stats }: { disposal
                                     Menampilkan {disposals.from}-{disposals.to} dari {disposals.total}
                                 </span>
                                 <div className="flex gap-2">
-                                    {Array.from({ length: disposals.last_page }, (_, i) => i + 1).map((page) => (
-                                        <Link
-                                            key={page}
-                                            href={`/admin/disposals?page=${page}`}
-                                            className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm ${
-                                                page === disposals.current_page
-                                                    ? 'bg-primary text-primary-foreground'
-                                                    : 'hover:bg-lightprimary hover:text-primary'
-                                            }`}
-                                        >
-                                            {page}
-                                        </Link>
-                                    ))}
+                                    {Array.from({ length: disposals.last_page }, (_, i) => i + 1).map((page) => {
+                                        const params = new URLSearchParams();
+                                        params.set('page', String(page));
+                                        if (filters?.search) params.set('search', filters.search);
+                                        if (filters?.status) params.set('status', filters.status);
+                                        if (filters?.jenis) params.set('jenis', filters.jenis);
+                                        return (
+                                            <Link
+                                                key={page}
+                                                href={`/admin/disposals?${params.toString()}`}
+                                                className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm ${
+                                                    page === disposals.current_page
+                                                        ? 'bg-primary text-primary-foreground'
+                                                        : 'hover:bg-lightprimary hover:text-primary'
+                                                }`}
+                                            >
+                                                {page}
+                                            </Link>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         )}

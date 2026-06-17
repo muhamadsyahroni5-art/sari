@@ -9,12 +9,14 @@ use App\Http\Requests\UpdateDigitizationRequest;
 use App\Models\Archive;
 use App\Models\Digitization;
 use App\Services\ActivityLogService;
+use App\Services\NotificationService;
 use Inertia\Inertia;
 
 class DigitizationController extends Controller
 {
     public function __construct(
         private readonly ActivityLogService $activityLog,
+        private readonly NotificationService $notification,
     ) {}
 
     public function index()
@@ -32,7 +34,7 @@ class DigitizationController extends Controller
             $query->where('status', $status);
         }
 
-        $digitizations = $query->orderBy('created_at', 'desc')->paginate(20);
+        $digitizations = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
         $stats = [
             'total' => Digitization::count(),
@@ -67,6 +69,7 @@ class DigitizationController extends Controller
             ['created_by' => auth()->id(), 'status' => DigitizationStatus::Register->value]
         ));
         $this->activityLog->log('create', 'digitizations', $digitization);
+        $this->notification->digitizationRegistered($digitization);
 
         return redirect()->route('admin.digitizations.index')
             ->with('success', 'Registrasi alih media berhasil');
@@ -115,6 +118,7 @@ class DigitizationController extends Controller
         $this->validateStatusTransition($digitization, DigitizationStatus::Qc->value);
         $digitization->update(['status' => DigitizationStatus::Verification->value]);
         $this->activityLog->log('verify', 'digitizations', $digitization);
+        $this->notification->digitizationVerified($digitization);
 
         return back()->with('success', 'Dokumen telah diverifikasi');
     }
@@ -129,6 +133,7 @@ class DigitizationController extends Controller
             'verified_at' => now(),
         ]);
         $this->activityLog->log('approve', 'digitizations', $digitization);
+        $this->notification->digitizationApproved($digitization);
 
         return back()->with('success', 'Dokumen alih media disetujui');
     }
@@ -139,6 +144,7 @@ class DigitizationController extends Controller
         $this->validateStatusTransition($digitization, DigitizationStatus::Verification->value);
         $digitization->update(['status' => DigitizationStatus::Revision->value]);
         $this->activityLog->log('reject', 'digitizations', $digitization);
+        $this->notification->digitizationRejected($digitization);
 
         return back()->with('success', 'Dokumen dikembalikan ke revisi');
     }
@@ -192,6 +198,7 @@ class DigitizationController extends Controller
         ]);
         $digitization->update(['status' => DigitizationStatus::Qc->value]);
         $this->activityLog->log('qc_approve', 'digitizations', $digitization);
+        $this->notification->digitizationQcApproved($digitization);
 
         return back()->with('success', 'QC lulus');
     }
@@ -207,6 +214,7 @@ class DigitizationController extends Controller
         ]);
         $digitization->update(['status' => DigitizationStatus::Revision->value]);
         $this->activityLog->log('qc_reject', 'digitizations', $digitization);
+        $this->notification->digitizationQcRejected($digitization);
 
         return back()->with('success', 'QC ditolak, dokumen dikembalikan ke revisi');
     }

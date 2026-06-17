@@ -23,10 +23,18 @@ class UserController extends Controller
     {
         $users = User::with(['unit', 'position', 'roles'])
             ->orderBy('name')
-            ->paginate(20);
+            ->paginate(20)->withQueryString();
+
+        $stats = [
+            'total' => User::count(),
+            'active' => User::where('is_active', true)->count(),
+            'inactive' => User::where('is_active', false)->count(),
+            'roles' => Role::count(),
+        ];
 
         return Inertia::render('admin/users/index', [
             'users' => $users,
+            'stats' => $stats,
         ]);
     }
 
@@ -43,19 +51,27 @@ class UserController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:255',
+            'nip' => 'nullable|string|max:30|unique:users,nip',
+            'pangkat' => 'nullable|string|max:100',
+            'telepon' => 'nullable|string|max:20',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:8',
             'kode_unit' => 'nullable|exists:units,kode_unit',
             'position_id' => 'nullable|exists:positions,id',
             'role' => 'required|exists:roles,name',
+            'is_active' => 'nullable|boolean',
         ]);
 
         $user = User::create([
             'name' => $data['name'],
+            'nip' => $data['nip'] ?? null,
+            'pangkat' => $data['pangkat'] ?? null,
+            'telepon' => $data['telepon'] ?? null,
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
-            'kode_unit' => $data['kode_unit'],
-            'position_id' => $data['position_id'],
+            'kode_unit' => $data['kode_unit'] ?? null,
+            'position_id' => $data['position_id'] ?? null,
+            'is_active' => $data['is_active'] ?? true,
         ]);
         $user->assignRole($data['role']);
 
@@ -81,6 +97,9 @@ class UserController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:255',
+            'nip' => 'nullable|string|max:30|unique:users,nip,'.$user->id,
+            'pangkat' => 'nullable|string|max:100',
+            'telepon' => 'nullable|string|max:20',
             'email' => 'required|email|unique:users,email,'.$user->id,
             'kode_unit' => 'nullable|exists:units,kode_unit',
             'position_id' => 'nullable|exists:positions,id',

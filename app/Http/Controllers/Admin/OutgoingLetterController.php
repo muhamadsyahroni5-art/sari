@@ -13,6 +13,7 @@ use App\Services\ActivityLogService;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
@@ -52,14 +53,14 @@ class OutgoingLetterController extends Controller
             $query->whereDate('tanggal_surat', '<=', $sampai);
         }
 
-        $letters = $query->orderBy('created_at', 'desc')->paginate(20);
+        $letters = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
         $stats = [
             'total' => OutgoingLetter::count(),
-            'draft' => OutgoingLetter::where('status', 'draft')->count(),
-            'review' => OutgoingLetter::where('status', 'review')->count(),
-            'approval' => OutgoingLetter::whereIn('status', ['approval', 'signed'])->count(),
-            'sent' => OutgoingLetter::where('status', 'sent')->count(),
+            'draft' => OutgoingLetter::where('status', LetterStatus::Draft->value)->count(),
+            'review' => OutgoingLetter::where('status', LetterStatus::Review->value)->count(),
+            'approval' => OutgoingLetter::whereIn('status', [LetterStatus::Approval->value, LetterStatus::Signed->value])->count(),
+            'sent' => OutgoingLetter::where('status', LetterStatus::Sent->value)->count(),
         ];
 
         return Inertia::render('admin/outgoing-letters/index', [
@@ -86,8 +87,13 @@ class OutgoingLetterController extends Controller
         ));
 
         if ($request->hasFile('files')) {
+            $request->validate([
+                'files' => 'array|max:10',
+                'files.*' => 'file|mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png|max:20480',
+            ]);
             foreach ($request->file('files') as $uploadedFile) {
-                $storedName = now()->format('Ymd_His').'_'.pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME);
+                $extension = $uploadedFile->getClientOriginalExtension();
+                $storedName = now()->format('Ymd_His').'_'.pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME).($extension ? '.'.$extension : '');
                 $filePath = $uploadedFile->storeAs('outgoing-letters/'.$letter->id, $storedName);
 
                 $letter->files()->create([
@@ -126,7 +132,7 @@ class OutgoingLetterController extends Controller
         $this->authorize('update', $outgoingLetter);
 
         return Inertia::render('admin/outgoing-letters/edit', [
-            'letter' => $outgoingLetter,
+            'letter' => $outgoingLetter->load('files'),
             'classifications' => ArchiveClassification::where('is_active', true)->get(),
             'units' => Unit::where('status', 'aktif')->get(),
         ]);
@@ -138,8 +144,13 @@ class OutgoingLetterController extends Controller
         $outgoingLetter->update($request->validated());
 
         if ($request->hasFile('files')) {
+            $request->validate([
+                'files' => 'array|max:10',
+                'files.*' => 'file|mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png|max:20480',
+            ]);
             foreach ($request->file('files') as $uploadedFile) {
-                $storedName = now()->format('Ymd_His').'_'.pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME);
+                $extension = $uploadedFile->getClientOriginalExtension();
+                $storedName = now()->format('Ymd_His').'_'.pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME).($extension ? '.'.$extension : '');
                 $filePath = $uploadedFile->storeAs('outgoing-letters/'.$outgoingLetter->id, $storedName);
 
                 $outgoingLetter->files()->create([
@@ -204,7 +215,13 @@ class OutgoingLetterController extends Controller
             'status' => LetterStatus::Signed->value,
             'signed_by' => auth()->id(),
             'signed_at' => now(),
-            'nomor_surat' => 'SK/'.now()->format('Y').'/'.str_pad(OutgoingLetter::whereYear('created_at', now()->year)->count() + 1, 4, '0', STR_PAD_LEFT),
+            'nomor_surat' => DB::transaction(function () {
+                $last = OutgoingLetter::whereYear('created_at', now()->year)
+                    ->lockForUpdate()
+                    ->count();
+
+                return 'SK/'.now()->format('Y').'/'.str_pad($last + 1, 4, '0', STR_PAD_LEFT);
+            }),
         ]);
         $this->activityLog->log('sign', 'outgoing_letters', $outgoingLetter);
 
@@ -238,7 +255,7 @@ class OutgoingLetterController extends Controller
         $this->authorize('update', $outgoingLetter);
 
         $request->validate([
-            'file' => ['required', 'file', 'max:20480'],
+            'file' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png', 'max:20480'],
         ]);
 
         $uploadedFile = $request->file('file');
@@ -309,9 +326,7 @@ class OutgoingLetterController extends Controller
         $filename = 'buku-agenda-surat-keluar-'.now()->format('Y-m-d').'.xlsx';
         $tempPath = storage_path('app/temp/'.$filename);
 
-        if (! is_dir(dirname($tempPath))) {
-            mkdir(dirname($tempPath), 0755, true);
-        }
+        Storage::makeDirectory('temp');
 
         $writer = new Writer;
         $writer->openToFile($tempPath);

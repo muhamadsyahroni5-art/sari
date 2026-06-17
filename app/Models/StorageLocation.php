@@ -19,10 +19,7 @@ class StorageLocation extends Model
 
     protected function casts(): array
     {
-        return [
-            'created_at' => 'datetime',
-            'updated_at' => 'datetime',
-        ];
+        return [];
     }
 
     protected $appends = ['display_name'];

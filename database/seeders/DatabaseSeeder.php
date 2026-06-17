@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             AdminUserSeeder::class,
             ArchiveSeeder::class,
             AddMasterDataPermissionsSeeder::class,
+            SettingSeeder::class,
         ]);
     }
 }

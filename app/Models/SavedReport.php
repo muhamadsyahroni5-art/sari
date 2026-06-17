@@ -5,23 +5,26 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class LoginHistory extends Model
+class SavedReport extends Model
 {
     use HasFactory;
 
     protected $fillable = [
         'user_id',
-        'ip_address',
-        'user_agent',
-        'status',
-        'catatan',
-        'login_at',
+        'type',
+        'format',
+        'title',
+        'parameters',
+        'filename',
+        'file_path',
+        'file_size',
+        'downloaded_count',
     ];
 
     protected function casts(): array
     {
         return [
-            'login_at' => 'datetime',
+            'parameters' => 'json',
         ];
     }
 

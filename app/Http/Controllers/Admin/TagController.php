@@ -26,7 +26,7 @@ class TagController extends Controller
         }
 
         $tags = $query->orderBy('nama_tag')
-            ->paginate(20);
+            ->paginate(20)->withQueryString();
 
         $totalTags = ArchiveTag::count();
         $totalArchives = Archive::count();

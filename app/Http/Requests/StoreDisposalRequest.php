@@ -33,7 +33,7 @@ class StoreDisposalRequest extends FormRequest
                 return;
             }
 
-            if ($archive->status->value !== ArchiveStatus::Inactive->value) {
+            if ($archive->status !== ArchiveStatus::Inactive) {
                 $validator->errors()->add('archive_id', 'Arsip harus berstatus Inaktif sebelum dapat diusulkan penyusutan.');
             }
 

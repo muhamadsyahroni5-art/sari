@@ -17,6 +17,10 @@ const breadcrumbs: BreadcrumbItem[] = [
 interface KlasifikasiOption { kode_klasifikasi: string; nama_klasifikasi: string }
 interface UnitOption { kode_unit: string; nama_unit: string }
 
+interface IncomingLetterFile {
+    id: number; nama_file: string; file_path: string; original_name: string; file_size: number;
+}
+
 interface IncomingLetter {
     id: number;
     nomor_agenda: string;
@@ -34,6 +38,7 @@ interface IncomingLetter {
     tembusan: string | null;
     lampiran: string | null;
     catatan: string | null;
+    files?: IncomingLetterFile[];
 }
 
 export default function IncomingLettersEdit({ letter, classifications, units }: { letter: IncomingLetter; classifications: KlasifikasiOption[]; units: UnitOption[] }) {
@@ -363,6 +368,26 @@ export default function IncomingLettersEdit({ letter, classifications, units }: 
                     <CardBox title="File Terlampir" subtitle="Tambah file digital surat (opsional)">
                         <div className="p-6">
                             <div className="space-y-3">
+                                {letter.files && letter.files.length > 0 && (
+                                    <div className="mb-4 space-y-2">
+                                        <p className="text-muted-foreground text-xs font-medium">File yang sudah ada:</p>
+                                        {letter.files.map((f) => (
+                                            <div key={f.id} className="bg-muted/50 flex items-center gap-3 rounded-lg px-4 py-2.5">
+                                                <FileText className="text-muted-foreground size-4 shrink-0" />
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="truncate text-sm font-medium">{f.original_name}</p>
+                                                    <p className="text-muted-foreground text-xs">{f.file_size ? formatFileSize(f.file_size) : ''}</p>
+                                                </div>
+                                                <a
+                                                    href={`/admin/incoming-letters/${letter.id}/files/${f.id}/download`}
+                                                    className="text-primary hover:text-primary/80 shrink-0 transition-colors"
+                                                >
+                                                    <Icon icon="solar:download-linear" className="size-4" />
+                                                </a>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
                                 {files.length > 0 && (
                                     <div className="mb-4 space-y-2">
                                         {files.map((file, i) => (

@@ -32,7 +32,7 @@ class ClassificationController extends Controller
             $query->where('is_active', request('is_active'));
         }
 
-        $classifications = $query->orderBy('kode_klasifikasi')->paginate(20);
+        $classifications = $query->orderBy('kode_klasifikasi')->paginate(20)->withQueryString();
 
         $totalClassifications = ArchiveClassification::count();
         $activeClassifications = ArchiveClassification::where('is_active', true)->count();
@@ -121,7 +121,7 @@ class ClassificationController extends Controller
         ]);
 
         if (! isset($data['is_active'])) {
-            $data['is_active'] = false;
+            $data['is_active'] = true;
         }
 
         $classification->update($data);

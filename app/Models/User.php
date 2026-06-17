@@ -6,6 +6,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
@@ -18,6 +19,7 @@ class User extends Authenticatable
         'nip',
         'pangkat',
         'telepon',
+        'photo',
         'email',
         'password',
         'kode_unit',
@@ -29,6 +31,8 @@ class User extends Authenticatable
         'password',
         'remember_token',
     ];
+
+    protected $appends = ['photo_url'];
 
     protected function casts(): array
     {
@@ -49,13 +53,13 @@ class User extends Authenticatable
         return $this->belongsTo(Position::class);
     }
 
-    public function loginHistories()
-    {
-        return $this->hasMany(LoginHistory::class);
-    }
-
     public function activityLogs()
     {
         return $this->hasMany(ActivityLog::class);
+    }
+
+    public function getPhotoUrlAttribute(): ?string
+    {
+        return $this->photo ? Storage::disk('public')->url($this->photo) : null;
     }
 }

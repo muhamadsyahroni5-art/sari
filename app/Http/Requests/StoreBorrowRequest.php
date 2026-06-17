@@ -2,8 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ArchiveStatus;
+use App\Models\Archive;
 use App\Models\ArchiveBorrow;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class StoreBorrowRequest extends FormRequest
 {
@@ -25,6 +28,21 @@ class StoreBorrowRequest extends FormRequest
             'unit_peminjam' => ['required', 'string', 'max:255'],
             'telepon_peminjam' => ['nullable', 'string', 'max:50'],
             'bukti_peminjaman' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx', 'max:5120'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                $archive = Archive::find($this->input('archive_id'));
+                if ($archive && $archive->status !== ArchiveStatus::Active) {
+                    $validator->errors()->add(
+                        'archive_id',
+                        'Arsip dengan status "'.$archive->status->value.'" tidak dapat dipinjam. Hanya arsip dengan status active yang bisa dipinjam.'
+                    );
+                }
+            },
         ];
     }
 

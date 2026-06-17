@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\ArchiveStatus;
 use App\Enums\BorrowStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ApproveBorrowRequest;
@@ -12,6 +13,7 @@ use App\Http\Requests\UpdateBorrowRequest;
 use App\Models\Archive;
 use App\Models\ArchiveBorrow;
 use App\Services\ActivityLogService;
+use App\Services\NotificationService;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Http\Request;
@@ -23,6 +25,7 @@ class BorrowController extends Controller
 {
     public function __construct(
         private readonly ActivityLogService $activityLog,
+        private readonly NotificationService $notification,
     ) {}
 
     public function index()
@@ -63,7 +66,7 @@ class BorrowController extends Controller
             ->when(request('date_from'), fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
             ->when(request('date_to'), fn ($q, $d) => $q->whereDate('created_at', '<=', $d))
             ->orderBy('created_at', 'desc')
-            ->paginate(20)
+            ->paginate(20)->withQueryString()
             ->through(fn ($b) => [
                 'id' => $b->id,
                 'status' => $b->status->value,
@@ -114,7 +117,7 @@ class BorrowController extends Controller
 
         return Inertia::render('admin/borrows/create', [
             'archives' => Archive::select('id', 'judul_arsip', 'nomor_arsip')
-                ->where('status', 'active')
+                ->where('status', ArchiveStatus::Active->value)
                 ->orderBy('judul_arsip')
                 ->get(),
         ]);
@@ -146,6 +149,7 @@ class BorrowController extends Controller
 
         $borrow->recordHistory(BorrowStatus::Requested, BorrowStatus::Requested, 'Permintaan peminjaman diajukan');
         $this->activityLog->log('request', 'borrows', $borrow);
+        $this->notification->borrowRequested($borrow);
 
         return redirect()->route('admin.borrows.index')
             ->with('success', 'Permintaan peminjaman berhasil diajukan');
@@ -297,6 +301,8 @@ class BorrowController extends Controller
 
     public function approve(ApproveBorrowRequest $request, ArchiveBorrow $archiveBorrow)
     {
+        $this->authorize('approve', $archiveBorrow);
+
         if (! $archiveBorrow->bukti_peminjaman) {
             return back()->with('error', 'Bukti peminjaman harus diupload sebelum menyetujui');
         }
@@ -311,6 +317,7 @@ class BorrowController extends Controller
 
         $archiveBorrow->recordHistory($oldStatus, BorrowStatus::Approved, $request->input('catatan_persetujuan'));
         $this->activityLog->log('approve', 'borrows', $archiveBorrow);
+        $this->notification->borrowApproved($archiveBorrow);
 
         return back()->with('success', 'Peminjaman berhasil disetujui');
     }
@@ -334,6 +341,8 @@ class BorrowController extends Controller
 
     public function reject(RejectBorrowRequest $request, ArchiveBorrow $archiveBorrow)
     {
+        $this->authorize('reject', $archiveBorrow);
+
         $oldStatus = $archiveBorrow->status;
 
         $archiveBorrow->update([
@@ -348,6 +357,7 @@ class BorrowController extends Controller
 
         $archiveBorrow->recordHistory($oldStatus, BorrowStatus::NeedsRevision, $historyKeterangan);
         $this->activityLog->log('reject', 'borrows', $archiveBorrow);
+        $this->notification->borrowNeedsRevision($archiveBorrow);
 
         return back()->with('success', 'Peminjaman ditolak, pengirim dapat merevisi dan mengajukan ulang');
     }
@@ -361,12 +371,15 @@ class BorrowController extends Controller
 
         $archiveBorrow->recordHistory($oldStatus, BorrowStatus::Rejected, 'Penolakan diterima');
         $this->activityLog->log('accept_rejection', 'borrows', $archiveBorrow);
+        $this->notification->borrowRejected($archiveBorrow);
 
         return back()->with('success', 'Penolakan peminjaman telah diterima');
     }
 
     public function return(ReturnBorrowRequest $request, ArchiveBorrow $archiveBorrow)
     {
+        $this->authorize('return', $archiveBorrow);
+
         $oldStatus = $archiveBorrow->status;
 
         $archiveBorrow->update([
@@ -377,6 +390,7 @@ class BorrowController extends Controller
 
         $archiveBorrow->recordHistory($oldStatus, BorrowStatus::Returned, $request->input('catatan_persetujuan'));
         $this->activityLog->log('return', 'borrows', $archiveBorrow);
+        $this->notification->borrowReturned($archiveBorrow);
 
         return back()->with('success', 'Arsip berhasil dikembalikan');
     }
@@ -387,25 +401,31 @@ class BorrowController extends Controller
 
         $ids = request('ids', []);
         $count = 0;
-
-        $total = count($ids);
         $skipped = 0;
 
-        ArchiveBorrow::whereIn('id', $ids)
+        $eligible = ArchiveBorrow::whereIn('id', $ids)
             ->where('status', BorrowStatus::Requested)
             ->whereNotNull('bukti_peminjaman')
-            ->each(function (ArchiveBorrow $borrow) use (&$count) {
-                $oldStatus = $borrow->status;
-                $borrow->update([
-                    'status' => BorrowStatus::Approved,
-                    'disetujui_by' => auth()->id(),
-                ]);
-                $borrow->recordHistory($oldStatus, BorrowStatus::Approved, 'Disetujui secara massal');
-                $this->activityLog->log('approve', 'borrows', $borrow);
-                $count++;
-            });
+            ->pluck('id');
 
-        $skipped = $total - $count;
+        $total = count($eligible);
+
+        if ($total > 0) {
+            ArchiveBorrow::whereIn('id', $eligible)->update([
+                'status' => BorrowStatus::Approved,
+                'disetujui_by' => auth()->id(),
+            ]);
+
+            ArchiveBorrow::whereIn('id', $eligible)->chunk(100, function ($borrows) use (&$count) {
+                foreach ($borrows as $borrow) {
+                    $borrow->recordHistory(BorrowStatus::Requested, BorrowStatus::Approved, 'Disetujui secara massal');
+                    $this->activityLog->log('approve', 'borrows', $borrow);
+                    $count++;
+                }
+            });
+        }
+
+        $skipped = count($ids) - $total;
         $msg = "{$count} peminjaman berhasil disetujui";
         if ($skipped) {
             $msg .= ", {$skipped} dilewati karena belum upload bukti";
@@ -421,18 +441,26 @@ class BorrowController extends Controller
         $ids = request('ids', []);
         $count = 0;
 
-        ArchiveBorrow::whereIn('id', $ids)
+        $eligible = ArchiveBorrow::whereIn('id', $ids)
             ->where('status', BorrowStatus::Requested)
-            ->each(function (ArchiveBorrow $borrow) use (&$count) {
-                $oldStatus = $borrow->status;
-                $borrow->update([
-                    'status' => BorrowStatus::Rejected,
-                    'disetujui_by' => auth()->id(),
-                ]);
-                $borrow->recordHistory($oldStatus, BorrowStatus::Rejected, 'Ditolak secara massal');
-                $this->activityLog->log('reject', 'borrows', $borrow);
-                $count++;
+            ->pluck('id');
+
+        $total = count($eligible);
+
+        if ($total > 0) {
+            ArchiveBorrow::whereIn('id', $eligible)->update([
+                'status' => BorrowStatus::Rejected,
+                'disetujui_by' => auth()->id(),
+            ]);
+
+            ArchiveBorrow::whereIn('id', $eligible)->chunk(100, function ($borrows) use (&$count) {
+                foreach ($borrows as $borrow) {
+                    $borrow->recordHistory(BorrowStatus::Requested, BorrowStatus::Rejected, 'Ditolak secara massal');
+                    $this->activityLog->log('reject', 'borrows', $borrow);
+                    $count++;
+                }
             });
+        }
 
         return back()->with('success', "{$count} peminjaman berhasil ditolak");
     }

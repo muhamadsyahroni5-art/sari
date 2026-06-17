@@ -89,7 +89,7 @@ class RolePermissionSeeder extends Seeder
                 'outgoing_letters.view', 'outgoing_letters.create', 'outgoing_letters.update', 'outgoing_letters.delete',
                 'outgoing_letters.review', 'outgoing_letters.export',
                 'dispositions.view', 'dispositions.create', 'dispositions.update', 'dispositions.complete',
-'borrows.view', 'borrows.request', 'borrows.approve', 'borrows.reject', 'borrows.return', 'borrows.delete', 'borrows.export',
+                'borrows.view', 'borrows.request', 'borrows.approve', 'borrows.reject', 'borrows.return', 'borrows.delete', 'borrows.export',
                 'disposals.view', 'disposals.create', 'disposals.update', 'disposals.submit', 'disposals.approve',
                 'disposals.reject', 'disposals.generate_report',
                 'reports.view', 'reports.export_pdf', 'reports.export_excel', 'reports.print',

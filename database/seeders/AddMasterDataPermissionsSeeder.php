@@ -52,19 +52,19 @@ class AddMasterDataPermissionsSeeder extends Seeder
         ];
 
         foreach ($assignments as $roleName => $perms) {
-            if (!isset($roles[$roleName])) {
+            if (! isset($roles[$roleName])) {
                 continue;
             }
             $roleId = $roles[$roleName];
             foreach ($perms as $permName) {
-                if (!isset($rolePermissions[$permName])) {
+                if (! isset($rolePermissions[$permName])) {
                     continue;
                 }
                 $exists = DB::table('role_has_permissions')
                     ->where('permission_id', $rolePermissions[$permName])
                     ->where('role_id', $roleId)
                     ->exists();
-                if (!$exists) {
+                if (! $exists) {
                     DB::table('role_has_permissions')->insert([
                         'permission_id' => $rolePermissions[$permName],
                         'role_id' => $roleId,

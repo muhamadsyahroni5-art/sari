@@ -27,7 +27,7 @@ function hasPermission(permissions: string[] | undefined, item: SidebarItem): bo
 }
 
 export function AppSidebar({ onClose }: { onClose?: () => void }) {
-    const { auth } = usePage<SharedData>().props;
+    const { auth, appLogo, name } = usePage<SharedData>().props;
     const page = usePage();
     const permissions = auth.permissions ?? [];
     const { theme } = useTheme();
@@ -118,20 +118,17 @@ export function AppSidebar({ onClose }: { onClose?: () => void }) {
         { title: 'Usulan Penyusutan', url: '/admin/disposals', icon: 'solar:trash-bin-trash-linear', perm: 'disposals.view' },
 
         { heading: 'LAPORAN & EXPORT' },
-        { title: 'Arsip', url: '/admin/reports/archives', icon: 'solar:document-linear', perm: 'reports.view' },
-        { title: 'Alih Media', url: '/admin/reports/digitizations', icon: 'solar:monitor-linear', perm: 'reports.view' },
-        { title: 'Peminjaman', url: '/admin/reports/borrowings', icon: 'solar:book-linear', perm: 'reports.view' },
-        { title: 'Penyusutan', url: '/admin/reports/disposals', icon: 'solar:trash-bin-trash-linear', perm: 'reports.view' },
-        { title: 'Export PDF', url: '/admin/reports/export-pdf', icon: 'solar:file-text-linear', perm: 'reports.export_pdf' },
-        { title: 'Export Excel', url: '/admin/reports/export-excel', icon: 'solar:export-linear', perm: 'reports.export_excel' },
+        { title: 'Dashboard Laporan', url: '/admin/reports', icon: 'solar:chart-2-linear', perm: 'reports.view', exact: true },
+        { title: 'Generate Laporan', url: '/admin/reports/generate', icon: 'solar:file-text-linear', perm: 'reports.export_pdf' },
+        { title: 'Laporan Tersimpan', url: '/admin/reports/saved', icon: 'solar:archive-down-linear', perm: 'reports.view' },
+        { title: 'Jadwal Laporan', url: '/admin/reports/schedules', icon: 'solar:calendar-linear', perm: 'reports.view' },
+        { title: 'Template', url: '/admin/reports/templates', icon: 'solar:copy-linear', perm: 'reports.view' },
 
         { heading: 'SISTEM' },
         { title: 'User', url: '/admin/users', icon: 'solar:users-group-rounded-linear', perm: 'users.view' },
         { title: 'Role', url: '/admin/roles', icon: 'solar:shield-check-linear', perm: 'roles.view' },
-        { title: 'Notifikasi', url: '/admin/notifications', icon: 'solar:bell-linear', perm: 'notifications.view' },
         { title: 'Audit Trail', url: '/admin/audit-logs', icon: 'solar:clock-circle-linear', perm: 'audit_logs.view' },
-        { title: 'Aktivitas User', url: '/admin/monitoring/activities', icon: 'solar:user-heart-linear', perm: 'audit_logs.view' },
-        { title: 'Riwayat Login', url: '/admin/monitoring/login-history', icon: 'solar:login-2-linear', perm: 'settings.view' },
+
         { title: 'Pengaturan', url: '/admin/settings', icon: 'solar:settings-linear', perm: 'settings.view' },
     ];
 
@@ -146,12 +143,18 @@ export function AppSidebar({ onClose }: { onClose?: () => void }) {
             className="border-border dark:border-border bg-sidebar dark:bg-sidebar fixed top-0 left-0 z-10 h-screen border"
         >
             <div className="line-clamp-1 flex min-h-[50px] w-[253px] items-center justify-start overflow-hidden px-6 py-2 overflow-ellipsis whitespace-nowrap">
-                <Link href="/" className="flex w-[40px] overflow-visible" style={{ textDecoration: 'none' }}>
+                <Link href="/" className="flex overflow-visible" style={{ textDecoration: 'none' }}>
                     <div className="flex items-center gap-2">
-                        <div className="bg-primary flex h-8 w-8 items-center justify-center rounded-lg">
-                            <span className="text-sm font-bold text-white">S</span>
-                        </div>
-                        <span className="text-sidebar-foreground text-lg font-bold">SIADI</span>
+                        {appLogo ? (
+                            <img src={appLogo} alt={name} className="h-9 w-auto" />
+                        ) : (
+                            <>
+                                <div className="bg-primary flex h-8 w-8 items-center justify-center rounded-lg">
+                                    <span className="text-sm font-bold text-white">{name.charAt(0)}</span>
+                                </div>
+                                <span className="text-sidebar-foreground text-lg font-bold">{name}</span>
+                            </>
+                        )}
                     </div>
                 </Link>
             </div>

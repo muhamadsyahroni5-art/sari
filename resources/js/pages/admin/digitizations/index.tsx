@@ -404,19 +404,25 @@ export default function DigitizationsIndex({
                                     {Array.from(
                                         { length: digitizations.last_page },
                                         (_, i) => i + 1,
-                                    ).map((page) => (
-                                        <Link
-                                            key={page}
-                                            href={`/admin/digitizations?page=${page}${filters?.search ? '&search=' + filters.search : ''}${filters?.status ? '&status=' + filters.status : ''}`}
-                                            className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium ${
-                                                page === digitizations.current_page
-                                                    ? 'bg-primary text-primary-foreground'
-                                                    : 'text-muted-foreground hover:bg-lightprimary hover:text-primary'
-                                            }`}
-                                        >
-                                            {page}
-                                        </Link>
-                                    ))}
+                                    ).map((page) => {
+                                        const params = new URLSearchParams();
+                                        params.set('page', String(page));
+                                        if (filters?.search) params.set('search', filters.search);
+                                        if (filters?.status) params.set('status', filters.status);
+                                        return (
+                                            <Link
+                                                key={page}
+                                                href={`/admin/digitizations?${params.toString()}`}
+                                                className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium ${
+                                                    page === digitizations.current_page
+                                                        ? 'bg-primary text-primary-foreground'
+                                                        : 'text-muted-foreground hover:bg-lightprimary hover:text-primary'
+                                                }`}
+                                            >
+                                                {page}
+                                            </Link>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         )}

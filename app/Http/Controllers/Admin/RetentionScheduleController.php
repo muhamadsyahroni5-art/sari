@@ -35,7 +35,7 @@ class RetentionScheduleController extends Controller
             $query->where('is_active', request('is_active'));
         }
 
-        $retentions = $query->orderBy('created_at', 'desc')->paginate(20);
+        $retentions = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
         $totalRetentions = RetentionSchedule::count();
         $activeRetentions = RetentionSchedule::where('is_active', true)->count();
@@ -94,6 +94,10 @@ class RetentionScheduleController extends Controller
             'is_active' => 'nullable|boolean',
         ]);
 
+        if ($data['retensi_aktif_tahun'] + $data['retensi_inaktif_tahun'] === 0) {
+            return back()->withErrors(['retensi_aktif_tahun' => 'Total masa retensi (aktif + inaktif) minimal 1 tahun'])->withInput();
+        }
+
         if (! isset($data['is_active'])) {
             $data['is_active'] = true;
         }
@@ -134,8 +138,12 @@ class RetentionScheduleController extends Controller
             'is_active' => 'nullable|boolean',
         ]);
 
+        if ($data['retensi_aktif_tahun'] + $data['retensi_inaktif_tahun'] === 0) {
+            return back()->withErrors(['retensi_aktif_tahun' => 'Total masa retensi (aktif + inaktif) minimal 1 tahun'])->withInput();
+        }
+
         if (! isset($data['is_active'])) {
-            $data['is_active'] = false;
+            $data['is_active'] = true;
         }
 
         $classification = ArchiveClassification::findOrFail($data['classification_id']);

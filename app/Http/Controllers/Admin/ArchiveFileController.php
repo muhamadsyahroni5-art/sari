@@ -8,6 +8,7 @@ use App\Models\ArchiveFile;
 use App\Models\ArchiveVersion;
 use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
@@ -22,7 +23,7 @@ class ArchiveFileController extends Controller
         $this->authorize('create', ArchiveFile::class);
 
         $validated = $request->validate([
-            'file' => 'required|file|max:102400',
+            'file' => 'required|file|mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png,tiff|max:102400',
             'nama_file' => 'nullable|string|max:255',
             'is_primary' => 'nullable|boolean',
             'urutan' => 'nullable|integer|min:0',
@@ -121,17 +122,19 @@ class ArchiveFileController extends Controller
 
         $archiveFile->load('archive');
 
-        $lastVersion = $archiveFile->versions()->max('versi');
+        DB::transaction(function () use ($archiveFile) {
+            $lastVersion = $archiveFile->versions()->lockForUpdate()->max('versi');
 
-        ArchiveVersion::create([
-            'archive_file_id' => $archiveFile->id,
-            'versi' => ($lastVersion ?? 0) + 1,
-            'file_path' => $archiveFile->file_path,
-            'file_hash' => $archiveFile->file_hash,
-            'file_size' => $archiveFile->file_size,
-            'catatan_perubahan' => 'Restored version from file',
-            'created_by' => auth()->id(),
-        ]);
+            ArchiveVersion::create([
+                'archive_file_id' => $archiveFile->id,
+                'versi' => ($lastVersion ?? 0) + 1,
+                'file_path' => $archiveFile->file_path,
+                'file_hash' => $archiveFile->file_hash,
+                'file_size' => $archiveFile->file_size,
+                'catatan_perubahan' => 'Restored version from file',
+                'created_by' => auth()->id(),
+            ]);
+        });
 
         $this->activityLog->log('restore_version', 'archive_files', $archiveFile, 'Version restored for archive file');
 

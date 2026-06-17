@@ -20,6 +20,9 @@ const profileItems = [
 
 export default function Profile() {
     const { auth } = usePage<SharedData>().props;
+    const user = auth.user as Record<string, unknown>;
+    const photoUrl = user.photo_url as string | undefined;
+    const avatarSrc = photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name as string)}&background=random`;
 
     const handleLogout = () => {
         router.post(route('logout'));
@@ -31,8 +34,8 @@ export default function Profile() {
                 <DropdownMenuTrigger asChild>
                     <span className="hover:text-primary hover:bg-lightprimary group-hover/menu:bg-lightprimary group-hover/menu:text-primary flex cursor-pointer items-center justify-center rounded-full">
                         <img
-                            src={`https://ui-avatars.com/api/?name=${encodeURIComponent(auth.user.name)}&background=random`}
-                            alt={auth.user.name}
+                            src={avatarSrc}
+                            alt={user.name as string}
                             height={35}
                             width={35}
                             className="rounded-full"

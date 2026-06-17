@@ -314,19 +314,29 @@ export default function DispositionsIndex({ dispositions, stats, filters, units 
                                     Menampilkan {dispositions.from}-{dispositions.to} dari {dispositions.total}
                                 </span>
                                 <div className="flex gap-2">
-                                    {Array.from({ length: dispositions.last_page }, (_, i) => i + 1).map((page) => (
-                                        <Link
-                                            key={page}
-                                            href={`/admin/dispositions?page=${page}`}
-                                            className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm ${
-                                                page === dispositions.current_page
-                                                    ? 'bg-primary text-primary-foreground'
-                                                    : 'hover:bg-lightprimary hover:text-primary'
-                                            }`}
-                                        >
-                                            {page}
-                                        </Link>
-                                    ))}
+                                    {Array.from({ length: dispositions.last_page }, (_, i) => i + 1).map((page) => {
+                                        const params = new URLSearchParams();
+                                        params.set('page', String(page));
+                                        if (filters?.search) params.set('search', filters.search);
+                                        if (filters?.status) params.set('status', filters.status);
+                                        if (filters?.dari_tanggal) params.set('dari_tanggal', filters.dari_tanggal);
+                                        if (filters?.sampai_tanggal) params.set('sampai_tanggal', filters.sampai_tanggal);
+                                        if (filters?.kepada_kode_unit) params.set('kepada_kode_unit', filters.kepada_kode_unit);
+
+                                        return (
+                                            <Link
+                                                key={page}
+                                                href={`/admin/dispositions?${params.toString()}`}
+                                                className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium ${
+                                                    page === dispositions.current_page
+                                                        ? 'bg-primary text-primary-foreground'
+                                                        : 'text-muted-foreground hover:bg-lightprimary hover:text-primary'
+                                                }`}
+                                            >
+                                                {page}
+                                            </Link>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         )}

@@ -332,7 +332,7 @@ export default function ArchivesShow({ archive, can }: { archive: Archive; can: 
     const tabs = [
         { key: 'files', label: 'File Terlampir', count: archive.files.length, icon: FileText },
         { key: 'borrows', label: 'Peminjaman', count: archive.borrows.length, icon: BookOpen },
-        { key: 'disposals', label: 'Disposisi', count: archive.disposals.length, icon: Trash2 },
+        { key: 'disposals', label: 'Penyusutan', count: archive.disposals.length, icon: Trash2 },
         { key: 'digitizations', label: 'Digitalisasi', count: archive.digitizations.length, icon: QrCode },
         { key: 'locations', label: 'Riwayat Lokasi', count: archive.locations.length, icon: MapPin },
     ];
@@ -506,109 +506,128 @@ export default function ArchivesShow({ archive, can }: { archive: Archive; can: 
                     <div className="border-ld border-b px-6 py-4">
                         <p className="card-title">Informasi Arsip</p>
                     </div>
-                    <div className="grid gap-x-8 gap-y-5 p-6 sm:grid-cols-2 lg:grid-cols-3">
-                        <div className="space-y-1">
-                            <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Klasifikasi</p>
-                            <p className="text-sm font-medium">{archive.classification?.nama_klasifikasi ?? '-'}</p>
-                            <p className="text-muted-foreground text-[10px]">{archive.kode_klasifikasi}</p>
-                        </div>
-                        <div className="space-y-1">
-                            <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Unit / Pengolah</p>
-                            <p className="text-sm font-medium">{archive.unit?.nama_unit ?? '-'}</p>
-                        </div>
-                        <div className="space-y-1">
-                            <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Tingkat Keamanan</p>
-                            <p className="text-sm font-medium">{archive.security_level?.nama_tingkat ?? '-'}</p>
-                        </div>
-                        {(archive.storage_location || archive.lokasi_fisik) && (
+
+                    <div className="px-6 pt-6 pb-5">
+                        <p className="text-muted-foreground mb-4 text-[11px] font-semibold tracking-[0.1em] uppercase">Klasifikasi &amp; Identitas</p>
+                        <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
                             <div className="space-y-1">
-                                <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Lokasi Penyimpanan</p>
-                                {archive.storage_location ? (
-                                    <div className="space-y-0.5">
-                                        <p className="text-sm font-medium">{archive.storage_location.display_name}</p>
-                                        <div className="text-muted-foreground flex gap-3 text-[10px]">
-                                            {archive.storage_location.ruang && <span>Ruang: {archive.storage_location.ruang}</span>}
-                                            {archive.storage_location.rak && <span>Rak: {archive.storage_location.rak}</span>}
-                                            {archive.storage_location.box && <span>Box: {archive.storage_location.box}</span>}
-                                            {archive.storage_location.map && <span>Map: {archive.storage_location.map}</span>}
+                                <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Klasifikasi</p>
+                                <p className="text-sm font-medium">{archive.classification?.nama_klasifikasi ?? '-'}</p>
+                                <p className="text-muted-foreground text-[10px]">{archive.kode_klasifikasi}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Unit / Pengolah</p>
+                                <p className="text-sm font-medium">{archive.unit?.nama_unit ?? '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Tingkat Keamanan</p>
+                                <p className="text-sm font-medium">{archive.security_level?.nama_tingkat ?? '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Tahun</p>
+                                <p className="text-sm font-medium">{archive.tahun ?? '-'}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="border-ld border-t px-6 py-5">
+                        <p className="text-muted-foreground mb-4 text-[11px] font-semibold tracking-[0.1em] uppercase">Fisik &amp; Penyimpanan</p>
+                        <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+                            <div className="space-y-1">
+                                <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Jumlah</p>
+                                <p className="text-sm font-medium">
+                                    {archive.jumlah_berkas ? `${archive.jumlah_berkas} ${archive.satuan ?? 'Berkas'}` : '-'}
+                                </p>
+                            </div>
+                            {(archive.storage_location || archive.lokasi_fisik) && (
+                                <div className="space-y-1 sm:col-span-3">
+                                    <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Lokasi Penyimpanan</p>
+                                    {archive.storage_location ? (
+                                        <div className="space-y-0.5">
+                                            <p className="text-sm font-medium">{archive.storage_location.display_name}</p>
+                                            <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-0.5 text-[10px]">
+                                                {archive.storage_location.ruang && <span>Ruang: {archive.storage_location.ruang}</span>}
+                                                {archive.storage_location.rak && <span>Rak: {archive.storage_location.rak}</span>}
+                                                {archive.storage_location.box && <span>Box: {archive.storage_location.box}</span>}
+                                                {archive.storage_location.map && <span>Map: {archive.storage_location.map}</span>}
+                                            </div>
                                         </div>
-                                    </div>
-                                ) : (
-                                    <p className="text-sm font-medium">{archive.lokasi_fisik}</p>
-                                )}
-                            </div>
-                        )}
-                        <div className="space-y-1">
-                            <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Boks / Rak</p>
-                            <p className="text-sm font-medium">
-                                {archive.nomor_boks ? `Boks ${archive.nomor_boks}` : '-'}
-                                {archive.nomor_rak ? ` / Rak ${archive.nomor_rak}` : ''}
-                            </p>
-                        </div>
-                        <div className="space-y-1">
-                            <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Jumlah</p>
-                            <p className="text-sm font-medium">
-                                {archive.jumlah_berkas ? `${archive.jumlah_berkas} ${archive.satuan ?? 'Berkas'}` : '-'}
-                            </p>
-                        </div>
-                        {archive.retention_schedule && (
-                            <div className="space-y-1 sm:col-span-2 lg:col-span-3">
-                                <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">JRA — Jadwal Retensi Arsip</p>
-                                <div className="mt-1 flex flex-wrap gap-3">
-                                    <span className="bg-lightprimary text-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
-                                        Aktif: {archive.retention_schedule.retensi_aktif_tahun} thn
-                                    </span>
-                                    <span className="bg-lightwarning text-warning-emphasis inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
-                                        Inaktif: {archive.retention_schedule.retensi_inaktif_tahun} thn
-                                    </span>
-                                    <span
-                                        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${archive.retention_schedule.nasib_akhir === 'permanen' ? 'bg-lightinfo text-info-emphasis' : 'bg-lighterror text-error-emphasis'}`}
-                                    >
-                                        Nasib: {archive.retention_schedule.nasib_akhir}
-                                    </span>
+                                    ) : (
+                                        <div className="space-y-0.5">
+                                            <p className="text-sm font-medium">{archive.lokasi_fisik}</p>
+                                            {(archive.nomor_boks || archive.nomor_rak) && (
+                                                <div className="text-muted-foreground text-[10px]">
+                                                    {archive.nomor_boks && <span>Boks: {archive.nomor_boks}</span>}
+                                                    {archive.nomor_boks && archive.nomor_rak && <span> | </span>}
+                                                    {archive.nomor_rak && <span>Rak: {archive.nomor_rak}</span>}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
-                                {archive.retention_schedule.dasar_pertimbangan && (
-                                    <p className="text-muted-foreground mt-1 text-[10px] italic">{archive.retention_schedule.dasar_pertimbangan}</p>
-                                )}
+                            )}
+                        </div>
+                    </div>
+
+                    {archive.retention_schedule && (
+                        <div className="border-ld border-t px-6 py-5">
+                            <p className="text-muted-foreground mb-4 text-[11px] font-semibold tracking-[0.1em] uppercase">JRA — Jadwal Retensi Arsip</p>
+                            <div className="flex flex-wrap gap-3">
+                                <span className="bg-lightprimary text-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+                                    Aktif: {archive.retention_schedule.retensi_aktif_tahun} thn
+                                </span>
+                                <span className="bg-lightwarning text-warning-emphasis inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+                                    Inaktif: {archive.retention_schedule.retensi_inaktif_tahun} thn
+                                </span>
+                                <span
+                                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${archive.retention_schedule.nasib_akhir === 'permanen' ? 'bg-lightinfo text-info-emphasis' : 'bg-lighterror text-error-emphasis'}`}
+                                >
+                                    Nasib: {archive.retention_schedule.nasib_akhir}
+                                </span>
                             </div>
-                        )}
-                        <div className="space-y-1">
-                            <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Tahun</p>
-                            <p className="text-sm font-medium">{archive.tahun ?? '-'}</p>
+                            {archive.retention_schedule.dasar_pertimbangan && (
+                                <p className="text-muted-foreground mt-2 text-xs italic">{archive.retention_schedule.dasar_pertimbangan}</p>
+                            )}
                         </div>
-                        <div className="space-y-1">
-                            <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Dibuat oleh</p>
-                            <p className="text-sm font-medium">{archive.creator?.name ?? '-'}</p>
-                        </div>
-                        {archive.verified_by && (
+                    )}
+
+                    <div className="border-ld border-t px-6 py-5">
+                        <p className="text-muted-foreground mb-4 text-[11px] font-semibold tracking-[0.1em] uppercase">Audit</p>
+                        <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
                             <div className="space-y-1">
-                                <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Diverifikasi oleh</p>
-                                <p className="text-sm font-medium">{archive.verifier?.name ?? '-'}</p>
+                                <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Dibuat oleh</p>
+                                <p className="text-sm font-medium">{archive.creator?.name ?? '-'}</p>
                             </div>
-                        )}
-                        <div className="space-y-1">
-                            <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Dibuat pada</p>
-                            <p className="text-sm font-medium">{formatDateTime(archive.created_at)}</p>
+                            {archive.verified_by && (
+                                <div className="space-y-1">
+                                    <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Diverifikasi oleh</p>
+                                    <p className="text-sm font-medium">{archive.verifier?.name ?? '-'}</p>
+                                </div>
+                            )}
+                            <div className="space-y-1">
+                                <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Dibuat pada</p>
+                                <p className="text-sm font-medium">{formatDateTime(archive.created_at)}</p>
+                            </div>
                         </div>
                     </div>
 
                     {archive.uraian && (
                         <div className="border-ld border-t px-6 py-5">
-                            <p className="text-muted-foreground mb-1.5 text-xs font-medium tracking-wider uppercase">Uraian</p>
+                            <p className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-[0.1em] uppercase">Uraian</p>
                             <p className="text-sm leading-relaxed">{archive.uraian}</p>
                         </div>
                     )}
 
                     {archive.keterangan && (
                         <div className="border-ld border-t px-6 py-5">
-                            <p className="text-muted-foreground mb-1.5 text-xs font-medium tracking-wider uppercase">Keterangan</p>
+                            <p className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-[0.1em] uppercase">Keterangan</p>
                             <p className="text-sm leading-relaxed">{archive.keterangan}</p>
                         </div>
                     )}
 
                     {archive.tags.length > 0 && (
-                        <div className="border-ld border-t px-6 py-5">
-                            <p className="text-muted-foreground mb-2 text-xs font-medium tracking-wider uppercase">Tag</p>
+                        <div className="border-ld border-t px-6 pt-5 pb-6">
+                            <p className="text-muted-foreground mb-3 text-[11px] font-semibold tracking-[0.1em] uppercase">Tag</p>
                             <div className="flex flex-wrap gap-2">
                                 {archive.tags.map((tag) => (
                                     <span

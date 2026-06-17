@@ -12,9 +12,11 @@ use App\Models\Disposition;
 use App\Models\IncomingLetter;
 use App\Models\Unit;
 use App\Services\ActivityLogService;
+use App\Services\NotificationService;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
@@ -24,6 +26,7 @@ class IncomingLetterController extends Controller
 {
     public function __construct(
         private readonly ActivityLogService $activityLog,
+        private readonly NotificationService $notification,
     ) {}
 
     public function index()
@@ -55,13 +58,13 @@ class IncomingLetterController extends Controller
             $query->where('kode_unit_tujuan', $kode_unit);
         }
 
-        $letters = $query->orderBy('created_at', 'desc')->paginate(20);
+        $letters = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
         $stats = [
             'total' => IncomingLetter::count(),
-            'menunggu' => IncomingLetter::where('status', 'draft')->count(),
-            'diverifikasi' => IncomingLetter::where('status', 'verified')->count(),
-            'diproses' => IncomingLetter::whereIn('status', ['disposition', 'review', 'approval'])->count(),
+            'menunggu' => IncomingLetter::where('status', LetterStatus::Draft->value)->count(),
+            'diverifikasi' => IncomingLetter::where('status', LetterStatus::Verified->value)->count(),
+            'diproses' => IncomingLetter::whereIn('status', [LetterStatus::Disposition->value, LetterStatus::Review->value, LetterStatus::Approval->value])->count(),
         ];
 
         return Inertia::render('admin/incoming-letters/index', [
@@ -88,6 +91,10 @@ class IncomingLetterController extends Controller
         ));
 
         if ($request->hasFile('files')) {
+            $request->validate([
+                'files' => 'array|max:10',
+                'files.*' => 'file|mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png|max:20480',
+            ]);
             foreach ($request->file('files') as $uploadedFile) {
                 $originalName = pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME);
                 $extension = $uploadedFile->getClientOriginalExtension();
@@ -106,6 +113,7 @@ class IncomingLetterController extends Controller
         }
 
         $this->activityLog->log('create', 'incoming_letters', $letter);
+        $this->notification->letterCreated($letter);
 
         return redirect()->route('admin.incoming-letters.index')
             ->with('success', 'Surat masuk berhasil dicatat');
@@ -130,7 +138,7 @@ class IncomingLetterController extends Controller
         $this->authorize('update', $incomingLetter);
 
         return Inertia::render('admin/incoming-letters/edit', [
-            'letter' => $incomingLetter,
+            'letter' => $incomingLetter->load('files'),
             'classifications' => ArchiveClassification::where('is_active', true)->get(),
             'units' => Unit::where('status', 'aktif')->get(),
         ]);
@@ -142,6 +150,10 @@ class IncomingLetterController extends Controller
         $incomingLetter->update($request->validated());
 
         if ($request->hasFile('files')) {
+            $request->validate([
+                'files' => 'array|max:10',
+                'files.*' => 'file|mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png|max:20480',
+            ]);
             foreach ($request->file('files') as $uploadedFile) {
                 $originalName = pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME);
                 $extension = $uploadedFile->getClientOriginalExtension();
@@ -185,6 +197,7 @@ class IncomingLetterController extends Controller
             'verified_at' => now(),
         ]);
         $this->activityLog->log('verify', 'incoming_letters', $incomingLetter);
+        $this->notification->letterVerified($incomingLetter);
 
         return back()->with('success', 'Surat masuk diverifikasi');
     }
@@ -199,21 +212,25 @@ class IncomingLetterController extends Controller
             'deadline_tindak_lanjut' => ['nullable', 'date'],
         ]);
 
-        $disposition = $incomingLetter->dispositions()->create(array_merge(
-            $validated,
-            [
+        $disposition = DB::transaction(function () use ($incomingLetter, $validated) {
+            $lastNumber = Disposition::whereYear('created_at', now()->year)
+                ->lockForUpdate()
+                ->count();
+
+            return $incomingLetter->dispositions()->create([
+                'kepada_kode_unit' => $validated['kepada_kode_unit'],
                 'dari_user_id' => auth()->id(),
                 'status' => DispositionStatus::New->value,
-                'nomor_disposisi' => 'DP/'.now()->format('Y').'/'.str_pad(Disposition::whereYear('created_at', now()->year)->count() + 1, 4, '0', STR_PAD_LEFT),
+                'nomor_disposisi' => 'DP/'.now()->format('Y').'/'.str_pad($lastNumber + 1, 4, '0', STR_PAD_LEFT),
                 'jenis_instruksi' => 'disposisi',
                 'catatan_instruksi' => $validated['catatan_instruksi'] ?? '',
                 'deadline_tindak_lanjut' => $validated['deadline_tindak_lanjut'] ?? null,
-            ]
-        ));
+            ]);
+        });
         $this->activityLog->log('create', 'dispositions', $disposition);
 
-        if ($incomingLetter->status === LetterStatus::Verified->value) {
-            $incomingLetter->update(['status' => LetterStatus::Disposition->value]);
+        if ($incomingLetter->status === LetterStatus::Verified) {
+            $incomingLetter->update(['status' => LetterStatus::Disposition]);
         }
 
         return back()->with('success', 'Disposisi berhasil dikirim');
@@ -233,12 +250,13 @@ class IncomingLetterController extends Controller
         $this->authorize('update', $incomingLetter);
 
         $validated = $request->validate([
-            'file' => ['required', 'file', 'max:20480'],
+            'file' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png', 'max:20480'],
         ]);
 
         $uploadedFile = $request->file('file');
         $originalName = $uploadedFile->getClientOriginalName();
-        $storedName = now()->format('Ymd_His').'_'.pathinfo($originalName, PATHINFO_FILENAME);
+        $extension = $uploadedFile->getClientOriginalExtension();
+        $storedName = now()->format('Ymd_His').'_'.pathinfo($originalName, PATHINFO_FILENAME).($extension ? '.'.$extension : '');
         $filePath = $uploadedFile->storeAs('incoming-letters/'.$incomingLetter->id, $storedName);
 
         $incomingLetter->files()->create([
@@ -330,9 +348,7 @@ class IncomingLetterController extends Controller
         $filename = 'buku-agenda-'.now()->format('Y-m-d').'.xlsx';
         $tempPath = storage_path('app/temp/'.$filename);
 
-        if (! is_dir(dirname($tempPath))) {
-            mkdir(dirname($tempPath), 0755, true);
-        }
+        Storage::makeDirectory('temp');
 
         $writer = new Writer;
         $writer->openToFile($tempPath);

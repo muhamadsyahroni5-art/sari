@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -13,7 +15,7 @@ class AuditLogController extends Controller
     {
         $logs = ActivityLog::with('user')
             ->orderBy('created_at', 'desc')
-            ->paginate(50);
+            ->paginate(50)->withQueryString();
 
         return Inertia::render('admin/audit-logs/index', [
             'logs' => $logs,
@@ -56,5 +58,33 @@ class AuditLogController extends Controller
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="audit-logs-'.now()->format('Ymd-His').'.csv"',
         ]);
+    }
+
+    public function destroy(int $id): RedirectResponse
+    {
+        $log = ActivityLog::findOrFail($id);
+        $log->delete();
+
+        return redirect()->back()->with('success', 'Log berhasil dihapus.');
+    }
+
+    public function bulkDestroy(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'ids' => ['required', 'array'],
+            'ids.*' => ['integer', 'exists:activity_logs,id'],
+        ]);
+
+        $count = ActivityLog::whereIn('id', $request->ids)->delete();
+
+        return redirect()->back()->with('success', $count.' log berhasil dihapus.');
+    }
+
+    public function destroyAll(): RedirectResponse
+    {
+        $count = ActivityLog::count();
+        ActivityLog::truncate();
+
+        return redirect()->back()->with('success', 'Semua '.$count.' log berhasil dihapus.');
     }
 }
