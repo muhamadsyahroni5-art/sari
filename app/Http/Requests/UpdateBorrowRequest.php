@@ -15,11 +15,13 @@ class UpdateBorrowRequest extends FormRequest
     {
         return [
             'alasan_peminjaman' => ['sometimes', 'string', 'max:1000'],
-            'batas_waktu' => ['sometimes', 'date', 'after:today'],
+            'tanggal_pinjam' => ['nullable', 'date'],
+            'batas_waktu' => ['sometimes', 'date', 'after:tanggal_pinjam'],
             'nama_peminjam' => ['sometimes', 'string', 'max:255'],
             'nip_peminjam' => ['nullable', 'string', 'max:50'],
             'unit_peminjam' => ['sometimes', 'string', 'max:255'],
             'telepon_peminjam' => ['nullable', 'string', 'max:50'],
+            'bukti_peminjaman' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx', 'max:5120'],
         ];
     }
 

@@ -131,6 +131,7 @@ test('petugas can request a borrow', function () {
     $response = $this->actingAs($this->petugas)->post(route('admin.borrows.store'), [
         'archive_id' => $archive->id,
         'alasan_peminjaman' => 'Membutuhkan arsip untuk riset',
+        'tanggal_pinjam' => now()->format('Y-m-d'),
         'batas_waktu' => now()->addDays(14)->format('Y-m-d'),
         'nama_peminjam' => 'Ahmad Rizki',
         'unit_peminjam' => 'Badan Pusat Statistik',
@@ -149,7 +150,7 @@ test('petugas can request a borrow', function () {
 test('borrow request validates required fields', function () {
     $response = $this->actingAs($this->petugas)->post(route('admin.borrows.store'), []);
 
-    $response->assertSessionHasErrors(['archive_id', 'alasan_peminjaman', 'batas_waktu', 'nama_peminjam', 'unit_peminjam']);
+    $response->assertSessionHasErrors(['archive_id', 'alasan_peminjaman', 'tanggal_pinjam', 'batas_waktu', 'nama_peminjam', 'unit_peminjam']);
 });
 
 test('borrow request validates batas_waktu must be after today', function () {
@@ -158,6 +159,7 @@ test('borrow request validates batas_waktu must be after today', function () {
     $response = $this->actingAs($this->petugas)->post(route('admin.borrows.store'), [
         'archive_id' => $archive->id,
         'alasan_peminjaman' => 'Test',
+        'tanggal_pinjam' => now()->format('Y-m-d'),
         'batas_waktu' => now()->subDay()->format('Y-m-d'),
         'nama_peminjam' => 'Test',
         'unit_peminjam' => 'Test',
@@ -172,6 +174,7 @@ test('borrow request logs activity', function () {
     $this->actingAs($this->petugas)->post(route('admin.borrows.store'), [
         'archive_id' => $archive->id,
         'alasan_peminjaman' => 'Test activity log',
+        'tanggal_pinjam' => now()->format('Y-m-d'),
         'batas_waktu' => now()->addDays(7)->format('Y-m-d'),
         'nama_peminjam' => 'Test',
         'unit_peminjam' => 'Test',
@@ -195,6 +198,7 @@ test('borrows show page displayed', function () {
 
 test('super admin can approve a borrow request', function () {
     $borrow = makeBorrow($this->petugas);
+    $borrow->update(['bukti_peminjaman' => 'borrows/test.pdf']);
 
     $response = $this->actingAs($this->superAdmin)->post(route('admin.borrows.approve', $borrow), [
         'catatan_persetujuan' => 'Disetujui, silakan pinjam',
@@ -343,6 +347,7 @@ test('petugas cannot approve borrows', function () {
 
 test('pimpinan can approve borrows', function () {
     $borrow = makeBorrow($this->petugas);
+    $borrow->update(['bukti_peminjaman' => 'borrows/test.pdf']);
 
     $response = $this->actingAs($this->pimpinan)->post(route('admin.borrows.approve', $borrow));
 
@@ -357,6 +362,7 @@ test('borrow creates history on request', function () {
     $this->actingAs($this->petugas)->post(route('admin.borrows.store'), [
         'archive_id' => $archive->id,
         'alasan_peminjaman' => 'Test history',
+        'tanggal_pinjam' => now()->format('Y-m-d'),
         'batas_waktu' => now()->addDays(7)->format('Y-m-d'),
         'nama_peminjam' => 'Test',
         'unit_peminjam' => 'Test',
@@ -369,6 +375,7 @@ test('borrow creates history on request', function () {
 
 test('borrow creates history on approve', function () {
     $borrow = makeBorrow($this->petugas);
+    $borrow->update(['bukti_peminjaman' => 'borrows/test.pdf']);
 
     $this->actingAs($this->superAdmin)->post(route('admin.borrows.approve', $borrow));
 

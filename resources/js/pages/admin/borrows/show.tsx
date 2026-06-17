@@ -19,6 +19,7 @@ import {
   Shield,
   Tag,
   Trash2,
+  Upload,
   User,
   UserCheck,
   X,
@@ -72,6 +73,8 @@ interface BorrowDetail {
   batas_waktu: string | null;
   durasi: number | null;
   catatan_persetujuan: string | null;
+  bukti_peminjaman: string | null;
+  bukti_peminjaman_url: string | null;
   created_at: string;
   updated_at: string;
   archive: ArchiveDetail | null;
@@ -122,6 +125,8 @@ export default function BorrowsShow({ borrow }: { borrow: BorrowDetail }) {
   const [actionNote, setActionNote] = useState('');
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectNoteText, setRejectNoteText] = useState('');
+  const [showUploadModal, setShowUploadModal] = useState(false);
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
 
   const canApprove = permissions.includes('borrows.approve');
   const canReturn = permissions.includes('borrows.return');
@@ -262,7 +267,9 @@ export default function BorrowsShow({ borrow }: { borrow: BorrowDetail }) {
                   </div>
                   {borrow.catatan_persetujuan && (
                     <div className="flex justify-between gap-4">
-                      <dt className="text-muted-foreground shrink-0">Catatan</dt>
+                      <dt className="text-muted-foreground shrink-0">
+                        {borrow.status === 'needs_revision' || borrow.status === 'rejected' ? 'Catatan Penolakan' : 'Catatan Persetujuan'}
+                      </dt>
                       <dd className="text-right max-w-[60%]">{borrow.catatan_persetujuan}</dd>
                     </div>
                   )}
@@ -347,18 +354,33 @@ export default function BorrowsShow({ borrow }: { borrow: BorrowDetail }) {
                   <User className="size-4" />
                   Peminjam
                 </h2>
-                <p className="text-sm font-medium">{borrow.nama_peminjam ?? borrow.peminjam?.name ?? '-'}</p>
-                {(borrow.nip_peminjam ?? borrow.peminjam?.nip) && (
-                  <p className="text-muted-foreground mt-1 text-xs">NIP. {borrow.nip_peminjam ?? borrow.peminjam?.nip}</p>
+                <p className="text-sm font-medium">{borrow.nama_peminjam ?? '-'}</p>
+                {borrow.nip_peminjam && (
+                  <p className="text-muted-foreground mt-1 text-xs">NIP. {borrow.nip_peminjam}</p>
                 )}
-                {(borrow.telepon_peminjam ?? borrow.peminjam?.telepon) && (
-                  <p className="text-muted-foreground mt-0.5 text-xs">Telp. {borrow.telepon_peminjam ?? borrow.peminjam?.telepon}</p>
+                {borrow.telepon_peminjam && (
+                  <p className="text-muted-foreground mt-0.5 text-xs">Telp. {borrow.telepon_peminjam}</p>
                 )}
-                {(borrow.unit_peminjam ?? borrow.peminjam?.unit?.nama_unit) && (
-                  <p className="text-muted-foreground mt-0.5 text-xs">{borrow.unit_peminjam ?? borrow.peminjam?.unit?.nama_unit}</p>
+                {borrow.unit_peminjam && (
+                  <p className="text-muted-foreground mt-0.5 text-xs">{borrow.unit_peminjam}</p>
                 )}
               </div>
             </CardBox>
+
+            {borrow.peminjam && (
+              <CardBox>
+                <div className="p-6">
+                  <h2 className="mb-4 flex items-center gap-2 text-base font-semibold">
+                    <User className="size-4" />
+                    Petugas Input
+                  </h2>
+                  <p className="text-sm font-medium">{borrow.peminjam.name}</p>
+                  {borrow.peminjam.nip && (
+                    <p className="text-muted-foreground mt-1 text-xs">NIP. {borrow.peminjam.nip}</p>
+                  )}
+                </div>
+              </CardBox>
+            )}
 
             {borrow.penyetuju && (
               <CardBox>
@@ -375,6 +397,70 @@ export default function BorrowsShow({ borrow }: { borrow: BorrowDetail }) {
               </CardBox>
             )}
 
+            {borrow.bukti_peminjaman && (
+              <CardBox>
+                <div className="p-6">
+                  <h2 className="mb-4 flex items-center gap-2 text-base font-semibold">
+                    <FileText className="size-4" />
+                    Bukti Peminjaman
+                  </h2>
+                  <a
+                    href={borrow.bukti_peminjaman_url ?? '#'}
+                    target="_blank"
+                    className="bg-primary/10 text-primary hover:bg-primary/20 inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-medium transition-all"
+                    rel="noreferrer"
+                  >
+                    <FileText className="size-4" />
+                    {borrow.bukti_peminjaman.split('/').pop()}
+                  </a>
+                  {(isCreator && (borrow.status === 'requested' || borrow.status === 'needs_revision') || canApprove) && (
+                    <button
+                      onClick={() => { setUploadFile(null); setShowUploadModal(true); }}
+                      className="hover:bg-muted mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors"
+                    >
+                      <Upload className="size-4" />
+                      Ganti Bukti
+                    </button>
+                  )}
+                </div>
+              </CardBox>
+            )}
+
+            {!borrow.bukti_peminjaman && (borrow.status === 'requested' || borrow.status === 'needs_revision') && isCreator && (
+              <CardBox>
+                <div className="p-6">
+                  <h2 className="mb-4 flex items-center gap-2 text-base font-semibold">
+                    <Upload className="size-4" />
+                    Bukti Peminjaman
+                  </h2>
+                  <p className="text-muted-foreground mb-3 text-xs">
+                    Cetak surat peminjaman, minta tanda tangan, lalu upload scan sebagai bukti
+                  </p>
+                  <button
+                    onClick={() => { setUploadFile(null); setShowUploadModal(true); }}
+                    className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all"
+                  >
+                    <Upload className="size-4" />
+                    Upload Bukti
+                  </button>
+                </div>
+              </CardBox>
+            )}
+
+            {!borrow.bukti_peminjaman && borrow.status === 'requested' && canApprove && !isCreator && (
+              <CardBox>
+                <div className="p-6">
+                  <h2 className="mb-4 flex items-center gap-2 text-base font-semibold">
+                    <Upload className="size-4" />
+                    Bukti Peminjaman
+                  </h2>
+                  <p className="text-warning-emphasis bg-warning/10 rounded-md p-3 text-xs">
+                    Menunggu petugas upload bukti peminjaman sebelum dapat disetujui
+                  </p>
+                </div>
+              </CardBox>
+            )}
+
             <CardBox>
               <div className="p-6">
                 <h2 className="mb-4 flex items-center gap-2 text-base font-semibold">
@@ -382,7 +468,7 @@ export default function BorrowsShow({ borrow }: { borrow: BorrowDetail }) {
                   Aksi
                 </h2>
                 <div className="space-y-2">
-                  {borrow.status === 'requested' && canApprove && (
+                  {borrow.status === 'requested' && canApprove && borrow.bukti_peminjaman && (
                     <>
                       <button
                         onClick={() => promptAction('approve')}
@@ -539,6 +625,58 @@ export default function BorrowsShow({ borrow }: { borrow: BorrowDetail }) {
                 className="bg-red-600 hover:bg-red-700 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white transition-all active:scale-95"
               >
                 Ya, tolak
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {showUploadModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowUploadModal(false)} />
+          <div className="border-border relative mx-4 w-full max-w-md rounded-2xl border bg-white p-6 shadow-2xl dark:bg-gray-900">
+            <div className="mb-4 flex items-center gap-4">
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-blue-100 dark:bg-blue-900/30">
+                <Upload className="size-6 text-blue-600 dark:text-blue-400" />
+              </div>
+              <div>
+                <h3 className="text-base font-semibold">Upload Bukti Peminjaman</h3>
+                <p className="text-muted-foreground mt-0.5 text-sm">
+                  Upload scan surat peminjaman yang sudah ditandatangani
+                </p>
+              </div>
+            </div>
+            <div className="mb-4">
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
+                className="border-input focus:ring-ring w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:outline-none file:bg-primary/10 file:text-primary file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:px-3 file:py-1.5 file:text-xs file:font-medium hover:file:bg-primary/20"
+              />
+              {!uploadFile && (
+                <p className="text-muted-foreground mt-1.5 text-xs">Pilih file PDF, JPG, PNG, atau DOC (maks. 5MB)</p>
+              )}
+            </div>
+            <div className="flex items-center justify-end gap-3">
+              <button
+                onClick={() => setShowUploadModal(false)}
+                className="hover:bg-muted inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors"
+              >
+                Batal
+              </button>
+              <button
+                disabled={!uploadFile}
+                onClick={() => {
+                  if (!uploadFile) return;
+                  const formData = new FormData();
+                  formData.append('bukti_peminjaman', uploadFile);
+                  router.post(`/admin/borrows/${borrow.id}/upload-bukti`, formData);
+                  setShowUploadModal(false);
+                  setUploadFile(null);
+                }}
+                className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all active:scale-95 disabled:opacity-50"
+              >
+                <Upload className="size-4" />
+                Upload
               </button>
             </div>
           </div>

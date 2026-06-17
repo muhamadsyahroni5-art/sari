@@ -27,6 +27,7 @@ class ArchiveBorrow extends Model
         'nip_peminjam',
         'unit_peminjam',
         'telepon_peminjam',
+        'bukti_peminjaman',
     ];
 
     protected function casts(): array

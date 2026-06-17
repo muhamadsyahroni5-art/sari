@@ -14,6 +14,9 @@ use App\Models\ArchiveBorrow;
 use App\Services\ActivityLogService;
 use Dompdf\Dompdf;
 use Dompdf\Options;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class BorrowController extends Controller
@@ -117,11 +120,27 @@ class BorrowController extends Controller
 
     public function store(StoreBorrowRequest $request)
     {
+        $data = $request->validated();
+
+        unset($data['bukti_peminjaman']);
+
         $borrow = ArchiveBorrow::create([
-            ...$request->validated(),
+            ...$data,
             'peminjam_id' => auth()->id(),
             'status' => BorrowStatus::Requested,
         ]);
+
+        if ($request->hasFile('bukti_peminjaman')) {
+            $file = $request->file('bukti_peminjaman');
+            $extension = $file->getClientOriginalExtension();
+
+            $nama = Str::slug($borrow->nama_peminjam ?? 'unknown', '_');
+            $archive = Archive::find($borrow->archive_id);
+            $kodeArsip = $archive ? str_replace('/', '-', $archive->nomor_arsip ?? 'unknown') : 'unknown';
+
+            $filename = "{$nama}_{$kodeArsip}_{$borrow->id}.{$extension}";
+            $borrow->update(['bukti_peminjaman' => $file->storeAs('borrows', $filename, 'public')]);
+        }
 
         $borrow->recordHistory(BorrowStatus::Requested, BorrowStatus::Requested, 'Permintaan peminjaman diajukan');
         $this->activityLog->log('request', 'borrows', $borrow);
@@ -158,6 +177,8 @@ class BorrowController extends Controller
             'nip_peminjam' => $archiveBorrow->nip_peminjam,
             'unit_peminjam' => $archiveBorrow->unit_peminjam,
             'telepon_peminjam' => $archiveBorrow->telepon_peminjam,
+            'bukti_peminjaman' => $archiveBorrow->bukti_peminjaman,
+            'bukti_peminjaman_url' => $archiveBorrow->bukti_peminjaman ? Storage::disk('public')->url($archiveBorrow->bukti_peminjaman) : null,
             'created_at' => $archiveBorrow->created_at->format('Y-m-d H:i'),
             'updated_at' => $archiveBorrow->updated_at->format('Y-m-d H:i'),
             'archive' => $archiveBorrow->archive ? [
@@ -207,11 +228,15 @@ class BorrowController extends Controller
                 'id' => $archiveBorrow->id,
                 'status' => $archiveBorrow->status->value,
                 'alasan_peminjaman' => $archiveBorrow->alasan_peminjaman,
+                'tanggal_pinjam' => $archiveBorrow->tanggal_pinjam?->format('Y-m-d'),
                 'batas_waktu' => $archiveBorrow->batas_waktu?->format('Y-m-d'),
                 'nama_peminjam' => $archiveBorrow->nama_peminjam,
                 'nip_peminjam' => $archiveBorrow->nip_peminjam,
                 'unit_peminjam' => $archiveBorrow->unit_peminjam,
                 'telepon_peminjam' => $archiveBorrow->telepon_peminjam,
+                'bukti_peminjaman' => $archiveBorrow->bukti_peminjaman,
+                'bukti_peminjaman_url' => $archiveBorrow->bukti_peminjaman ? Storage::disk('public')->url($archiveBorrow->bukti_peminjaman) : null,
+                'catatan_persetujuan' => $archiveBorrow->catatan_persetujuan,
                 'archive' => $archiveBorrow->archive ? [
                     'judul_arsip' => $archiveBorrow->archive->judul_arsip,
                     'nomor_arsip' => $archiveBorrow->archive->nomor_arsip,
@@ -223,7 +248,27 @@ class BorrowController extends Controller
     public function update(UpdateBorrowRequest $request, ArchiveBorrow $archiveBorrow)
     {
         $old = $archiveBorrow->replicate();
-        $archiveBorrow->update($request->validated());
+        $data = $request->validated();
+
+        if ($request->hasFile('bukti_peminjaman')) {
+            if ($archiveBorrow->bukti_peminjaman) {
+                Storage::disk('public')->delete($archiveBorrow->bukti_peminjaman);
+            }
+
+            $file = $request->file('bukti_peminjaman');
+            $extension = $file->getClientOriginalExtension();
+
+            $nama = Str::slug($archiveBorrow->nama_peminjam ?? 'unknown', '_');
+            $archive = $archiveBorrow->archive;
+            $kodeArsip = $archive ? str_replace('/', '-', $archive->nomor_arsip ?? 'unknown') : 'unknown';
+
+            $filename = "{$nama}_{$kodeArsip}_{$archiveBorrow->id}.{$extension}";
+            $data['bukti_peminjaman'] = $file->storeAs('borrows', $filename, 'public');
+        } else {
+            unset($data['bukti_peminjaman']);
+        }
+
+        $archiveBorrow->update($data);
 
         if ($archiveBorrow->status === BorrowStatus::NeedsRevision && auth()->id() === $archiveBorrow->peminjam_id) {
             $oldStatus = $archiveBorrow->status;
@@ -250,6 +295,10 @@ class BorrowController extends Controller
 
     public function approve(ApproveBorrowRequest $request, ArchiveBorrow $archiveBorrow)
     {
+        if (! $archiveBorrow->bukti_peminjaman) {
+            return back()->with('error', 'Bukti peminjaman harus diupload sebelum menyetujui');
+        }
+
         $oldStatus = $archiveBorrow->status;
 
         $archiveBorrow->update([
@@ -321,8 +370,12 @@ class BorrowController extends Controller
         $ids = request('ids', []);
         $count = 0;
 
+        $total = count($ids);
+        $skipped = 0;
+
         ArchiveBorrow::whereIn('id', $ids)
             ->where('status', BorrowStatus::Requested)
+            ->whereNotNull('bukti_peminjaman')
             ->each(function (ArchiveBorrow $borrow) use (&$count) {
                 $oldStatus = $borrow->status;
                 $borrow->update([
@@ -335,7 +388,13 @@ class BorrowController extends Controller
                 $count++;
             });
 
-        return back()->with('success', "{$count} peminjaman berhasil disetujui");
+        $skipped = $total - $count;
+        $msg = "{$count} peminjaman berhasil disetujui";
+        if ($skipped) {
+            $msg .= ", {$skipped} dilewati karena belum upload bukti";
+        }
+
+        return back()->with('success', $msg);
     }
 
     public function bulkReject()
@@ -412,6 +471,35 @@ class BorrowController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.$filename.'"',
         ]);
+    }
+
+    public function uploadBukti(Request $request, ArchiveBorrow $archiveBorrow)
+    {
+        $this->authorize('update', $archiveBorrow);
+
+        $data = $request->validate([
+            'bukti_peminjaman' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx', 'max:5120'],
+        ]);
+
+        $old = $archiveBorrow->replicate();
+
+        if ($archiveBorrow->bukti_peminjaman) {
+            Storage::disk('public')->delete($archiveBorrow->bukti_peminjaman);
+        }
+
+        $file = $request->file('bukti_peminjaman');
+        $extension = $file->getClientOriginalExtension();
+        $nama = Str::slug($archiveBorrow->nama_peminjam ?? 'unknown', '_');
+        $archive = $archiveBorrow->archive;
+        $kodeArsip = $archive ? str_replace('/', '-', $archive->nomor_arsip ?? 'unknown') : 'unknown';
+        $filename = "{$nama}_{$kodeArsip}_{$archiveBorrow->id}.{$extension}";
+        $path = $file->storeAs('borrows', $filename, 'public');
+
+        $archiveBorrow->update(['bukti_peminjaman' => $path]);
+
+        $this->activityLog->log('upload_bukti', 'borrows', $archiveBorrow, null, $old->toArray(), $archiveBorrow->toArray());
+
+        return redirect()->back()->with('success', 'Bukti peminjaman berhasil diupload');
     }
 
     public function printLetter(ArchiveBorrow $archiveBorrow)

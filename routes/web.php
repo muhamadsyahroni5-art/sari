@@ -182,6 +182,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::post('borrows/{archiveBorrow}/reject', [BorrowController::class, 'reject'])->name('borrows.reject');
     Route::post('borrows/{archiveBorrow}/accept-rejection', [BorrowController::class, 'acceptRejection'])->name('borrows.accept-rejection');
     Route::post('borrows/{archiveBorrow}/return', [BorrowController::class, 'return'])->name('borrows.return');
+    Route::post('borrows/{archiveBorrow}/upload-bukti', [BorrowController::class, 'uploadBukti'])->name('borrows.upload-bukti');
     Route::get('borrows/{archiveBorrow}/print-letter', [BorrowController::class, 'printLetter'])->name('borrows.print-letter');
     Route::get('borrows/export/pdf', [BorrowController::class, 'exportPdf'])->name('borrows.export-pdf');
     Route::post('borrows/bulk/approve', [BorrowController::class, 'bulkApprove'])->name('borrows.bulk-approve');

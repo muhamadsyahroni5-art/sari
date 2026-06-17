@@ -131,6 +131,8 @@ export default function BorrowsIndex({
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; label: string } | null>(null);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [bulkLoading, setBulkLoading] = useState(false);
+  const [rejectTarget, setRejectTarget] = useState<{ id: number; label: string } | null>(null);
+  const [rejectNote, setRejectNote] = useState('');
 
   const canApprove = permissions.includes('borrows.approve');
   const canReturn = permissions.includes('borrows.return');
@@ -148,8 +150,17 @@ export default function BorrowsIndex({
     router.post(`/admin/borrows/${id}/approve`);
   }
 
-  function handleReject(id: number) {
-    router.post(`/admin/borrows/${id}/reject`);
+  function handleReject(id: number, label: string) {
+    setRejectTarget({ id, label });
+    setRejectNote('');
+  }
+
+  function confirmReject() {
+    if (!rejectTarget) return;
+    const data = rejectNote ? { catatan_persetujuan: rejectNote } : {};
+    router.post(`/admin/borrows/${rejectTarget.id}/reject`, data);
+    setRejectTarget(null);
+    setRejectNote('');
   }
 
   function handleReturn(id: number) {
@@ -480,7 +491,7 @@ export default function BorrowsIndex({
                                   <Check className="size-4" />
                                 </button>
                                 <button
-                                  onClick={() => handleReject(b.id)}
+                                  onClick={() => handleReject(b.id, b.archive?.judul_arsip ?? `#${b.id}`)}
                                   className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-red-600 transition-colors"
                                 >
                                   <X className="size-4" />
@@ -555,6 +566,52 @@ export default function BorrowsIndex({
         confirmLabel="Ya, batalkan"
         cancelLabel="Batal"
       />
+
+      {rejectTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => { setRejectTarget(null); setRejectNote(''); }} />
+          <div className="border-border relative mx-4 w-full max-w-md rounded-2xl border bg-white p-6 shadow-2xl dark:bg-gray-900">
+            <div className="mb-4 flex items-center gap-4">
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-red-100 dark:bg-red-900/30">
+                <AlertTriangle className="size-6 text-red-600 dark:text-red-400" />
+              </div>
+              <div>
+                <h3 className="text-base font-semibold">Tolak Peminjaman</h3>
+                <p className="text-muted-foreground mt-0.5 text-sm">
+                  Tolak peminjaman "{rejectTarget.label}". Berikan catatan untuk pengirim:
+                </p>
+              </div>
+            </div>
+            <div className="mb-4">
+              <div className="space-y-1.5">
+                <label className="text-muted-foreground text-xs font-medium">Catatan Penolakan</label>
+                <textarea
+                  value={rejectNote}
+                  onChange={(e) => setRejectNote(e.target.value)}
+                  className="border-input focus:ring-ring w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
+                  rows={3}
+                  placeholder="Tulis alasan penolakan..."
+                  autoFocus
+                />
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-3">
+              <button
+                onClick={() => { setRejectTarget(null); setRejectNote(''); }}
+                className="hover:bg-muted inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors"
+              >
+                Batal
+              </button>
+              <button
+                onClick={confirmReject}
+                className="bg-red-600 hover:bg-red-700 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white transition-all active:scale-95"
+              >
+                Ya, tolak
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </AppLayout>
   );
 }

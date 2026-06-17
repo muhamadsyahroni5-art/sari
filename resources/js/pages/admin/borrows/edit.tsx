@@ -19,11 +19,15 @@ interface BorrowEditData {
   id: number;
   status: string;
   alasan_peminjaman: string;
+  tanggal_pinjam: string | null;
   batas_waktu: string | null;
   nama_peminjam: string | null;
   nip_peminjam: string | null;
   unit_peminjam: string | null;
   telepon_peminjam: string | null;
+  bukti_peminjaman: string | null;
+  bukti_peminjaman_url: string | null;
+  catatan_persetujuan: string | null;
   archive: ArchiveRef | null;
 }
 
@@ -32,18 +36,20 @@ export default function BorrowsEdit({ borrow }: { borrow: BorrowEditData }) {
   const flash = props.flash as Record<string, string> | undefined;
   const permissions = ((props.auth as { permissions?: string[] } | undefined)?.permissions) ?? [];
   const canApprove = permissions.includes('borrows.approve');
-  const { data, setData, put, processing, errors } = useForm({
+  const { data, setData, post, processing, errors } = useForm({
     alasan_peminjaman: borrow.alasan_peminjaman ?? '',
+    tanggal_pinjam: borrow.tanggal_pinjam ?? '',
     batas_waktu: borrow.batas_waktu ?? '',
     nama_peminjam: borrow.nama_peminjam ?? '',
     nip_peminjam: borrow.nip_peminjam ?? '',
     unit_peminjam: borrow.unit_peminjam ?? '',
     telepon_peminjam: borrow.telepon_peminjam ?? '',
+    _method: 'PUT',
   });
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    put(`/admin/borrows/${borrow.id}`);
+    post(`/admin/borrows/${borrow.id}`);
   }
 
   function inputClass(error?: string) {
@@ -83,7 +89,13 @@ export default function BorrowsEdit({ borrow }: { borrow: BorrowEditData }) {
         {borrow.status === 'needs_revision' && (
           <div className="rounded-lg border border-warning/30 bg-warning/5 p-4 text-sm">
             <p className="font-medium text-warning-emphasis">Permohonan ditolak, silakan perbaiki data dan ajukan ulang.</p>
-            <p className="text-muted-foreground mt-1">
+            {borrow.catatan_persetujuan && (
+              <div className="bg-warning/10 mt-3 rounded-md border border-warning/20 p-3">
+                <p className="text-warning-emphasis mb-1 text-xs font-semibold uppercase tracking-wider">Catatan Penolakan</p>
+                <p className="text-foreground text-sm">{borrow.catatan_persetujuan}</p>
+              </div>
+            )}
+            <p className="text-muted-foreground mt-3">
               Setelah menyimpan perubahan, status permohonan akan kembali menjadi "Menunggu" untuk diproses.
             </p>
           </div>
