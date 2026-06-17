@@ -487,54 +487,6 @@ export default function ArchivesEdit({
                                         <p className="text-muted-foreground mt-0.5 text-xs">Frekuensi penggunaan rendah, disimpan di sentral arsip</p>
                                     </div>
                                 </label>
-                                <label
-                                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all ${data.status === 'vital' ? 'border-red-500 bg-red-50 shadow-sm dark:bg-red-950/20' : 'border-input hover:border-red-300 hover:bg-red-50/30'}`}
-                                >
-                                    <input
-                                        type="radio"
-                                        name="status"
-                                        value="vital"
-                                        checked={data.status === 'vital'}
-                                        onChange={(e) => setData('status', e.target.value)}
-                                        className="mt-1 size-4 accent-red-600"
-                                    />
-                                    <div>
-                                        <p className="text-sm font-semibold text-red-700 dark:text-red-400">Arsip Vital</p>
-                                        <p className="text-muted-foreground mt-0.5 text-xs">Kritis bagi kelangsungan operasional organisasi</p>
-                                    </div>
-                                </label>
-                                <label
-                                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all ${data.status === 'permanent' ? 'border-purple-500 bg-purple-50 shadow-sm dark:bg-purple-950/20' : 'border-input hover:border-purple-300 hover:bg-purple-50/30'}`}
-                                >
-                                    <input
-                                        type="radio"
-                                        name="status"
-                                        value="permanent"
-                                        checked={data.status === 'permanent'}
-                                        onChange={(e) => setData('status', e.target.value)}
-                                        className="mt-1 size-4 accent-purple-600"
-                                    />
-                                    <div>
-                                        <p className="text-sm font-semibold text-purple-700 dark:text-purple-400">Arsip Permanen</p>
-                                        <p className="text-muted-foreground mt-0.5 text-xs">Nilai guna abadi, disimpan selamanya</p>
-                                    </div>
-                                </label>
-                                <label
-                                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all ${data.status === 'destroyed' ? 'border-red-500 bg-red-50 shadow-sm dark:bg-red-950/20' : 'border-input hover:border-red-300 hover:bg-red-50/30'}`}
-                                >
-                                    <input
-                                        type="radio"
-                                        name="status"
-                                        value="destroyed"
-                                        checked={data.status === 'destroyed'}
-                                        onChange={(e) => setData('status', e.target.value)}
-                                        className="mt-1 size-4 accent-red-600"
-                                    />
-                                    <div>
-                                        <p className="text-sm font-semibold text-red-700 dark:text-red-400">Musnah</p>
-                                        <p className="text-muted-foreground mt-0.5 text-xs">Arsip yang telah dimusnahkan sesuai JRA</p>
-                                    </div>
-                                </label>
                                 {errors.status && (
                                     <p className="flex items-center gap-1 text-xs text-red-500 lg:col-span-3">
                                         <span className="inline-block size-1 rounded-full bg-red-500" />

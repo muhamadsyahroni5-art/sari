@@ -22,7 +22,7 @@ class UpdateArchiveRequest extends FormRequest
             'tahun' => ['required', 'integer', 'min:1900', 'max:'.(date('Y') + 1)],
             'kode_unit' => ['required', 'string', 'exists:units,kode_unit'],
             'security_level_id' => ['required', 'exists:security_levels,id'],
-            'status' => ['required', 'string', 'in:draft,active,inactive,vital,permanent,destroyed'],
+            'status' => ['required', 'string', 'in:draft,active,inactive'],
             'storage_location_id' => ['nullable', 'exists:storage_locations,id'],
             'retention_schedule_id' => ['nullable', 'exists:retention_schedules,id'],
             'jumlah_berkas' => ['nullable', 'integer', 'min:0'],

@@ -222,6 +222,9 @@ const AVAILABLE_STATUSES = ['draft', 'verification', 'active', 'inactive', 'vita
 export default function ArchivesShow({ archive, can }: { archive: Archive; can: Can }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
+    const permissions = (props.auth as { permissions?: string[] } | undefined)?.permissions ?? [];
+    const canUploadFile = permissions.includes('archive_files.upload');
+    const canDeleteFile = permissions.includes('archive_files.delete');
     const [uploading, setUploading] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -678,13 +681,15 @@ export default function ArchivesShow({ archive, can }: { archive: Archive; can: 
                                                 >
                                                     <Download className="size-4" />
                                                 </button>
-                                                <button
-                                                    onClick={() => setDeleteTarget(file.id)}
-                                                    className="text-muted-foreground hover:text-error inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors"
-                                                    title="Hapus"
-                                                >
-                                                    <Trash2 className="size-4" />
-                                                </button>
+                                                {canDeleteFile && (
+                                                    <button
+                                                        onClick={() => setDeleteTarget(file.id)}
+                                                        className="text-muted-foreground hover:text-error inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors"
+                                                        title="Hapus"
+                                                    >
+                                                        <Trash2 className="size-4" />
+                                                    </button>
+                                                )}
                                             </div>
                                         ))}
                                     </div>
@@ -695,17 +700,19 @@ export default function ArchivesShow({ archive, can }: { archive: Archive; can: 
                                     </div>
                                 )}
 
-                                <div className="mt-4 flex items-center gap-3">
-                                    <input
-                                        ref={fileInputRef}
-                                        type="file"
-                                        onChange={handleUpload}
-                                        disabled={uploading}
-                                        className="text-muted-foreground file:bg-lightprimary file:text-primary hover:file:bg-primary hover:file:text-primary-foreground block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-1.5 file:text-sm file:font-medium"
-                                    />
-                                    {uploading && <span className="text-muted-foreground shrink-0 text-sm">Mengunggah...</span>}
-                                    {!uploading && <Upload className="text-muted-foreground size-4 shrink-0" />}
-                                </div>
+                                {canUploadFile && (
+                                    <div className="mt-4 flex items-center gap-3">
+                                        <input
+                                            ref={fileInputRef}
+                                            type="file"
+                                            onChange={handleUpload}
+                                            disabled={uploading}
+                                            className="text-muted-foreground file:bg-lightprimary file:text-primary hover:file:bg-primary hover:file:text-primary-foreground block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-1.5 file:text-sm file:medium"
+                                        />
+                                        {uploading && <span className="text-muted-foreground shrink-0 text-sm">Mengunggah...</span>}
+                                        {!uploading && <Upload className="text-muted-foreground size-4 shrink-0" />}
+                                    </div>
+                                )}
                             </>
                         )}
 

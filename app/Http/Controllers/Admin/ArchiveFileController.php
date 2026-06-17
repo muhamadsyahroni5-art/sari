@@ -19,6 +19,8 @@ class ArchiveFileController extends Controller
 
     public function upload(Request $request, Archive $archive)
     {
+        $this->authorize('create', ArchiveFile::class);
+
         $validated = $request->validate([
             'file' => 'required|file|max:102400',
             'nama_file' => 'nullable|string|max:255',
