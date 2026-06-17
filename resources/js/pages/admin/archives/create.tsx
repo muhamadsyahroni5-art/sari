@@ -110,13 +110,13 @@ export default function ArchivesCreate({
     }, [formData.kode_klasifikasi, matchingJra]);
 
     useEffect(() => {
-        if (!formData.kode_klasifikasi || !formData.tahun) return;
+        if (!formData.kode_klasifikasi) return;
 
         let cancelled = false;
         setGenerating(true);
 
         fetch(
-            `/admin/archives/generate-number?kode_klasifikasi=${encodeURIComponent(formData.kode_klasifikasi)}&tahun=${encodeURIComponent(formData.tahun)}`,
+            `/admin/archives/generate-number?kode_klasifikasi=${encodeURIComponent(formData.kode_klasifikasi)}`,
         )
             .then((res) => res.json())
             .then((json) => {
@@ -131,7 +131,7 @@ export default function ArchivesCreate({
         return () => {
             cancelled = true;
         };
-    }, [formData.kode_klasifikasi, formData.tahun]);
+    }, [formData.kode_klasifikasi]);
 
     function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
         if (e.target.files) {

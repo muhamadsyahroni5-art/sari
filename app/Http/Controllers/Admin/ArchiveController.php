@@ -30,18 +30,20 @@ class ArchiveController extends Controller
     public function generateNumber()
     {
         $kodeKlasifikasi = request('kode_klasifikasi');
-        $tahun = request('tahun');
 
-        if (! $kodeKlasifikasi || ! $tahun) {
+        if (! $kodeKlasifikasi) {
             return response()->json(['number' => '']);
         }
 
-        $nextNumber = Archive::where('kode_klasifikasi', $kodeKlasifikasi)
-            ->where('tahun', $tahun)
-            ->count() + 1;
+        $tahunBerjalan = (int) date('Y');
+
+        $lastUrut = Archive::where('kode_klasifikasi', $kodeKlasifikasi)
+            ->whereYear('created_at', $tahunBerjalan)
+            ->withTrashed()
+            ->max('nomor_urut') ?? 0;
 
         return response()->json([
-            'number' => $kodeKlasifikasi.'/'.$tahun.'/'.str_pad($nextNumber, 3, '0', STR_PAD_LEFT),
+            'number' => $kodeKlasifikasi.'/'.$tahunBerjalan.'/'.str_pad($lastUrut + 1, 3, '0', STR_PAD_LEFT),
         ]);
     }
 
@@ -175,7 +177,7 @@ class ArchiveController extends Controller
 
     public function store(StoreArchiveRequest $request)
     {
-        $data = Arr::except($request->validated(), ['files']);
+        $data = Arr::except($request->validated(), ['files', 'nomor_arsip']);
         $archive = Archive::create(array_merge(
             $data,
             ['created_by' => auth()->id()]
@@ -267,7 +269,7 @@ class ArchiveController extends Controller
     public function update(UpdateArchiveRequest $request, Archive $archive)
     {
         $old = $archive->toArray();
-        $archive->update($request->validated());
+        $archive->update(Arr::except($request->validated(), ['nomor_arsip']));
         $this->activityLog->log('update', 'archives', $archive, 'Arsip updated', $old, $archive->toArray());
 
         return redirect()->route('admin.archives.index')

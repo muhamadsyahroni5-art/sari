@@ -24,10 +24,7 @@ class ArchiveFactory extends Factory
         $securityLevel = SecurityLevel::where('is_active', true)->inRandomOrder()->first()
             ?? SecurityLevel::factory()->create();
 
-        $nomorArsip = $classification->kode_klasifikasi.'/'.date('Y').'/'.str_pad(fake()->unique()->numberBetween(1, 999), 3, '0', STR_PAD_LEFT);
-
         return [
-            'nomor_arsip' => $nomorArsip,
             'kode_klasifikasi' => $classification->kode_klasifikasi,
             'judul_arsip' => fake()->sentence(5),
             'uraian' => fake()->optional(0.7)->sentence(),

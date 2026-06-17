@@ -33,7 +33,6 @@ test('archive can be stored', function () {
     $securityLevel = SecurityLevel::first();
 
     $response = $this->actingAs($user)->post(route('admin.archives.store'), [
-        'nomor_arsip' => 'ARSIP-2026-001',
         'kode_klasifikasi' => '610',
         'judul_arsip' => 'Arsip Test Siadi',
         'uraian' => 'Uraian arsip untuk testing',
@@ -45,7 +44,8 @@ test('archive can be stored', function () {
 
     $response->assertRedirect(route('admin.archives.index'));
     $this->assertDatabaseHas('archives', [
-        'nomor_arsip' => 'ARSIP-2026-001',
+        'kode_klasifikasi' => '610',
+        'tahun' => 2026,
         'judul_arsip' => 'Arsip Test Siadi',
     ]);
 });

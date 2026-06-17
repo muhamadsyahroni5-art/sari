@@ -14,7 +14,7 @@ class StoreArchiveRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nomor_arsip' => ['required', 'string', 'max:100', 'unique:archives,nomor_arsip'],
+            'nomor_arsip' => ['nullable', 'string', 'max:100'],
             'kode_klasifikasi' => ['required', 'string', 'exists:archive_classifications,kode_klasifikasi'],
             'judul_arsip' => ['required', 'string', 'max:255'],
             'uraian' => ['nullable', 'string'],

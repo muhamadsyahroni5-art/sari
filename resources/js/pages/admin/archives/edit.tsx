@@ -104,8 +104,6 @@ export default function ArchivesEdit({
         selected_classification_id: initialClassification?.id.toString() ?? '',
     });
 
-    const [generating, setGenerating] = useState(false);
-
     const matchingJra = useMemo(
         () => retentionSchedules.filter((rs) => rs.kode_klasifikasi === data.kode_klasifikasi),
         [retentionSchedules, data.kode_klasifikasi],
@@ -116,28 +114,6 @@ export default function ArchivesEdit({
             setData('retention_schedule_id', String(matchingJra[0].id));
         }
     }, [data.kode_klasifikasi, matchingJra, data.retention_schedule_id, setData]);
-
-    useEffect(() => {
-        if (!data.kode_klasifikasi || !data.tahun) return;
-
-        let cancelled = false;
-        setGenerating(true);
-
-        fetch(`/admin/archives/generate-number?kode_klasifikasi=${encodeURIComponent(data.kode_klasifikasi)}&tahun=${encodeURIComponent(data.tahun)}`)
-            .then((res) => res.json())
-            .then((json) => {
-                if (!cancelled && json.number) {
-                    setData('nomor_arsip', json.number);
-                }
-            })
-            .finally(() => {
-                if (!cancelled) setGenerating(false);
-            });
-
-        return () => {
-            cancelled = true;
-        };
-    }, [data.kode_klasifikasi, data.tahun, setData]);
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
@@ -228,11 +204,6 @@ export default function ArchivesEdit({
                                             className="border-input bg-muted ring-offset-background placeholder:text-muted-foreground flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:outline-none"
                                             placeholder="Otomatis saat klasifikasi & tahun dipilih"
                                         />
-                                        {generating && (
-                                            <span className="text-muted-foreground absolute inset-y-0 right-3 flex items-center text-xs">
-                                                Memuat...
-                                            </span>
-                                        )}
                                     </div>
                                     {errors.nomor_arsip && (
                                         <p className="flex items-center gap-1 text-xs text-red-500">
