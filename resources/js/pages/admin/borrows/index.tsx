@@ -14,15 +14,12 @@ import {
   Clock,
   Download,
   Eye,
-  FileSpreadsheet,
-  FileText,
   Loader,
   Pencil,
   Plus,
   Search,
   Trash2,
   Undo2,
-  UserCheck,
   X,
 } from 'lucide-react';
 import { useState } from 'react';

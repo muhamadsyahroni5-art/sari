@@ -135,8 +135,6 @@ export default function DisposalsIndex({ disposals, filters, stats }: { disposal
     const canReview = permissions.includes('disposals.review');
     const canApprove = permissions.includes('disposals.approve');
     const canReject = permissions.includes('disposals.reject');
-    const canDestroy = permissions.includes('disposals.destroy');
-    const canTransfer = permissions.includes('disposals.transfer');
 
     const hasFilters = filters?.search || filters?.status || filters?.jenis;
 

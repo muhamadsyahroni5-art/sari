@@ -3,7 +3,7 @@ import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, BookOpen, Calendar, FileText, Save } from 'lucide-react';
+import { ArrowLeft, Save } from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [
   { title: 'Peminjaman', href: '/admin/borrows' },
@@ -20,7 +20,6 @@ interface ArchiveOption {
 export default function BorrowsCreate({ archives }: { archives: ArchiveOption[] }) {
   const { props } = usePage();
   const flash = props.flash as Record<string, string> | undefined;
-  const user = props.auth.user;
   const { data, setData, post, processing, errors } = useForm({
     archive_id: '',
     alasan_peminjaman: '',
