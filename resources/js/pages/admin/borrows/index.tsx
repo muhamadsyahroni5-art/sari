@@ -138,6 +138,7 @@ export default function BorrowsIndex({
   const canApprove = permissions.includes('borrows.approve');
   const canReturn = permissions.includes('borrows.return');
   const canRequest = permissions.includes('borrows.request');
+  const canDelete = permissions.includes('borrows.delete');
 
   function applyFilter(key: string, value: string) {
     router.get(
@@ -536,6 +537,21 @@ export default function BorrowsIndex({
                                   </TooltipContent>
                                 </Tooltip>
                               )}
+                              {b.status === 'approved' && canReturn && (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <button
+                                      onClick={() => router.post(`/admin/borrows/${b.id}/take`)}
+                                      className="hover:bg-lightprimary rounded-md p-2 text-xs font-medium text-blue-600 transition-colors"
+                                    >
+                                      <CheckCircle2 className="size-4" />
+                                    </button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>Ambil Arsip</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              )}
                               {(b.status === 'requested' || canApprove) && (
                                 <Tooltip>
                                   <TooltipTrigger asChild>
@@ -551,7 +567,7 @@ export default function BorrowsIndex({
                                   </TooltipContent>
                                 </Tooltip>
                               )}
-                              {(b.status === 'requested' || canApprove) && (
+                              {(b.status === 'requested' || canDelete) && (
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <button

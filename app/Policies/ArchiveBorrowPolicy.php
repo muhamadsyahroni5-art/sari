@@ -53,7 +53,7 @@ class ArchiveBorrowPolicy
 
     public function delete(User $user, ArchiveBorrow $borrow): bool
     {
-        return $user->can('borrows.approve')
+        return $user->can('borrows.delete')
             || ($user->id === $borrow->peminjam_id && $borrow->status === BorrowStatus::Requested);
     }
 
@@ -73,5 +73,11 @@ class ArchiveBorrowPolicy
     {
         return $user->can('borrows.return')
             && $borrow->status === BorrowStatus::Borrowed;
+    }
+
+    public function take(User $user, ArchiveBorrow $borrow): bool
+    {
+        return $user->can('borrows.return')
+            && $borrow->status === BorrowStatus::Approved;
     }
 }

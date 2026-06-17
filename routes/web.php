@@ -179,6 +179,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::put('borrows/{archiveBorrow}', [BorrowController::class, 'update'])->name('borrows.update');
     Route::delete('borrows/{archiveBorrow}', [BorrowController::class, 'destroy'])->name('borrows.destroy');
     Route::post('borrows/{archiveBorrow}/approve', [BorrowController::class, 'approve'])->name('borrows.approve');
+    Route::post('borrows/{archiveBorrow}/take', [BorrowController::class, 'take'])->name('borrows.take');
     Route::post('borrows/{archiveBorrow}/reject', [BorrowController::class, 'reject'])->name('borrows.reject');
     Route::post('borrows/{archiveBorrow}/accept-rejection', [BorrowController::class, 'acceptRejection'])->name('borrows.accept-rejection');
     Route::post('borrows/{archiveBorrow}/return', [BorrowController::class, 'return'])->name('borrows.return');

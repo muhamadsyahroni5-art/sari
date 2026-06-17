@@ -42,9 +42,11 @@ class BorrowController extends Controller
             ->whereDate('batas_waktu', '<', today())
             ->count();
 
+        $activeCount = ArchiveBorrow::whereIn('status', [BorrowStatus::Approved, BorrowStatus::Borrowed])->count();
+
         $stats = [
             'menunggu' => ArchiveBorrow::where('status', BorrowStatus::Requested)->count(),
-            'dipinjam' => ArchiveBorrow::where('status', BorrowStatus::Borrowed)->count(),
+            'dipinjam' => $activeCount,
             'terlambat' => $overdueCount,
             'dikembalikan_hari_ini' => ArchiveBorrow::where('status', BorrowStatus::Returned)
                 ->whereDate('tanggal_kembali', today())
@@ -302,16 +304,32 @@ class BorrowController extends Controller
         $oldStatus = $archiveBorrow->status;
 
         $archiveBorrow->update([
-            'status' => BorrowStatus::Borrowed,
+            'status' => BorrowStatus::Approved,
             'disetujui_by' => auth()->id(),
-            'tanggal_pinjam' => now(),
             'catatan_persetujuan' => $request->input('catatan_persetujuan'),
         ]);
 
-        $archiveBorrow->recordHistory($oldStatus, BorrowStatus::Borrowed, $request->input('catatan_persetujuan'));
+        $archiveBorrow->recordHistory($oldStatus, BorrowStatus::Approved, $request->input('catatan_persetujuan'));
         $this->activityLog->log('approve', 'borrows', $archiveBorrow);
 
         return back()->with('success', 'Peminjaman berhasil disetujui');
+    }
+
+    public function take(ArchiveBorrow $archiveBorrow)
+    {
+        $this->authorize('take', $archiveBorrow);
+
+        $oldStatus = $archiveBorrow->status;
+
+        $archiveBorrow->update([
+            'status' => BorrowStatus::Borrowed,
+            'tanggal_pinjam' => now(),
+        ]);
+
+        $archiveBorrow->recordHistory($oldStatus, BorrowStatus::Borrowed, 'Arsip diambil oleh peminjam');
+        $this->activityLog->log('take', 'borrows', $archiveBorrow);
+
+        return back()->with('success', 'Arsip berhasil diambil oleh peminjam');
     }
 
     public function reject(RejectBorrowRequest $request, ArchiveBorrow $archiveBorrow)
@@ -379,11 +397,10 @@ class BorrowController extends Controller
             ->each(function (ArchiveBorrow $borrow) use (&$count) {
                 $oldStatus = $borrow->status;
                 $borrow->update([
-                    'status' => BorrowStatus::Borrowed,
+                    'status' => BorrowStatus::Approved,
                     'disetujui_by' => auth()->id(),
-                    'tanggal_pinjam' => now(),
                 ]);
-                $borrow->recordHistory($oldStatus, BorrowStatus::Borrowed, 'Disetujui secara massal');
+                $borrow->recordHistory($oldStatus, BorrowStatus::Approved, 'Disetujui secara massal');
                 $this->activityLog->log('approve', 'borrows', $borrow);
                 $count++;
             });

@@ -149,11 +149,13 @@ export default function BorrowsShow({ borrow }: { borrow: BorrowDetail }) {
     const labels: Record<string, string> = {
       approve: 'Setujui Peminjaman',
       reject: 'Tolak Peminjaman',
+      take: 'Ambil Arsip',
       return: 'Kembalikan Arsip',
     };
     const messages: Record<string, string> = {
-      approve: 'Setujui permintaan peminjaman ini? Arsip akan tercatat sebagai dipinjam.',
+      approve: 'Setujui permintaan peminjaman ini? Status akan menjadi "Disetujui". Petugas dapat mengambil arsip secara fisik.',
       reject: 'Tolak permintaan peminjaman ini. Berikan catatan untuk pengirim:',
+      take: 'Konfirmasi bahwa arsip telah diambil oleh peminjam? Arsip akan tercatat sebagai dipinjam.',
       return: 'Konfirmasi pengembalian arsip ini? Arsip akan tercatat sebagai dikembalikan.',
     };
     setActionNote('');
@@ -503,6 +505,15 @@ export default function BorrowsShow({ borrow }: { borrow: BorrowDetail }) {
                         Terima Penolakan
                       </button>
                     </>
+                  )}
+                  {borrow.status === 'approved' && canReturn && (
+                    <button
+                      onClick={() => promptAction('take')}
+                      className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all"
+                    >
+                      <CheckCircle2 className="size-4" />
+                      Ambil Arsip
+                    </button>
                   )}
                   {borrow.status === 'borrowed' && canReturn && (
                     <button

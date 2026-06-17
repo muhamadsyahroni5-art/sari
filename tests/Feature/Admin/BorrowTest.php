@@ -207,18 +207,34 @@ test('super admin can approve a borrow request', function () {
     $response->assertSessionHas('success');
     $borrow->refresh();
 
-    expect($borrow->status->value)->toBe('borrowed');
+    expect($borrow->status->value)->toBe('approved');
     expect($borrow->disetujui_by)->toBe($this->superAdmin->id);
-    expect($borrow->tanggal_pinjam)->not->toBeNull();
+    expect($borrow->tanggal_pinjam)->toBeNull();
     expect($borrow->catatan_persetujuan)->toBe('Disetujui, silakan pinjam');
+});
+
+test('super admin can take (ambil) an approved archive', function () {
+    $borrow = makeBorrow($this->petugas);
+    $borrow->update([
+        'status' => BorrowStatus::Approved,
+        'disetujui_by' => $this->superAdmin->id,
+        'catatan_persetujuan' => 'Disetujui',
+    ]);
+
+    $response = $this->actingAs($this->superAdmin)->post(route('admin.borrows.take', $borrow));
+
+    $response->assertSessionHas('success');
+    $borrow->refresh();
+
+    expect($borrow->status->value)->toBe('borrowed');
+    expect($borrow->tanggal_pinjam)->not->toBeNull();
 });
 
 test('cannot approve already approved borrow', function () {
     $borrow = makeBorrow($this->petugas);
     $borrow->update([
-        'status' => BorrowStatus::Borrowed,
+        'status' => BorrowStatus::Approved,
         'disetujui_by' => $this->superAdmin->id,
-        'tanggal_pinjam' => now(),
     ]);
 
     $response = $this->actingAs($this->superAdmin)->post(route('admin.borrows.approve', $borrow));
@@ -317,17 +333,27 @@ test('peminjam can cancel their own pending borrow', function () {
     expect(ArchiveBorrow::find($borrow->id))->toBeNull();
 });
 
-test('cannot cancel approved borrow', function () {
+test('cannot cancel approved or borrowed borrow', function () {
     $borrow = makeBorrow($this->petugas);
     $borrow->update([
-        'status' => BorrowStatus::Borrowed,
+        'status' => BorrowStatus::Approved,
         'disetujui_by' => $this->superAdmin->id,
-        'tanggal_pinjam' => now(),
     ]);
 
     $response = $this->actingAs($this->petugas)->delete(route('admin.borrows.destroy', $borrow));
 
     $response->assertForbidden();
+
+    $borrow2 = makeBorrow($this->petugas);
+    $borrow2->update([
+        'status' => BorrowStatus::Borrowed,
+        'disetujui_by' => $this->superAdmin->id,
+        'tanggal_pinjam' => now(),
+    ]);
+
+    $response2 = $this->actingAs($this->petugas)->delete(route('admin.borrows.destroy', $borrow2));
+
+    $response2->assertForbidden();
 });
 
 // ==================== AUTHORIZATION ====================
