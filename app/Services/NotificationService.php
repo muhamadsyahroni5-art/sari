@@ -118,6 +118,17 @@ class NotificationService
             "/admin/borrowings/{$borrow->id}",
             'borrow',
         );
+
+        $borrow->loadMissing('archive.vitalRegister');
+        if ($borrow->archive && $borrow->archive->vitalRegister) {
+            $this->sendToPermission(
+                'vital_archives.verify',
+                'borrow.requested',
+                "Peminjaman arsip vital \"{$archiveTitle}\" diajukan oleh {$borrow->peminjam?->name} dan memerlukan persetujuan.",
+                "/admin/borrowings/{$borrow->id}",
+                'borrow',
+            );
+        }
     }
 
     public function borrowApproved(ArchiveBorrow $borrow): void

@@ -59,14 +59,32 @@ class ArchiveBorrowPolicy
 
     public function approve(User $user, ArchiveBorrow $borrow): bool
     {
-        return $user->can('borrows.approve')
-            && $borrow->status === BorrowStatus::Requested;
+        if (! $user->can('borrows.approve') || $borrow->status !== BorrowStatus::Requested) {
+            return false;
+        }
+
+        $borrow->loadMissing('archive.vitalRegister');
+
+        if ($borrow->archive && $borrow->archive->vitalRegister) {
+            return $user->can('vital_archives.verify');
+        }
+
+        return true;
     }
 
     public function reject(User $user, ArchiveBorrow $borrow): bool
     {
-        return $user->can('borrows.approve')
-            && $borrow->status === BorrowStatus::Requested;
+        if (! $user->can('borrows.approve') || $borrow->status !== BorrowStatus::Requested) {
+            return false;
+        }
+
+        $borrow->loadMissing('archive.vitalRegister');
+
+        if ($borrow->archive && $borrow->archive->vitalRegister) {
+            return $user->can('vital_archives.verify');
+        }
+
+        return true;
     }
 
     public function return(User $user, ArchiveBorrow $borrow): bool

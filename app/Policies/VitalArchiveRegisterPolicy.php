@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\User;
+use App\Models\VitalArchiveRegister;
+
+class VitalArchiveRegisterPolicy
+{
+    public function viewAny(User $user): bool
+    {
+        return $user->can('vital_archives.view');
+    }
+
+    public function view(User $user, VitalArchiveRegister $register): bool
+    {
+        return $user->can('vital_archives.view');
+    }
+
+    public function create(User $user): bool
+    {
+        return $user->can('vital_archives.create');
+    }
+
+    public function update(User $user, VitalArchiveRegister $register): bool
+    {
+        return $user->can('vital_archives.update') && is_null($register->verified_at);
+    }
+
+    public function delete(User $user, VitalArchiveRegister $register): bool
+    {
+        return $user->can('vital_archives.delete') && is_null($register->verified_at);
+    }
+
+    public function verify(User $user, VitalArchiveRegister $register): bool
+    {
+        return $user->can('vital_archives.verify');
+    }
+
+    public function evaluate(User $user, VitalArchiveRegister $register): bool
+    {
+        return $user->can('vital_archives.evaluate');
+    }
+
+    public function protection(User $user, VitalArchiveRegister $register): bool
+    {
+        return $user->can('vital_archives.protection');
+    }
+
+    public function recovery(User $user, VitalArchiveRegister $register): bool
+    {
+        return $user->can('vital_archives.recovery');
+    }
+}

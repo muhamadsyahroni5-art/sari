@@ -35,7 +35,7 @@ class BorrowController extends Controller
         $user = auth()->user();
         $canApproveAll = $user->can('borrows.approve');
 
-        $query = ArchiveBorrow::with(['archive', 'peminjam', 'penyetuju']);
+        $query = ArchiveBorrow::with(['archive.vitalRegister', 'peminjam', 'penyetuju']);
 
         if (! $canApproveAll) {
             $query->where('peminjam_id', $user->id);
@@ -82,6 +82,7 @@ class BorrowController extends Controller
                 'durasi' => $b->durasiPinjam(),
                 'catatan_persetujuan' => $b->catatan_persetujuan,
                 'created_at' => $b->created_at->format('Y-m-d H:i'),
+                'is_vital_archive' => $b->archive && $b->archive->vitalRegister ? true : false,
                 'archive' => $b->archive ? [
                     'id' => $b->archive->id,
                     'judul_arsip' => $b->archive->judul_arsip,
@@ -160,7 +161,7 @@ class BorrowController extends Controller
         $this->authorize('view', $archiveBorrow);
 
         $archiveBorrow->load([
-            'archive', 'archive.storageLocation', 'archive.classification', 'archive.securityLevel', 'archive.unit',
+            'archive', 'archive.vitalRegister', 'archive.storageLocation', 'archive.classification', 'archive.securityLevel', 'archive.unit',
             'peminjam', 'peminjam.unit',
             'penyetuju', 'histories.user',
         ]);
@@ -172,6 +173,7 @@ class BorrowController extends Controller
             'status_color' => $archiveBorrow->status->color(),
             'is_overdue' => $archiveBorrow->isOverdue(),
             'is_terlambat_kembali' => $archiveBorrow->isTerlambatKembali(),
+            'is_vital_archive' => $archiveBorrow->archive && $archiveBorrow->archive->vitalRegister ? true : false,
             'peminjam_id' => $archiveBorrow->peminjam_id,
             'alasan_peminjaman' => $archiveBorrow->alasan_peminjaman,
             'tanggal_pinjam' => $archiveBorrow->tanggal_pinjam?->format('Y-m-d'),
@@ -402,10 +404,12 @@ class BorrowController extends Controller
         $ids = request('ids', []);
         $count = 0;
         $skipped = 0;
+        $user = auth()->user();
 
         $eligible = ArchiveBorrow::whereIn('id', $ids)
             ->where('status', BorrowStatus::Requested)
             ->whereNotNull('bukti_peminjaman')
+            ->when(! $user->can('vital_archives.verify'), fn ($q) => $q->whereDoesntHave('archive.vitalRegister'))
             ->pluck('id');
 
         $total = count($eligible);
@@ -440,9 +444,11 @@ class BorrowController extends Controller
 
         $ids = request('ids', []);
         $count = 0;
+        $user = auth()->user();
 
         $eligible = ArchiveBorrow::whereIn('id', $ids)
             ->where('status', BorrowStatus::Requested)
+            ->when(! $user->can('vital_archives.verify'), fn ($q) => $q->whereDoesntHave('archive.vitalRegister'))
             ->pluck('id');
 
         $total = count($eligible);

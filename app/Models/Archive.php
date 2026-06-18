@@ -32,6 +32,10 @@ class Archive extends Model
         'created_by',
         'verified_by',
         'verified_at',
+        'kriteria_vital',
+        'tgl_penetapan_vital',
+        'dasar_penetapan_vital',
+        'tgl_review_vital_berikutnya',
     ];
 
     protected function casts(): array
@@ -41,6 +45,9 @@ class Archive extends Model
             'jumlah_berkas' => 'integer',
             'status' => ArchiveStatus::class,
             'verified_at' => 'datetime',
+            'kriteria_vital' => 'array',
+            'tgl_penetapan_vital' => 'date',
+            'tgl_review_vital_berikutnya' => 'date',
         ];
     }
 
@@ -107,6 +114,16 @@ class Archive extends Model
     public function digitizations()
     {
         return $this->hasMany(Digitization::class);
+    }
+
+    public function vitalRegister()
+    {
+        return $this->hasOne(VitalArchiveRegister::class);
+    }
+
+    public function guardedArchive()
+    {
+        return $this->hasOne(GuardedArchive::class);
     }
 
     public function scopeActive($query)

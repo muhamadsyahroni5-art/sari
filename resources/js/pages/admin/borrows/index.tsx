@@ -18,6 +18,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Shield,
   Trash2,
   Undo2,
   X,
@@ -47,6 +48,7 @@ interface Borrow {
   status_color: string;
   is_overdue: boolean;
   is_terlambat_kembali: boolean;
+  is_vital_archive: boolean;
   peminjam_id: number;
   alasan_peminjaman: string;
   tanggal_pinjam: string | null;
@@ -443,6 +445,12 @@ export default function BorrowsIndex({
                           >
                             {b.archive?.judul_arsip ?? '-'}
                           </Link>
+                          {b.is_vital_archive && (
+                            <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-semibold text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">
+                              <Shield className="size-3" />
+                              Vital
+                            </span>
+                          )}
                           {b.archive?.nomor_arsip && (
                             <code className="bg-muted/50 text-muted-foreground ml-2 rounded px-1.5 py-0.5 font-mono text-[10px]">
                               {b.archive.nomor_arsip}

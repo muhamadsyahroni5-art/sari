@@ -17,6 +17,7 @@ import {
   Pencil,
   Printer,
   Shield,
+  ShieldAlert,
   Tag,
   Trash2,
   Upload,
@@ -66,6 +67,7 @@ interface BorrowDetail {
   status_color: string;
   is_overdue: boolean;
   is_terlambat_kembali: boolean;
+  is_vital_archive: boolean;
   peminjam_id: number;
   alasan_peminjaman: string;
   tanggal_pinjam: string | null;
@@ -203,7 +205,15 @@ export default function BorrowsShow({ borrow }: { borrow: BorrowDetail }) {
                 <dl className="space-y-3 text-sm">
                   <div className="flex justify-between gap-4">
                     <dt className="text-muted-foreground shrink-0">Judul Arsip</dt>
-                    <dd className="text-right font-medium">{borrow.archive?.judul_arsip ?? '-'}</dd>
+                    <dd className="text-right font-medium">
+                      {borrow.archive?.judul_arsip ?? '-'}
+                      {borrow.is_vital_archive && (
+                        <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-semibold text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">
+                          <ShieldAlert className="size-3" />
+                          Arsip Vital
+                        </span>
+                      )}
+                    </dd>
                   </div>
                   <div className="flex justify-between gap-4">
                     <dt className="text-muted-foreground shrink-0">Nomor Arsip</dt>
@@ -553,6 +563,18 @@ export default function BorrowsShow({ borrow }: { borrow: BorrowDetail }) {
                 </div>
               </div>
             </CardBox>
+
+            {borrow.is_vital_archive && (
+              <div className="border-purple-200 bg-purple-50 flex items-start gap-3 rounded-lg border p-4 dark:border-purple-900/30 dark:bg-purple-900/10">
+                <ShieldAlert className="mt-0.5 size-5 shrink-0 text-purple-600 dark:text-purple-400" />
+                <div>
+                  <p className="text-sm font-semibold text-purple-700 dark:text-purple-300">Arsip Vital</p>
+                  <p className="mt-1 text-xs text-purple-600/80 dark:text-purple-400/80">
+                    Arsip ini terdaftar sebagai arsip vital. Persetujuan peminjaman memerlukan izin khusus (vital_archives.verify).
+                  </p>
+                </div>
+              </div>
+            )}
 
             {borrow.is_overdue && (
               <div className="border-error/20 bg-error/5 flex items-start gap-3 rounded-lg border p-4">

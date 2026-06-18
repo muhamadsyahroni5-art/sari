@@ -80,6 +80,9 @@ const groupMeta: Record<string, GroupMeta> = {
     permissions: { icon: Shield, label: 'Permission', desc: 'Kelola izin akses yang tersedia dalam sistem', color: 'text-orange-600 bg-orange-100 dark:text-orange-400 dark:bg-orange-900/30' },
     notifications: { icon: Bell, label: 'Notifikasi', desc: 'Kirim, lihat, dan hapus notifikasi sistem', color: 'text-pink-600 bg-pink-100 dark:text-pink-400 dark:bg-pink-900/30' },
     audit_logs: { icon: LogIn, label: 'Audit Log', desc: 'Lacak riwayat aktivitas dan catatan audit pengguna', color: 'text-gray-600 bg-gray-100 dark:text-gray-400 dark:bg-gray-800/50' },
+    vital_archives: { icon: Archive, label: 'Arsip Vital', desc: 'Registrasi dan pengelolaan arsip vital sesuai KMA 609', color: 'text-red-600 bg-red-100 dark:text-red-400 dark:bg-red-900/30' },
+    guarded_archives: { icon: LockKeyhole, label: 'Arsip Terjaga', desc: 'Pemberkasan dan pelaporan arsip terjaga sesuai KMA 609', color: 'text-purple-600 bg-purple-100 dark:text-purple-400 dark:bg-purple-900/30' },
+    storage_locations: { icon: Building2, label: 'Lokasi Simpan', desc: 'Data ruang/boks/rak penyimpanan arsip', color: 'text-slate-600 bg-slate-100 dark:text-slate-400 dark:bg-slate-900/30' },
 };
 
 const permLabels: Record<string, string> = {
@@ -96,6 +99,8 @@ const permLabels: Record<string, string> = {
     activate: 'Aktifkan', deactivate: 'Nonaktifkan', reset_password: 'Reset Password',
     backup: 'Backup', storage: 'Penyimpanan', search: 'Pencarian',
     analytics: 'Analitik', executive: 'Eksekutif',
+    protection: 'Perlindungan', recovery: 'Penyelamatan', evaluate: 'Evaluasi',
+    filed: 'Pemberkasan', report: 'Laporan',
 };
 
 function label(text: string, required?: boolean) {
@@ -153,6 +158,7 @@ export default function RolesEdit({ role, permissions }: { role: RoleData; permi
                     'incoming_letters', 'outgoing_letters', 'dispositions', 'borrows', 'disposals',
                     'dashboard', 'reports', 'users', 'roles', 'permissions',
                     'notifications', 'audit_logs', 'settings',
+                    'vital_archives', 'guarded_archives', 'storage_locations',
                 ];
                 return order.indexOf(a) - order.indexOf(b);
             }),

@@ -40,10 +40,22 @@ export function AppSidebar({ onClose }: { onClose?: () => void }) {
     }
 
     function renderItems(items: SidebarItem[]) {
-        return items
-            .filter((item) => hasPermission(permissions, item))
+        const visible = items.filter((item) => hasPermission(permissions, item));
+        const visibleHeadings = new Set<string>();
+        let currentHeading: string | null = null;
+
+        for (const item of items) {
+            if (item.heading) {
+                currentHeading = item.heading;
+            } else if (currentHeading && hasPermission(permissions, item)) {
+                visibleHeadings.add(currentHeading);
+            }
+        }
+
+        return visible
             .map((item) => {
                 if (item.heading) {
+                    if (!visibleHeadings.has(item.heading)) return null;
                     return (
                         <div className="mb-1" key={item.heading}>
                             <AMMenu
@@ -79,7 +91,8 @@ export function AppSidebar({ onClose }: { onClose?: () => void }) {
                         </AMMenuItem>
                     </div>
                 );
-            });
+            })
+            .filter(Boolean);
     }
 
     const menuData: SidebarItem[] = [
@@ -101,6 +114,10 @@ export function AppSidebar({ onClose }: { onClose?: () => void }) {
         { title: 'Semua Arsip', url: '/admin/archives', icon: 'solar:archive-linear', perm: 'archives.view', exact: true },
         { title: 'Arsip Aktif', url: '/admin/archives/aktif', icon: 'solar:notebook-linear', perm: 'archives.view' },
         { title: 'Arsip Inaktif', url: '/admin/archives/inaktif', icon: 'solar:folder-linear', perm: 'archives.view' },
+
+        { heading: 'KMA 609 TAHUN 2024' },
+        { title: 'Arsip Vital', url: '/admin/vital-archives', icon: 'solar:shield-star-linear', perm: 'vital_archives.view' },
+        { title: 'Arsip Terjaga', url: '/admin/guarded-archives', icon: 'solar:lock-linear', perm: 'guarded_archives.view' },
 
         { heading: 'ALIH MEDIA' },
         { title: 'Registrasi', url: '/admin/digitizations', icon: 'solar:monitor-linear', perm: 'digitizations.view' },

@@ -33,6 +33,10 @@ class StoreDisposalRequest extends FormRequest
                 return;
             }
 
+            if ($archive->vitalRegister()->exists()) {
+                $validator->errors()->add('archive_id', 'Arsip vital tidak dapat diusulkan penyusutan.');
+            }
+
             if ($archive->status !== ArchiveStatus::Inactive) {
                 $validator->errors()->add('archive_id', 'Arsip harus berstatus Inaktif sebelum dapat diusulkan penyusutan.');
             }

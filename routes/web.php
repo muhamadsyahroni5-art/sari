@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DigitizationController;
 use App\Http\Controllers\Admin\DisposalController;
 use App\Http\Controllers\Admin\DispositionController;
+use App\Http\Controllers\Admin\GuardedArchiveController;
 use App\Http\Controllers\Admin\IncomingLetterController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OcrResultController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Admin\StorageLocationController;
 use App\Http\Controllers\Admin\TagController;
 use App\Http\Controllers\Admin\UnitController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\VitalArchiveController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -36,7 +38,7 @@ Route::middleware(['auth'])->group(function () {
     Route::redirect('dashboard', '/admin/dashboard')->name('dashboard');
 });
 
-Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|admin_arsip|pimpinan|petugas_pengolah'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:super_admin|admin_arsip|pimpinan|petugas_pengolah|dashboard.view|archives.view|digitizations.view|incoming_letters.view|outgoing_letters.view|dispositions.view|borrows.view|disposals.view|audit_logs.view|reports.view|units.view|positions.view|classifications.view|retentions.view|security_levels.view|storage_locations.view|tags.view|vital_archives.view|guarded_archives.view|notifications.view|users.view|roles.view|settings.view|archive_files.view|ocr.view|qc.view'])->group(function () {
 
     // Dashboard — all roles
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
@@ -197,7 +199,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::get('borrows/{archiveBorrow}/print-letter', [BorrowController::class, 'printLetter'])->name('borrows.print-letter');
 
     // Penyusutan — super_admin, admin_arsip, pimpinan, petugas_pengolah
-    Route::middleware('role:super_admin|admin_arsip|pimpinan|petugas_pengolah')->group(function () {
+    Route::middleware('role_or_permission:super_admin|admin_arsip|pimpinan|petugas_pengolah')->group(function () {
         Route::get('disposals', [DisposalController::class, 'index'])->name('disposals.index');
         Route::get('disposals/create', [DisposalController::class, 'create'])->name('disposals.create');
         Route::get('disposals/{archiveDisposal}', [DisposalController::class, 'show'])->name('disposals.show');
@@ -243,20 +245,20 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     Route::delete('reports/templates/{reportTemplate}', [ReportManageController::class, 'templatesDestroy'])->name('reports.templates.destroy');
 
     // Audit Trail — super_admin, admin_arsip, pimpinan
-    Route::middleware('role:super_admin|admin_arsip|pimpinan')->group(function () {
+    Route::middleware('role_or_permission:super_admin|admin_arsip|pimpinan|audit_logs.view')->group(function () {
         Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
         Route::get('audit-logs/export', [AuditLogController::class, 'export'])->name('audit-logs.export');
     });
 
     // Audit Trail Delete — super_admin only
-    Route::middleware('role:super_admin')->group(function () {
+    Route::middleware('role_or_permission:super_admin|audit_logs.delete')->group(function () {
         Route::delete('audit-logs/{id}', [AuditLogController::class, 'destroy'])->name('audit-logs.destroy');
         Route::post('audit-logs/bulk-destroy', [AuditLogController::class, 'bulkDestroy'])->name('audit-logs.bulk-destroy');
         Route::post('audit-logs/destroy-all', [AuditLogController::class, 'destroyAll'])->name('audit-logs.destroy-all');
     });
 
     // Settings — super_admin only
-    Route::middleware('role:super_admin')->group(function () {
+    Route::middleware('role_or_permission:super_admin|settings.update')->group(function () {
         Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
         Route::post('settings/update', [SettingController::class, 'update'])->name('settings.update');
         Route::post('settings/backup', [SettingController::class, 'backup'])->name('settings.backup');
@@ -266,7 +268,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     });
 
     // User Management — super_admin only
-    Route::middleware('role:super_admin')->group(function () {
+    Route::middleware('role_or_permission:super_admin|users.view')->group(function () {
         Route::get('users', [UserController::class, 'index'])->name('users.index');
         Route::get('users/create', [UserController::class, 'create'])->name('users.create');
         Route::post('users', [UserController::class, 'store'])->name('users.store');
@@ -279,13 +281,45 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:super_admin|ad
     });
 
     // Role Management — super_admin only
-    Route::middleware('role:super_admin')->group(function () {
+    Route::middleware('role_or_permission:super_admin|roles.view')->group(function () {
         Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
         Route::get('roles/create', [RoleController::class, 'create'])->name('roles.create');
         Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
         Route::get('roles/{role}/edit', [RoleController::class, 'edit'])->name('roles.edit');
         Route::put('roles/{role}', [RoleController::class, 'update'])->name('roles.update');
         Route::delete('roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
+    });
+
+    // Arsip Vital — KMA 609/2024
+    Route::middleware('role_or_permission:super_admin|admin_arsip|pimpinan|petugas_pengolah|vital_archives.view')->group(function () {
+        Route::get('vital-archives', [VitalArchiveController::class, 'index'])->name('vital-archives.index');
+        Route::get('vital-archives/create', [VitalArchiveController::class, 'create'])->name('vital-archives.create');
+        Route::post('vital-archives', [VitalArchiveController::class, 'store'])->name('vital-archives.store');
+        Route::get('vital-archives/{vitalArchiveRegister}', [VitalArchiveController::class, 'show'])->name('vital-archives.show');
+        Route::get('vital-archives/{vitalArchiveRegister}/edit', [VitalArchiveController::class, 'edit'])->name('vital-archives.edit');
+        Route::put('vital-archives/{vitalArchiveRegister}', [VitalArchiveController::class, 'update'])->name('vital-archives.update');
+        Route::delete('vital-archives/{vitalArchiveRegister}', [VitalArchiveController::class, 'destroy'])->name('vital-archives.destroy');
+        Route::post('vital-archives/{vitalArchiveRegister}/verify', [VitalArchiveController::class, 'verify'])->name('vital-archives.verify');
+        Route::post('vital-archives/{vitalArchiveRegister}/protection', [VitalArchiveController::class, 'protection'])->name('vital-archives.protection');
+        Route::post('vital-archives/{vitalArchiveRegister}/recovery', [VitalArchiveController::class, 'recovery'])->name('vital-archives.recovery');
+        Route::post('vital-archives/{vitalArchiveRegister}/evaluate', [VitalArchiveController::class, 'evaluate'])->name('vital-archives.evaluate');
+        Route::get('vital-archives/export/pdf', [VitalArchiveController::class, 'exportPdf'])->name('vital-archives.export-pdf');
+        Route::get('vital-archives/export/excel', [VitalArchiveController::class, 'exportExcel'])->name('vital-archives.export-excel');
+    });
+
+    // Arsip Terjaga — KMA 609/2024
+    Route::middleware('role_or_permission:super_admin|admin_arsip|pimpinan|petugas_pengolah|guarded_archives.view')->group(function () {
+        Route::get('guarded-archives', [GuardedArchiveController::class, 'index'])->name('guarded-archives.index');
+        Route::get('guarded-archives/create', [GuardedArchiveController::class, 'create'])->name('guarded-archives.create');
+        Route::post('guarded-archives', [GuardedArchiveController::class, 'store'])->name('guarded-archives.store');
+        Route::get('guarded-archives/{guardedArchive}', [GuardedArchiveController::class, 'show'])->name('guarded-archives.show');
+        Route::get('guarded-archives/{guardedArchive}/edit', [GuardedArchiveController::class, 'edit'])->name('guarded-archives.edit');
+        Route::put('guarded-archives/{guardedArchive}', [GuardedArchiveController::class, 'update'])->name('guarded-archives.update');
+        Route::post('guarded-archives/{guardedArchive}/filed', [GuardedArchiveController::class, 'filed'])->name('guarded-archives.filed');
+        Route::post('guarded-archives/{guardedArchive}/report', [GuardedArchiveController::class, 'report'])->name('guarded-archives.report');
+        Route::post('guarded-archives/{guardedArchive}/submit', [GuardedArchiveController::class, 'submit'])->name('guarded-archives.submit');
+        Route::get('guarded-archives/export/pdf', [GuardedArchiveController::class, 'exportPdf'])->name('guarded-archives.export-pdf');
+        Route::get('guarded-archives/export/excel', [GuardedArchiveController::class, 'exportExcel'])->name('guarded-archives.export-excel');
     });
 
     // File Arsip

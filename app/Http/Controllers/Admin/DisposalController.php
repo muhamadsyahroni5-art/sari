@@ -70,6 +70,7 @@ class DisposalController extends Controller
     {
         $archives = Archive::with('retentionSchedule')
             ->whereIn('status', [ArchiveStatus::Inactive->value, ArchiveStatus::Active->value])
+            ->whereDoesntHave('vitalRegister')
             ->get()
             ->map(fn ($a) => [
                 'id' => $a->id,
@@ -107,6 +108,10 @@ class DisposalController extends Controller
             $archive = Archive::where('id', $data['archive_id'])
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if ($archive->vitalRegister()->exists()) {
+                abort(422, 'Arsip vital tidak dapat diusulkan penyusutan.');
+            }
 
             if ($archive->status !== ArchiveStatus::Inactive) {
                 abort(422, 'Arsip harus berstatus Inaktif sebelum dapat diusulkan penyusutan.');
