@@ -107,17 +107,17 @@ export default function DashboardAdmin({ summary, archiveStats }: DashboardProps
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {[
-                        { key: 'total_archives' as const, label: 'Total Arsip', icon: 'solar:archive-linear', color: 'primary' },
-                        { key: 'active_archives' as const, label: 'Arsip Aktif', icon: 'solar:check-circle-linear', color: 'success' },
-                        { key: 'inactive_archives' as const, label: 'Arsip Inaktif', icon: 'solar:clock-circle-linear', color: 'warning' },
-                        { key: 'digitizations' as const, label: 'Alih Media', icon: 'solar:scanner-linear', color: 'info' },
-                        { key: 'vital_archives' as const, label: 'Arsip Vital', icon: 'solar:shield-linear', color: 'error' },
-                        { key: 'guarded_archives' as const, label: 'Arsip Terjaga', icon: 'solar:lock-linear', color: 'warning' },
-                        { key: 'active_borrows' as const, label: 'Dipinjam', icon: 'solar:book-linear', color: 'success' },
-                        { key: 'pending_disposals' as const, label: 'Usul Musnah', icon: 'solar:trash-bin-trash-linear', color: 'error' },
-                        { key: 'incoming_letters_today' as const, label: 'Surat Masuk Hari Ini', icon: 'solar:inbox-linear', color: 'primary' },
-                        { key: 'outgoing_letters_today' as const, label: 'Surat Keluar Hari Ini', icon: 'solar:send-square-linear', color: 'success' },
-                    ].map((item) => {
+                        { key: 'total_archives' as const, label: 'Total Arsip', icon: 'solar:archive-linear', color: 'primary', perm: 'archives.view' },
+                        { key: 'active_archives' as const, label: 'Arsip Aktif', icon: 'solar:check-circle-linear', color: 'success', perm: 'archives.view' },
+                        { key: 'inactive_archives' as const, label: 'Arsip Inaktif', icon: 'solar:clock-circle-linear', color: 'warning', perm: 'archives.view' },
+                        { key: 'digitizations' as const, label: 'Alih Media', icon: 'solar:scanner-linear', color: 'info', perm: 'digitizations.view' },
+                        { key: 'vital_archives' as const, label: 'Arsip Vital', icon: 'solar:shield-linear', color: 'error', perm: 'vital_archives.view' },
+                        { key: 'guarded_archives' as const, label: 'Arsip Terjaga', icon: 'solar:lock-linear', color: 'warning', perm: 'guarded_archives.view' },
+                        { key: 'active_borrows' as const, label: 'Dipinjam', icon: 'solar:book-linear', color: 'success', perm: 'borrows.view' },
+                        { key: 'pending_disposals' as const, label: 'Usul Musnah', icon: 'solar:trash-bin-trash-linear', color: 'error', perm: 'disposals.view' },
+                        { key: 'incoming_letters_today' as const, label: 'Surat Masuk', icon: 'solar:inbox-linear', color: 'primary', perm: 'incoming_letters.view' },
+                        { key: 'outgoing_letters_today' as const, label: 'Surat Keluar', icon: 'solar:send-square-linear', color: 'success', perm: 'outgoing_letters.view' },
+                    ].filter((item) => hasPerm(item.perm)).map((item) => {
                         const c: Record<string, string> = { primary: 'text-primary bg-primary/10', success: 'text-success bg-success/10', warning: 'text-warning bg-warning/10', info: 'text-info bg-info/10', error: 'text-error bg-error/10' };
                         const val = summary?.[item.key] ?? 0;
                         return (

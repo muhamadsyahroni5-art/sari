@@ -116,11 +116,14 @@ class BorrowController extends Controller
     {
         $this->authorize('create', ArchiveBorrow::class);
 
+        $statusFilter = request('status', ArchiveStatus::Active->value);
+
         return Inertia::render('admin/borrows/create', [
-            'archives' => Archive::select('id', 'judul_arsip', 'nomor_arsip')
-                ->where('status', ArchiveStatus::Active->value)
+            'archives' => Archive::select('id', 'judul_arsip', 'nomor_arsip', 'status')
+                ->when($statusFilter, fn ($q, $s) => $q->where('status', $s))
                 ->orderBy('judul_arsip')
                 ->get(),
+            'selectedStatus' => $statusFilter,
         ]);
     }
 

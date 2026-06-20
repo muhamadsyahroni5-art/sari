@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
 import { Icon } from '@iconify/react';
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import type { ApexOptions } from 'apexcharts';
 import Chart from 'react-apexcharts';
 import { formatDate, formatDateTime } from '@/lib/utils';
@@ -17,7 +17,7 @@ interface ArchiveStats { by_status: Record<string, number>; by_unit: Record<stri
 interface StorageInfo { total_archives: number; total_files: number; digital_percentage: number; file_size_mb: number; capacity_mb: number; usage_percentage: number }
 interface RecentArchive { id: number; nomor_arsip: string; judul_arsip: string; status: string; classification?: { nama_klasifikasi?: string; nama?: string } | null; unit?: { nama_unit: string } | null; securityLevel?: { nama_tingkat: string } | null; created_at: string }
 interface TrendData { labels: string[]; values: number[] }
-interface TopUnit { kode_unit: string; total: number }
+interface TopUnit { kode_unit: string; nama_unit: string; total: number }
 interface SecurityLevel { name: string; total: number }
 interface RetentionAlert { id: number; nomor_arsip: string; judul_arsip: string; status: string; tahun: number; nasib_akhir: string; keterangan: string }
 interface ActivityItem { id: number; user: string; action: string; module: string; description: string; created_at: string }
@@ -54,6 +54,9 @@ export default function DashboardArsip({
     const classifEntries = Object.entries(topClassifications ?? {});
     const secLabels = securityLevelDistribution?.map((s) => s.name) ?? [];
     const secValues = securityLevelDistribution?.map((s) => s.total) ?? [];
+    const { auth } = usePage().props as unknown as { auth: { permissions?: string[] } };
+    const permissions = auth?.permissions ?? [];
+    const hasPerm = (perm: string) => permissions.includes(perm);
     const kma = kma609Compliance;
     const vitalStats = vitalArchiveStats;
     const guardStats = guardedArchiveStats;
@@ -110,6 +113,7 @@ export default function DashboardArsip({
                             </div>
                         </CardBox>
                     </div>
+                    {hasPerm('digitizations.view') && (
                     <div className="col-span-12 lg:col-span-5">
                         <CardBox title="Digitalisasi" subtitle="Persentase arsip digital">
                             <div className="p-6">
@@ -145,6 +149,7 @@ export default function DashboardArsip({
                             </div>
                         </CardBox>
                     </div>
+                    )}
                 </div>
 
                 <div className="grid grid-cols-12 gap-6">
@@ -273,7 +278,7 @@ export default function DashboardArsip({
                                                     <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${idx === 0 ? 'bg-warning/20 text-warning' : idx === 1 ? 'bg-primary/20 text-primary' : idx === 2 ? 'bg-success/20 text-success' : 'bg-muted text-muted-foreground'}`}>{idx + 1}</span>
                                                     <div className="min-w-0 flex-1">
                                                         <div className="flex items-center justify-between">
-                                                            <p className="truncate text-sm font-medium">{unit.kode_unit}</p>
+                                                            <p className="truncate text-sm font-medium">{unit.nama_unit ?? unit.kode_unit}</p>
                                                             <span className="text-muted-foreground ml-2 text-xs font-semibold">{unit.total}</span>
                                                         </div>
                                                         <div className="bg-border mt-1 h-1.5 overflow-hidden rounded-full">
@@ -327,6 +332,7 @@ export default function DashboardArsip({
                     </div>
                 </div>
 
+                {hasPerm('vital_archives.view') && (
                 <CardBox title="KMA 609 / 2024 — Kepatuhan Arsip Vital &amp; Terjaga">
                     <div className="p-6">
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -385,6 +391,7 @@ export default function DashboardArsip({
                         </div>
                     </div>
                 </CardBox>
+                )}
 
                 <CardBox title="Arsip Terbaru" subtitle={`${archives.length} arsip terakhir`}>
                     <div className="p-6">

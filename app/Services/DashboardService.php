@@ -154,13 +154,15 @@ class DashboardService
 
     public function getTopUnits(int $limit = 5): array
     {
-        return Archive::selectRaw('kode_unit, count(*) as total')
-            ->groupBy('kode_unit')
+        return Archive::selectRaw('archives.kode_unit, units.nama_unit, count(*) as total')
+            ->join('units', 'units.kode_unit', '=', 'archives.kode_unit')
+            ->groupBy('archives.kode_unit', 'units.nama_unit')
             ->orderByDesc('total')
             ->limit($limit)
             ->get()
             ->map(fn ($item) => [
                 'kode_unit' => $item->kode_unit,
+                'nama_unit' => $item->nama_unit,
                 'total' => $item->total,
             ])
             ->toArray();
@@ -279,7 +281,7 @@ class DashboardService
                 'action' => $log->action,
                 'module' => $log->module,
                 'description' => $log->description,
-                'created_at' => $log->created_at->diffForHumans(),
+                'created_at' => $log->created_at->toDateTimeString(),
             ])
             ->toArray();
     }

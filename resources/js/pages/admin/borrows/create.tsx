@@ -2,7 +2,8 @@ import FlashMessages from '@/components/flash-messages';
 import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import { ArrowLeft, Save } from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -15,11 +16,20 @@ interface ArchiveOption {
   id: number;
   judul_arsip: string;
   nomor_arsip: string;
+  status: string;
 }
 
-export default function BorrowsCreate({ archives }: { archives: ArchiveOption[] }) {
+const statusLabels: Record<string, string> = {
+  active: 'Arsip Aktif',
+  inactive: 'Arsip Inaktif',
+  vital: 'Arsip Vital',
+  permanent: 'Arsip Permanen',
+};
+
+export default function BorrowsCreate({ archives, selectedStatus }: { archives: ArchiveOption[]; selectedStatus: string }) {
   const { props } = usePage();
   const flash = props.flash as Record<string, string> | undefined;
+  const [statusFilter, setStatusFilter] = useState(selectedStatus);
   const { data, setData, post, processing, errors } = useForm({
     archive_id: '',
     alasan_peminjaman: '',
@@ -30,6 +40,11 @@ export default function BorrowsCreate({ archives }: { archives: ArchiveOption[] 
     unit_peminjam: '',
     telepon_peminjam: '',
   });
+
+  function handleStatusChange(newStatus: string) {
+    setStatusFilter(newStatus);
+    router.get(`/admin/borrows/create?status=${encodeURIComponent(newStatus)}`, {}, { preserveScroll: true, preserveState: false });
+  }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -128,24 +143,37 @@ export default function BorrowsCreate({ archives }: { archives: ArchiveOption[] 
           <CardBox title="Data Peminjaman" subtitle="Pilih arsip dan lengkapi keterangan peminjaman">
             <div className="p-6">
               <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-2">
-                <div className="space-y-2 lg:col-span-2">
-                  {label('Arsip', true)}
+                <div className="space-y-2">
+                  {label('Kategori Arsip')}
                   <select
-                    id="archive_id"
-                    value={data.archive_id}
-                    onChange={(e) => setData('archive_id', e.target.value)}
-                    className={`${inputClass(errors.archive_id)} ${!data.archive_id ? 'text-muted-foreground' : ''}`}
+                    value={statusFilter}
+                    onChange={(e) => handleStatusChange(e.target.value)}
+                    className={inputClass()}
                   >
-                    <option value="">Pilih arsip yang akan dipinjam</option>
-                    {archives.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.judul_arsip} ({a.nomor_arsip})
-                      </option>
+                    {Object.entries(statusLabels).map(([val, label]) => (
+                      <option key={val} value={val}>{label}</option>
                     ))}
                   </select>
-                  {errorMsg(errors.archive_id)}
                 </div>
-                <div className="space-y-2 lg:col-span-2">
+              </div>
+              <div className="mt-5 space-y-2">
+                {label('Arsip', true)}
+                <select
+                  id="archive_id"
+                  value={data.archive_id}
+                  onChange={(e) => setData('archive_id', e.target.value)}
+                  className={`${inputClass(errors.archive_id)} ${!data.archive_id ? 'text-muted-foreground' : ''}`}
+                >
+                  <option value="">Pilih arsip yang akan dipinjam</option>
+                  {archives.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.judul_arsip} ({a.nomor_arsip})
+                    </option>
+                  ))}
+                </select>
+                {errorMsg(errors.archive_id)}
+              </div>
+              <div className="space-y-2 lg:col-span-2">
                   {label('Perihal', true)}
                   <textarea
                     id="alasan_peminjaman"
@@ -179,7 +207,6 @@ export default function BorrowsCreate({ archives }: { archives: ArchiveOption[] 
                   />
                   {errorMsg(errors.batas_waktu)}
                 </div>
-              </div>
             </div>
           </CardBox>
 
