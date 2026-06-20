@@ -53,24 +53,29 @@ export default function ArchivesCreate({
     units,
     storageLocations,
     retentionSchedules,
+    userUnit,
+    canChangeUnit,
 }: {
     classifications: Classification[];
     securityLevels: SecurityLevel[];
     units: Unit[];
     storageLocations: StorageLocation[];
     retentionSchedules: RetentionSchedule[];
+    userUnit: string | null;
+    canChangeUnit: boolean;
 }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
     const permissions = (props.auth as { permissions?: string[] } | undefined)?.permissions ?? [];
-    const canSetStatus = permissions.includes('archives.verify');
+    const canSetStatus = permissions.includes('archives.verify') || permissions.includes('archives.create');
+    const canCreateVital = permissions.includes('vital_archives.create');
 
     const [formData, setFormData] = useState({
         nomor_arsip: '',
         judul_arsip: '',
         uraian: '',
         kode_klasifikasi: '',
-        kode_unit: '',
+        kode_unit: userUnit ?? '',
         security_level_id: '',
         tahun: '',
         storage_location_id: '',
@@ -80,6 +85,7 @@ export default function ArchivesCreate({
         keterangan: '',
         status: canSetStatus ? 'active' : 'draft',
         selected_classification_id: '',
+        register_as_vital: '',
     });
     const [files, setFiles] = useState<File[]>([]);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -274,7 +280,7 @@ export default function ArchivesCreate({
                                         value={formData.judul_arsip}
                                         onChange={(e) => updateField('judul_arsip', e.target.value)}
                                         className={inputClass(errors.judul_arsip)}
-                                        placeholder="[Tanggal]_[JenisDokumen]_[NomorRef]_[Deskripsi]"
+                                        placeholder="[tahau.bulan arsip]_[jenis dokumen]_[deskripsi] — Contoh: 2026.06_Surat Keputusan_SK PNS a.n. SARI"
                                     />
                                     {errorMsg(errors.judul_arsip)}
                                 </div>
@@ -319,7 +325,7 @@ export default function ArchivesCreate({
                                     {errorMsg(errors.kode_klasifikasi)}
                                 </div>
                                 <div className="space-y-2">
-                                    {label('Tahun')}
+                                    {label('Tahun Arsip')}
                                     <input
                                         id="tahun"
                                         type="number"
@@ -471,19 +477,25 @@ export default function ArchivesCreate({
                             <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-2">
                                 <div className="space-y-2">
                                     {label('Unit Pengolah', true)}
-                                    <select
-                                        id="kode_unit"
-                                        value={formData.kode_unit}
-                                        onChange={(e) => updateField('kode_unit', e.target.value)}
-                                        className={inputClass(errors.kode_unit)}
-                                    >
-                                        <option value="">Pilih unit</option>
-                                        {units.map((u) => (
-                                            <option key={u.kode_unit} value={u.kode_unit}>
-                                                {u.nama_unit}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    {canChangeUnit ? (
+                                        <select
+                                            id="kode_unit"
+                                            value={formData.kode_unit}
+                                            onChange={(e) => updateField('kode_unit', e.target.value)}
+                                            className={inputClass(errors.kode_unit)}
+                                        >
+                                            <option value="">Pilih unit</option>
+                                            {units.map((u) => (
+                                                <option key={u.kode_unit} value={u.kode_unit}>
+                                                    {u.nama_unit}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    ) : (
+                                        <div className="border-input bg-muted flex items-center rounded-md border px-3 py-2.5 text-sm">
+                                            {units.find((u) => u.kode_unit === formData.kode_unit)?.nama_unit ?? '—'}
+                                        </div>
+                                    )}
                                     {errorMsg(errors.kode_unit)}
                                 </div>
                                 <div className="space-y-2">
@@ -626,6 +638,29 @@ export default function ArchivesCreate({
                             </div>
                         </div>
                     </CardBox>
+
+                    {canCreateVital && (
+                        <CardBox title="Registrasi Arsip Vital" subtitle="Lanjutkan ke pendaftaran Arsip Vital setelah simpan">
+                            <div className="p-6">
+                                <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-input p-4 transition-all hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-lightprimary">
+                                    <input
+                                        type="checkbox"
+                                        name="register_as_vital"
+                                        checked={formData.register_as_vital === '1'}
+                                        onChange={(e) => updateField('register_as_vital', e.target.checked ? '1' : '')}
+                                        className="accent-primary mt-1 size-4"
+                                    />
+                                    <div>
+                                        <p className="text-sm font-medium">Daftarkan sebagai Arsip Vital</p>
+                                        <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">
+                                            Setelah arsip tersimpan, Anda akan diarahkan ke form registrasi Arsip Vital
+                                            untuk melengkapi data sesuai KMA 609 Tahun 2024.
+                                        </p>
+                                    </div>
+                                </label>
+                            </div>
+                        </CardBox>
+                    )}
 
                     <div className="flex items-center gap-3">
                         <button

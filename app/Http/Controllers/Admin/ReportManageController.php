@@ -27,8 +27,6 @@ class ReportManageController extends Controller
             ->whereYear('created_at', now()->year)
             ->count();
         $totalDownloads = SavedReport::where('user_id', $userId)->sum('downloaded_count');
-        $totalSchedules = ReportSchedule::where('user_id', $userId)->where('is_active', true)->count();
-        $totalTemplates = ReportTemplate::where('user_id', $userId)->count();
 
         $recentReports = SavedReport::where('user_id', $userId)
             ->latest()
@@ -44,25 +42,13 @@ class ReportManageController extends Controller
                 'downloaded_count' => $r->downloaded_count,
             ]);
 
-        $reportTypes = [
-            ['type' => 'archives', 'label' => 'Arsip', 'count' => SavedReport::where('user_id', $userId)->where('type', 'archives')->count()],
-            ['type' => 'digitizations', 'label' => 'Alih Media', 'count' => SavedReport::where('user_id', $userId)->where('type', 'digitizations')->count()],
-            ['type' => 'borrowings', 'label' => 'Peminjaman', 'count' => SavedReport::where('user_id', $userId)->where('type', 'borrowings')->count()],
-            ['type' => 'disposals', 'label' => 'Penyusutan', 'count' => SavedReport::where('user_id', $userId)->where('type', 'disposals')->count()],
-            ['type' => 'incoming-letters', 'label' => 'Surat Masuk', 'count' => SavedReport::where('user_id', $userId)->where('type', 'incoming-letters')->count()],
-            ['type' => 'outgoing-letters', 'label' => 'Surat Keluar', 'count' => SavedReport::where('user_id', $userId)->where('type', 'outgoing-letters')->count()],
-        ];
-
         return Inertia::render('admin/reports/index', [
             'stats' => [
                 'total_reports' => $totalReports,
                 'reports_this_month' => $reportsThisMonth,
                 'total_downloads' => $totalDownloads,
-                'active_schedules' => $totalSchedules,
-                'total_templates' => $totalTemplates,
             ],
             'recent_reports' => $recentReports,
-            'report_types' => $reportTypes,
         ]);
     }
 

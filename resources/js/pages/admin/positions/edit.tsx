@@ -11,15 +11,9 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Edit', href: '' },
 ];
 
-interface Unit {
-    kode_unit: string;
-    nama_unit: string;
-}
-
 interface PositionData {
     kode_jabatan: string;
     nama_jabatan: string;
-    kode_unit: string;
     level: string;
     deskripsi: string | null;
 }
@@ -32,12 +26,11 @@ const levelOptions = [
     { value: 'lainnya', label: 'Lainnya' },
 ];
 
-export default function PositionsEdit({ position, units }: { position: PositionData; units: Unit[] }) {
+export default function PositionsEdit({ position }: { position: PositionData }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
     const { data, setData, put, processing, errors } = useForm({
         nama_jabatan: position.nama_jabatan,
-        kode_unit: position.kode_unit,
         level: position.level || 'staff',
         deskripsi: position.deskripsi ?? '',
     });
@@ -119,30 +112,6 @@ export default function PositionsEdit({ position, units }: { position: PositionD
                                     </div>
                                 </div>
                                 <div className="grid gap-5 md:grid-cols-2">
-                                    <div className="space-y-2">
-                                        <label htmlFor="kode_unit" className="text-sm font-medium">
-                                            Unit
-                                        </label>
-                                        <select
-                                            id="kode_unit"
-                                            value={data.kode_unit}
-                                            onChange={(e) => setData('kode_unit', e.target.value)}
-                                            className="border-input bg-background ring-offset-background flex h-10 w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-                                        >
-                                            <option value="">Pilih Unit</option>
-                                            {units.map((u) => (
-                                                <option key={u.kode_unit} value={u.kode_unit}>
-                                                    {u.nama_unit}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        {errors.kode_unit && (
-                                            <p className="flex items-center gap-1 text-xs text-red-500">
-                                                <Icon icon="solar:close-circle-linear" className="size-3" />
-                                                {errors.kode_unit}
-                                            </p>
-                                        )}
-                                    </div>
                                     <div className="space-y-2">
                                         <label htmlFor="level" className="text-sm font-medium">
                                             Level

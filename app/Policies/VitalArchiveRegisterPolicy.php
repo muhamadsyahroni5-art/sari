@@ -24,11 +24,23 @@ class VitalArchiveRegisterPolicy
 
     public function update(User $user, VitalArchiveRegister $register): bool
     {
+        if ($user->hasRole('super_admin')) {
+            return $user->can('vital_archives.update');
+        }
+
+        if ($user->hasRole('petugas_pengolah')) {
+            return $user->can('vital_archives.update');
+        }
+
         return $user->can('vital_archives.update') && is_null($register->verified_at);
     }
 
     public function delete(User $user, VitalArchiveRegister $register): bool
     {
+        if ($user->hasRole('super_admin')) {
+            return $user->can('vital_archives.delete');
+        }
+
         return $user->can('vital_archives.delete') && is_null($register->verified_at);
     }
 

@@ -11,7 +11,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Notifikasi', href: '/admin/noti
 interface NotificationItem {
     id: string;
     type: string;
-    data: { message: string; [key: string]: unknown };
+    data: { message: string; action_url?: string; [key: string]: unknown };
     read_at: string | null;
     created_at: string;
 }
@@ -64,9 +64,14 @@ export default function NotificationsIndex({ notifications }: { notifications: P
                         {notifications.data.map((notif) => (
                             <div
                                 key={notif.id}
+                                onClick={() => {
+                                    if (notif.data.action_url) {
+                                        router.visit(notif.data.action_url);
+                                    }
+                                }}
                                 className={`border-ld bg-card flex w-full items-start gap-4 rounded-lg border p-4 shadow-none transition-colors ${
                                     notif.read_at ? '' : 'border-primary/20'
-                                }`}
+                                } ${notif.data.action_url ? 'cursor-pointer hover:bg-muted/30' : ''}`}
                             >
                                 <div className="mt-1 shrink-0">
                                     {notif.read_at ? <MailOpen className="text-muted-foreground size-5" /> : <Mail className="text-primary size-5" />}
@@ -78,7 +83,10 @@ export default function NotificationsIndex({ notifications }: { notifications: P
                                 <div className="flex shrink-0 items-center gap-2">
                                     {!notif.read_at && (
                                         <button
-                                            onClick={() => handleMarkAsRead(notif.id)}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleMarkAsRead(notif.id);
+                                            }}
                                             className="hover:bg-lightprimary inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
                                         >
                                             <CheckCheck className="size-3" />

@@ -57,6 +57,7 @@ class ArchiveController extends Controller
     {
         $query = Archive::with(['classification', 'unit', 'securityLevel', 'creator', 'storageLocation'])
             ->orderBy('created_at', 'desc');
+        $this->applyArchiveVisibilityScope($query);
 
         if ($search = request('search')) {
             $query->where(function ($q) use ($search) {
@@ -93,6 +94,7 @@ class ArchiveController extends Controller
         $query = Archive::where('status', ArchiveStatus::Active)
             ->with(['classification', 'unit', 'securityLevel', 'creator', 'storageLocation'])
             ->orderBy('created_at', 'desc');
+        $this->applyArchiveVisibilityScope($query);
 
         if ($search = request('search')) {
             $query->where(function ($q) use ($search) {
@@ -125,6 +127,7 @@ class ArchiveController extends Controller
         $query = Archive::where('status', ArchiveStatus::Inactive)
             ->with(['classification', 'unit', 'securityLevel', 'creator', 'storageLocation'])
             ->orderBy('created_at', 'desc');
+        $this->applyArchiveVisibilityScope($query);
 
         if ($search = request('search')) {
             $query->where(function ($q) use ($search) {
@@ -154,18 +157,22 @@ class ArchiveController extends Controller
 
     public function create()
     {
+        $user = auth()->user();
+
         return Inertia::render('admin/archives/create', [
             'classifications' => ArchiveClassification::where('is_active', true)->get(),
             'securityLevels' => SecurityLevel::where('is_active', true)->get(),
             'units' => Unit::where('status', 'aktif')->get(),
             'storageLocations' => StorageLocation::orderBy('ruang')->get(),
             'retentionSchedules' => RetentionSchedule::with('classification')->where('is_active', true)->get(),
+            'userUnit' => $user->kode_unit,
+            'canChangeUnit' => $user->can('archives.verify'),
         ]);
     }
 
     public function store(StoreArchiveRequest $request)
     {
-        $data = Arr::except($request->validated(), ['files', 'nomor_arsip']);
+        $data = Arr::except($request->validated(), ['files', 'nomor_arsip', 'register_as_vital']);
         $archive = Archive::create(array_merge(
             $data,
             ['created_by' => auth()->id()]
@@ -197,6 +204,11 @@ class ArchiveController extends Controller
         $this->activityLog->log('create', 'archives', $archive, 'Arsip '.$archive->nomor_arsip.' created');
         $this->notification->archiveCreated($archive);
 
+        if ($request->boolean('register_as_vital')) {
+            return redirect()->route('admin.vital-archives.create', ['archive_id' => $archive->id])
+                ->with('success', 'Arsip berhasil ditambahkan. Silakan lengkapi data Arsip Vital.');
+        }
+
         return redirect()->route('admin.archives.index')
             ->with('success', 'Arsip berhasil ditambahkan');
     }
@@ -210,6 +222,7 @@ class ArchiveController extends Controller
             'disposals.creator',
             'digitizations.creator',
             'locations',
+            'vitalRegister',
         ]);
 
         $user = request()->user();
@@ -224,6 +237,7 @@ class ArchiveController extends Controller
                 'download' => $user->can('download', $archive),
                 'delete' => $user->can('delete', $archive),
                 'update' => $user->can('update', $archive),
+                'vital_create' => $user->can('vital_archives.create'),
             ],
         ]);
     }
@@ -246,7 +260,7 @@ class ArchiveController extends Controller
     public function edit(Archive $archive)
     {
         return Inertia::render('admin/archives/edit', [
-            'archive' => $archive,
+            'archive' => $archive->load('files'),
             'classifications' => ArchiveClassification::where('is_active', true)->get(),
             'securityLevels' => SecurityLevel::where('is_active', true)->get(),
             'units' => Unit::where('status', 'aktif')->get(),
@@ -384,20 +398,36 @@ class ArchiveController extends Controller
         ]);
     }
 
+    private function applyArchiveVisibilityScope($query)
+    {
+        $user = auth()->user();
+
+        if (! $user->can('archives.view_all')) {
+            $query->where(function ($q) use ($user) {
+                $q->where('kode_unit', $user->kode_unit)
+                    ->orWhere('created_by', $user->id);
+            });
+        }
+    }
+
     private function archiveStats(): array
     {
-        $counts = Archive::selectRaw('
+        $query = Archive::selectRaw('
                 count(*) as total,
                 sum(case when status = ? then 1 else 0 end) as active,
                 sum(case when status = ? then 1 else 0 end) as inactive,
                 sum(case when status = ? then 1 else 0 end) as draft,
-                sum(case when status = ? then 1 else 0 end) as verification
+                sum(case when status = ? then 1 else 0 end) as verification,
+                sum(case when status = ? then 1 else 0 end) as vital
             ', [
             ArchiveStatus::Active->value,
             ArchiveStatus::Inactive->value,
             ArchiveStatus::Draft->value,
             ArchiveStatus::Verification->value,
-        ])->first();
+            ArchiveStatus::Vital->value,
+        ]);
+        $this->applyArchiveVisibilityScope($query);
+        $counts = $query->first();
 
         return [
             'total' => (int) ($counts->total ?? 0),
@@ -405,6 +435,7 @@ class ArchiveController extends Controller
             'inactive' => (int) ($counts->inactive ?? 0),
             'draft' => (int) ($counts->draft ?? 0),
             'verification' => (int) ($counts->verification ?? 0),
+            'vital' => (int) ($counts->vital ?? 0),
         ];
     }
 }

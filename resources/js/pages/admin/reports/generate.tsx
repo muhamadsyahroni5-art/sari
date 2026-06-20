@@ -17,8 +17,6 @@ const reportTypes = [
     { value: 'digitizations', label: 'Laporan Alih Media' },
     { value: 'borrowings', label: 'Laporan Peminjaman' },
     { value: 'disposals', label: 'Laporan Penyusutan' },
-    { value: 'incoming-letters', label: 'Laporan Surat Masuk' },
-    { value: 'outgoing-letters', label: 'Laporan Surat Keluar' },
 ];
 
 interface Template {
@@ -33,8 +31,6 @@ const typeIcons: Record<string, string> = {
     digitizations: 'solar:monitor-linear',
     borrowings: 'solar:book-linear',
     disposals: 'solar:trash-bin-trash-linear',
-    'incoming-letters': 'solar:letter-linear',
-    'outgoing-letters': 'solar:send-square-linear',
 };
 
 export default function GenerateReport({ type: initialType, templates }: { type?: string; templates: Template[] }) {

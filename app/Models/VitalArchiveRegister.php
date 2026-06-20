@@ -60,6 +60,11 @@ class VitalArchiveRegister extends Model
         return $this->belongsTo(Archive::class);
     }
 
+    public function unit()
+    {
+        return $this->belongsTo(Unit::class, 'unit_pengolah', 'kode_unit');
+    }
+
     public function verifier()
     {
         return $this->belongsTo(User::class, 'verified_by');
@@ -68,5 +73,10 @@ class VitalArchiveRegister extends Model
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function editRequests()
+    {
+        return $this->hasMany(VitalArchiveEditRequest::class, 'vital_archive_register_id');
     }
 }

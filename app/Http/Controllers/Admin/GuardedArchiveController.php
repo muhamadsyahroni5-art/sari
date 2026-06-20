@@ -11,6 +11,7 @@ use App\Models\GuardedArchive;
 use App\Models\Unit;
 use App\Services\ActivityLogService;
 use App\Services\NotificationService;
+use Dompdf\Dompdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -291,11 +292,15 @@ class GuardedArchiveController extends Controller
             ->orderBy('unit_pengolah')
             ->get();
 
-        $pdf = app('dompdf.wrapper');
-        $pdf->loadView('exports.guarded-archives', compact('archives'));
-        $pdf->setPaper('A4', 'landscape');
+        $dompdf = new Dompdf;
+        $dompdf->loadHtml(view('exports.guarded-archives', compact('archives'))->render());
+        $dompdf->setPaper('A4', 'landscape');
+        $dompdf->render();
 
-        return $pdf->stream('daftar-arsip-terjaga-'.date('Y-m-d').'.pdf');
+        return response($dompdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="daftar-arsip-terjaga-'.date('Y-m-d').'.pdf"',
+        ]);
     }
 
     public function exportExcel(Request $request)

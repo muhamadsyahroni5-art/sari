@@ -18,7 +18,9 @@ const protectionMethods = [
     { value: 'special_storage', label: 'Penyimpanan Khusus', desc: 'Brankas / ruang khusus' },
 ];
 
-export default function VitalArchivesEdit({ register, unitsList, userUnit }: { register: any; unitsList: { kode_unit: string; nama_unit: string }[]; userUnit?: { kode_unit: string; nama_unit: string } | null }) {
+import { AlertCircle } from 'lucide-react';
+
+export default function VitalArchivesEdit({ register, unitsList, userUnit, isPetugasPengolah = false }: { register: any; unitsList: { kode_unit: string; nama_unit: string }[]; userUnit?: { kode_unit: string; nama_unit: string } | null; isPetugasPengolah?: boolean }) {
     const { data, setData, put, processing, errors } = useForm({
         nomor_urut: register.nomor_urut,
         jenis_item_series: register.jenis_item_series,
@@ -82,6 +84,18 @@ export default function VitalArchivesEdit({ register, unitsList, userUnit }: { r
                 </div>
 
                 <FlashMessages />
+
+                {isPetugasPengolah && (
+                    <div className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/5 p-4 text-sm">
+                        <AlertCircle className="mt-0.5 size-5 shrink-0 text-warning" />
+                        <div>
+                            <p className="font-medium text-warning">Perubahan membutuhkan persetujuan</p>
+                            <p className="text-muted-foreground mt-0.5 text-xs">
+                                Sebagai petugas pengolah, perubahan yang Anda simpan akan diajukan untuk disetujui oleh superadmin atau admin arsip.
+                            </p>
+                        </div>
+                    </div>
+                )}
 
                 <form onSubmit={submit} className="space-y-6">
                     <div className="grid gap-6 lg:grid-cols-3">

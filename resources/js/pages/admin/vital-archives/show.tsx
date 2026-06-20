@@ -2,11 +2,11 @@ import ConfirmDialog from '@/components/confirm-dialog';
 import FlashMessages from '@/components/flash-messages';
 import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
-import { formatDate } from '@/lib/utils';
+import { formatDate, formatDateTime } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Icon } from '@iconify/react';
-import { AlertTriangle, ArrowLeft, CheckCircle2, Edit } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Download, Edit, Eye, History, XCircle } from 'lucide-react';
 import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -23,9 +23,11 @@ const protectionLabels: Record<string, string> = {
 };
 
 export default function Show({ register }: { register: any }) {
+    const { auth } = usePage().props as any;
+    const authUser = auth?.user;
     const [verifyDialog, setVerifyDialog] = useState(false);
     const [verifyNote, setVerifyNote] = useState('');
-    const [tab, setTab] = useState<'detail' | 'protection' | 'recovery' | 'evaluation'>('detail');
+    const [tab, setTab] = useState<'detail' | 'protection' | 'recovery' | 'evaluation' | 'history'>('detail');
 
     function handleVerify() {
         router.post(`/admin/vital-archives/${register.id}/verify`, { dasar_penetapan_vital: verifyNote }, { preserveScroll: true });
@@ -42,6 +44,7 @@ export default function Show({ register }: { register: any }) {
         { key: 'protection' as const, label: 'Perlindungan', icon: 'solar:shield-linear' },
         { key: 'recovery' as const, label: 'Penyelamatan', icon: 'solar:health-linear' },
         { key: 'evaluation' as const, label: 'Evaluasi', icon: 'solar:chart-2-linear' },
+        { key: 'history' as const, label: 'Riwayat', icon: 'solar:clock-circle-linear' },
     ];
 
     return (
@@ -54,7 +57,7 @@ export default function Show({ register }: { register: any }) {
                     </Link>
                     <div className="flex-1">
                         <h1 className="card-title">{register.nomor_register}</h1>
-                        <p className="text-muted-foreground mt-0.5 text-xs">{register.archive?.judul_arsip}</p>
+                        <Link href={`/admin/archives/${register.archive_id}`} className="text-muted-foreground mt-0.5 text-xs hover:text-primary transition-colors">{register.archive?.judul_arsip}</Link>
                     </div>
                 </div>
 
@@ -62,7 +65,7 @@ export default function Show({ register }: { register: any }) {
 
                 <CardBox>
                     <div className="flex items-center justify-between border-b px-6 py-3">
-                        <div className="flex gap-6">
+                        <div className="flex gap-6 overflow-x-auto">
                             {tabs.map((t) => (
                                 <button key={t.key} onClick={() => setTab(t.key)}
                                     className={`flex items-center gap-2 px-1 py-2 text-sm font-medium transition-all border-b-2 ${tab === t.key ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
@@ -98,11 +101,21 @@ export default function Show({ register }: { register: any }) {
                                     <div>
                                         <p className="text-sm font-semibold mb-3">Informasi Arsip</p>
                                         <dl className="space-y-3 text-sm">
+                                            <div className="flex justify-between gap-4">
+                                                <dt className="text-muted-foreground shrink-0">Nomor Arsip</dt>
+                                                <dd className="text-right font-medium">{register.archive?.nomor_arsip ?? <span className="text-muted-foreground/40">&mdash;</span>}</dd>
+                                            </div>
+                                            <div className="flex justify-between gap-4">
+                                                <dt className="text-muted-foreground shrink-0">Judul Arsip</dt>
+                                                <dd className="text-right font-medium">
+                                                    {register.archive ? (
+                                                        <Link href={`/admin/archives/${register.archive_id}`} className="text-primary hover:underline">{register.archive.judul_arsip}</Link>
+                                                    ) : <span className="text-muted-foreground/40">&mdash;</span>}
+                                                </dd>
+                                            </div>
                                             {[
-                                                ['Nomor Arsip', register.archive?.nomor_arsip],
-                                                ['Judul Arsip', register.archive?.judul_arsip],
                                                 ['Klasifikasi', register.archive?.classification?.nama_klasifikasi],
-                                                ['Unit', register.archive?.unit?.nama_unit],
+                                                ['Unit Pengolah', register.archive?.unit ? `${register.archive.unit.nama_unit} (${register.archive.unit.kode_unit})` : null],
                                                 ['Tingkat Keamanan', register.archive?.securityLevel?.nama_tingkat],
                                             ].map(([label, value]) => (
                                                 <div key={label as string} className="flex justify-between gap-4">
@@ -127,14 +140,43 @@ export default function Show({ register }: { register: any }) {
                                             )}
                                         </dl>
                                     </div>
+                                    {register.archive?.files?.length > 0 && (
+                                        <div>
+                                            <p className="text-sm font-semibold mb-3">Berkas Arsip</p>
+                                            <div className="space-y-2">
+                                                {register.archive.files.map((file: any) => (
+                                                    <div key={file.id} className="bg-muted flex items-center justify-between rounded-lg px-4 py-2.5">
+                                                        <div className="min-w-0 flex-1">
+                                                            <p className="truncate text-sm font-medium">{file.nama_file ?? file.file_name}</p>
+                                                            {file.file_size && <p className="text-muted-foreground text-xs">{file.file_size}</p>}
+                                                        </div>
+                                                        <div className="flex items-center gap-1 shrink-0">
+                                                            <button onClick={() => window.open(`/admin/archive-files/${file.id}/view`, '_blank')}
+                                                                className="text-muted-foreground hover:text-primary inline-flex size-8 items-center justify-center rounded-md transition-colors"
+                                                                title="Lihat"
+                                                            >
+                                                                <Eye className="size-4" />
+                                                            </button>
+                                                            <button onClick={() => window.open(`/admin/archive-files/${file.id}/download`, '_blank')}
+                                                                className="text-muted-foreground hover:text-primary inline-flex size-8 items-center justify-center rounded-md transition-colors"
+                                                                title="Download"
+                                                            >
+                                                                <Download className="size-4" />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                                 <div className="space-y-6">
                                     <div>
                                         <p className="text-sm font-semibold mb-3">Data Register</p>
                                         <dl className="space-y-3 text-sm">
                                             {[
-                                                ['Unit Pengolah', register.unit_pengolah],
                                                 ['Nomor Urut', register.nomor_urut],
+                                                ['Unit Pengolah', register.archive?.unit ? `${register.archive.unit.nama_unit} (${register.archive.unit.kode_unit})` : register.unit_pengolah],
                                                 ['Jenis / Item Series', register.jenis_item_series],
                                                 ['Media Simpan', register.media_simpan],
                                                 ['Volume', register.volume],
@@ -277,6 +319,102 @@ export default function Show({ register }: { register: any }) {
                                     )}
                                 </div>
                             </div>
+                        </div>
+                    )}
+                    {tab === 'history' && (
+                        <div className="p-6">
+                            {register.edit_requests?.length > 0 ? (
+                                <div className="space-y-4">
+                                    {[...register.edit_requests].reverse().map((req: any) => {
+                                        const oldD = req.old_data ?? {};
+                                        const newD = req.new_data ?? {};
+                                        const changed = Object.keys(newD).filter((k) => JSON.stringify(oldD[k]) !== JSON.stringify(newD[k]));
+                                        const fieldLabels: Record<string, string> = {
+                                            nomor_urut: 'Nomor Urut',
+                                            jenis_item_series: 'Jenis/Series Arsip',
+                                            media_simpan: 'Media Simpan',
+                                            volume: 'Volume',
+                                            kurun_waktu_awal: 'Kurun Waktu Awal',
+                                            kurun_waktu_akhir: 'Kurun Waktu Akhir',
+                                            jangka_simpan: 'Jangka Simpan',
+                                            unit_pengolah: 'Unit Pengolah',
+                                            status_hukum: 'Status Hukum',
+                                            sarana_simpan: 'Sarana Simpan',
+                                            lokasi_fisik_register: 'Lokasi Simpan',
+                                            metode_pelindungan: 'Metode Pelindungan',
+                                            catatan: 'Catatan',
+                                        };
+                                        const formatVal = (val: unknown): string => {
+                                            if (val === null || val === undefined || val === '') return '-';
+                                            if (Array.isArray(val)) return val.join(', ');
+                                            if (typeof val === 'object') return JSON.stringify(val);
+                                            return String(val);
+                                        };
+                                        return (
+                                            <div key={req.id} className="rounded-lg border p-4">
+                                                <div className="flex items-center justify-between mb-3">
+                                                    <div className="flex items-center gap-3">
+                                                        <History className="text-muted-foreground size-4" />
+                                                        <div>
+                                                            <p className="text-sm font-medium">
+                                                                Diajukan oleh {req.requester?.name ?? '-'}
+                                                            </p>
+                                                            <p className="text-muted-foreground text-xs">{formatDateTime(req.created_at)}</p>
+                                                        </div>
+                                                    </div>
+                                                    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${req.status === 'approved' ? 'bg-lightsuccess text-success' : req.status === 'rejected' ? 'bg-lighterror text-error' : req.status === 'cancelled' ? 'bg-lightsecondary text-secondary' : 'bg-lightwarning text-warning'}`}>
+                                                        {req.status === 'approved' ? 'Disetujui' : req.status === 'rejected' ? 'Ditolak' : req.status === 'cancelled' ? 'Dibatalkan' : 'Menunggu'}
+                                                    </span>
+                                                    {req.status === 'pending' && authUser && req.requested_by === authUser.id && (
+                                                        <button onClick={() => { if (confirm('Batalkan permintaan edit ini?')) router.post(`/admin/vital-archives/edit-requests/${req.id}/cancel`); }}
+                                                            className="text-error hover:bg-error/10 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-all ml-2">
+                                                            <XCircle className="size-3.5" /> Batalkan
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                {req.reviewer && (
+                                                    <p className="text-muted-foreground text-xs mb-2">
+                                                        Diproses oleh {req.reviewer.name}
+                                                        {req.reviewed_at ? ` pada ${formatDateTime(req.reviewed_at)}` : ''}
+                                                    </p>
+                                                )}
+                                                {req.notes && (
+                                                    <div className="rounded-md bg-error/5 border border-error/20 p-2 text-xs text-muted-foreground mb-3">
+                                                        <span className="font-medium text-error">Catatan: </span>{req.notes}
+                                                    </div>
+                                                )}
+                                                {changed.length > 0 && (
+                                                    <div className="overflow-x-auto">
+                                                        <table className="w-full text-xs">
+                                                            <thead>
+                                                                <tr className="border-b text-left text-muted-foreground">
+                                                                    <th className="px-2 py-1 font-medium">Field</th>
+                                                                    <th className="px-2 py-1 font-medium">Nilai Lama</th>
+                                                                    <th className="px-2 py-1 font-medium">Nilai Baru</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {changed.map((field) => (
+                                                                    <tr key={field} className="border-b last:border-0">
+                                                                        <td className="px-2 py-1 text-muted-foreground font-medium">{fieldLabels[field] ?? field}</td>
+                                                                        <td className="px-2 py-1 text-muted-foreground line-through">{formatVal(oldD[field])}</td>
+                                                                        <td className="px-2 py-1 font-medium text-primary">{formatVal(newD[field])}</td>
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <div className="flex flex-col items-center justify-center py-12">
+                                    <History className="text-muted-foreground size-10 mb-3" />
+                                    <p className="text-muted-foreground text-sm">Belum ada riwayat perubahan</p>
+                                </div>
+                            )}
                         </div>
                     )}
                 </CardBox>

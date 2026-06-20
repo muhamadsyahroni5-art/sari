@@ -436,6 +436,15 @@ export default function ArchivesShow({ archive, can }: { archive: Archive; can: 
                                 <Printer className="size-4" />
                                 PDF
                             </button>
+                            {can.vital_create && archive.status === 'active' && !archive.vital_register && (
+                                <Link
+                                    href={`/admin/vital-archives/create?archive_id=${archive.id}`}
+                                    className="bg-purple-600 text-white hover:bg-purple-700 inline-flex items-center gap-2 rounded-md px-5 py-2 text-sm font-medium transition-all"
+                                >
+                                    <ShieldCheck className="size-4" />
+                                    Daftarkan sebagai Vital
+                                </Link>
+                            )}
                             {can.changeStatus && (
                                 <div className="relative">
                                     <button
@@ -524,7 +533,7 @@ export default function ArchivesShow({ archive, can }: { archive: Archive; can: 
                                 <p className="text-sm font-medium">{archive.security_level?.nama_tingkat ?? '-'}</p>
                             </div>
                             <div className="space-y-1">
-                                <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Tahun</p>
+                                <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Tahun Arsip</p>
                                 <p className="text-sm font-medium">{archive.tahun ?? '-'}</p>
                             </div>
                         </div>

@@ -165,7 +165,7 @@ export default function ArchivesPdf({ archive }: { archive: Archive }) {
                                 <td className="px-3 py-1.5">{STATUS_LABEL[archive.status] ?? archive.status}</td>
                             </tr>
                             <tr className="border">
-                                <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Tahun</td>
+                                <td className="w-1/4 bg-muted/50 px-3 py-1.5 font-semibold text-muted-foreground">Tahun Arsip</td>
                                 <td className="px-3 py-1.5">{archive.tahun ?? '-'}</td>
                             </tr>
                         </tbody>

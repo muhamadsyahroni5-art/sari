@@ -6,6 +6,7 @@ use App\Enums\ArchiveStatus;
 use App\Enums\BorrowStatus;
 use App\Enums\DigitizationStatus;
 use App\Enums\DisposalStatus;
+use App\Enums\GuardedArchiveStatus;
 use App\Models\ActivityLog;
 use App\Models\Archive;
 use App\Models\ArchiveBorrow;
@@ -13,11 +14,13 @@ use App\Models\ArchiveClassification;
 use App\Models\ArchiveDisposal;
 use App\Models\ArchiveFile;
 use App\Models\Digitization;
+use App\Models\GuardedArchive;
 use App\Models\IncomingLetter;
 use App\Models\OutgoingLetter;
 use App\Models\SecurityLevel;
 use App\Models\StorageLocation;
 use App\Models\Unit;
+use App\Models\VitalArchiveRegister;
 use Carbon\Carbon;
 
 class DashboardService
@@ -36,6 +39,8 @@ class DashboardService
             'pending_disposals' => ArchiveDisposal::whereIn('status', [DisposalStatus::Proposed->value, DisposalStatus::Reviewed->value])->count(),
             'incoming_letters_today' => IncomingLetter::whereDate('created_at', today())->count(),
             'outgoing_letters_today' => OutgoingLetter::whereDate('created_at', today())->count(),
+            'vital_archives' => VitalArchiveRegister::count(),
+            'guarded_archives' => GuardedArchive::count(),
         ];
     }
 
@@ -323,6 +328,67 @@ class DashboardService
             'persentase' => $total > 0 ? round($verified / $total * 100, 1) : 0,
         ];
     }
+
+    // ─── KMA 609 / 2024 — Arsip Vital & Terjaga ──────────────
+
+    public function getVitalArchiveStats(): array
+    {
+        return [
+            'total' => VitalArchiveRegister::count(),
+            'verified' => VitalArchiveRegister::whereNotNull('verified_by')->count(),
+            'pending' => VitalArchiveRegister::whereNull('verified_by')->count(),
+            'upcoming_evaluations' => VitalArchiveRegister::whereNotNull('tgl_evaluasi_berikutnya')
+                ->where('tgl_evaluasi_berikutnya', '<=', now()->addMonths(3))
+                ->count(),
+            'per_unit' => VitalArchiveRegister::selectRaw('unit_pengolah, count(*) as total')
+                ->groupBy('unit_pengolah')
+                ->pluck('total', 'unit_pengolah')
+                ->toArray(),
+        ];
+    }
+
+    public function getGuardedArchiveStats(): array
+    {
+        return [
+            'total' => GuardedArchive::count(),
+            'by_status' => GuardedArchive::selectRaw('status, count(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status')
+                ->toArray(),
+            'by_kategori' => GuardedArchive::selectRaw('kategori, count(*) as total')
+                ->groupBy('kategori')
+                ->pluck('total', 'kategori')
+                ->toArray(),
+        ];
+    }
+
+    public function getKma609ComplianceRate(): array
+    {
+        $totalVital = VitalArchiveRegister::count();
+        $totalVitalWithEval = VitalArchiveRegister::whereNotNull('tgl_evaluasi_terakhir')->count();
+        $totalVitalWithProtection = VitalArchiveRegister::whereNotNull('metode_pelindungan')->count();
+
+        $totalGuarded = GuardedArchive::count();
+        $totalGuardedFiled = GuardedArchive::where('status', GuardedArchiveStatus::Filed)->count();
+        $totalGuardedReported = GuardedArchive::where('status', GuardedArchiveStatus::Reported)->count();
+
+        $total = $totalVital + $totalGuarded;
+        $completed = $totalVitalWithEval + $totalGuardedFiled;
+
+        return [
+            'total_items' => $total,
+            'compliant_items' => $completed,
+            'compliance_rate' => $total > 0 ? round($completed / $total * 100, 1) : 0,
+            'total_vital' => $totalVital,
+            'vital_with_evaluation' => $totalVitalWithEval,
+            'vital_with_protection' => $totalVitalWithProtection,
+            'total_guarded' => $totalGuarded,
+            'guarded_filed' => $totalGuardedFiled,
+            'guarded_reported' => $totalGuardedReported,
+        ];
+    }
+
+    // ─────────────────────────────────────────────────────────────
 
     public function getLocationDensity(): array
     {

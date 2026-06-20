@@ -3,6 +3,7 @@ import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, BookOpen, FileText, Save, ShieldAlert, ShieldCheck, Info } from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -18,9 +19,22 @@ const protectionMethods = [
     { value: 'special_storage', label: 'Penyimpanan Khusus', desc: 'Brankas / ruang khusus' },
 ];
 
-export default function VitalArchivesCreate({ archives, unitsList, userUnit }: { archives: { id: number; nomor_arsip: string; judul_arsip: string }[]; unitsList: { kode_unit: string; nama_unit: string }[]; userUnit?: { kode_unit: string; nama_unit: string } | null }) {
+interface ArchiveOption {
+    id: number;
+    nomor_arsip: string;
+    judul_arsip: string;
+    klasifikasi: string;
+    unit: string;
+    tahun: number | null;
+    lokasi_fisik: string | null;
+    jumlah_berkas: number | null;
+    satuan: string | null;
+    jangka_simpan: string | null;
+}
+
+export default function VitalArchivesCreate({ archives, unitsList, userUnit, selectedArchiveId }: { archives: ArchiveOption[]; unitsList: { kode_unit: string; nama_unit: string }[]; userUnit?: { kode_unit: string; nama_unit: string } | null; selectedArchiveId?: number | null }) {
     const { data, setData, post, processing, errors } = useForm({
-        archive_id: '',
+        archive_id: selectedArchiveId ? String(selectedArchiveId) : '',
         nomor_urut: '',
         jenis_item_series: '',
         media_simpan: '',
@@ -35,6 +49,46 @@ export default function VitalArchivesCreate({ archives, unitsList, userUnit }: {
         metode_pelindungan: [] as string[],
         catatan: '',
     });
+
+    const [touched, setTouched] = useState<Set<string>>(new Set());
+
+    function markTouched(field: string) {
+        setTouched((prev) => new Set(prev).add(field));
+    }
+
+    function autoFill(archive: ArchiveOption | undefined) {
+        if (!archive) return;
+        const updates: Record<string, string> = {};
+        if (!touched.has('jenis_item_series') && archive.klasifikasi && archive.judul_arsip) {
+            updates.jenis_item_series = `${archive.klasifikasi} — ${archive.judul_arsip}`;
+        }
+        if (!touched.has('kurun_waktu_awal') && archive.tahun) {
+            updates.kurun_waktu_awal = String(archive.tahun);
+        }
+        if (!touched.has('volume') && archive.jumlah_berkas && archive.satuan) {
+            updates.volume = `${archive.jumlah_berkas} ${archive.satuan}`;
+        }
+        if (!touched.has('jangka_simpan') && archive.jangka_simpan) {
+            updates.jangka_simpan = archive.jangka_simpan;
+        }
+        if (!touched.has('lokasi_fisik_register') && archive.lokasi_fisik) {
+            updates.lokasi_fisik_register = archive.lokasi_fisik;
+        }
+        Object.entries(updates).forEach(([key, value]) => setData(key as any, value));
+    }
+
+    function onArchiveChange(e: React.ChangeEvent<HTMLSelectElement>) {
+        setData('archive_id', e.target.value);
+        const archive = archives.find((a) => String(a.id) === e.target.value);
+        autoFill(archive);
+    }
+
+    useEffect(() => {
+        if (selectedArchiveId && archives.length > 0) {
+            const archive = archives.find((a) => a.id === selectedArchiveId);
+            autoFill(archive);
+        }
+    }, [selectedArchiveId, archives]);
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
@@ -92,7 +146,7 @@ export default function VitalArchivesCreate({ archives, unitsList, userUnit }: {
                                     <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-2">
                                         <div className="space-y-2">
                                             {label('Arsip', true)}
-                                            <select value={data.archive_id} onChange={(e) => setData('archive_id', e.target.value)} className={inputClass(errors.archive_id)} required>
+                                            <select value={data.archive_id} onChange={onArchiveChange} className={inputClass(errors.archive_id)} required>
                                                 <option value="">-- Pilih Arsip --</option>
                                                 {archives.map((a) => (
                                                     <option key={a.id} value={a.id}>{a.judul_arsip} ({a.nomor_arsip})</option>
@@ -121,7 +175,7 @@ export default function VitalArchivesCreate({ archives, unitsList, userUnit }: {
                                         </div>
                                         <div className="space-y-2 lg:col-span-2">
                                             {label('Jenis / Series Arsip', true)}
-                                            <input type="text" value={data.jenis_item_series} onChange={(e) => setData('jenis_item_series', e.target.value)} required placeholder="contoh: SK Pegawai — SK CPNS a.n. Andi" className={inputClass(errors.jenis_item_series)} />
+                                            <input type="text" value={data.jenis_item_series} onChange={(e) => { markTouched('jenis_item_series'); setData('jenis_item_series', e.target.value); }} required placeholder="Contoh : 2026.06_Surat Keputusan_SK PNS a.n. SARI" className={inputClass(errors.jenis_item_series)} />
                                             {hint('Jenis/seri arsip beserta uraian item arsip')}
                                             {errorMsg(errors.jenis_item_series)}
                                         </div>
@@ -143,7 +197,7 @@ export default function VitalArchivesCreate({ archives, unitsList, userUnit }: {
                                         </div>
                                         <div className="space-y-2">
                                             {label('Volume', true)}
-                                            <input type="text" value={data.volume} onChange={(e) => setData('volume', e.target.value)} required placeholder="contoh: 2 Boks, 3 Berkas, 1 Dokumen" className={inputClass(errors.volume)} />
+                                            <input type="text" value={data.volume} onChange={(e) => { markTouched('volume'); setData('volume', e.target.value); }} required placeholder="contoh: 2 Boks, 3 Berkas, 1 Dokumen" className={inputClass(errors.volume)} />
                                             {hint('Kuantitas fisik arsip')}
                                             {errorMsg(errors.volume)}
                                         </div>
@@ -151,7 +205,7 @@ export default function VitalArchivesCreate({ archives, unitsList, userUnit }: {
                                             <div className="grid grid-cols-2 gap-2">
                                                 <div>
                                                     {label('Periode')}
-                                                    <input type="number" value={data.kurun_waktu_awal} onChange={(e) => setData('kurun_waktu_awal', e.target.value)} placeholder="Awal" className={inputClass()} />
+                                                    <input type="number" value={data.kurun_waktu_awal} onChange={(e) => { markTouched('kurun_waktu_awal'); setData('kurun_waktu_awal', e.target.value); }} placeholder="Awal" className={inputClass()} />
                                                     {hint('contoh: 2020')}
                                                 </div>
                                                 <div>
@@ -163,7 +217,7 @@ export default function VitalArchivesCreate({ archives, unitsList, userUnit }: {
                                         </div>
                                         <div className="space-y-2">
                                             {label('Jangka Simpan')}
-                                            <input type="text" value={data.jangka_simpan} onChange={(e) => setData('jangka_simpan', e.target.value)} placeholder="contoh: Selama gedung masih ada" className={inputClass(errors.jangka_simpan)} />
+                                            <input type="text" value={data.jangka_simpan} onChange={(e) => { markTouched('jangka_simpan'); setData('jangka_simpan', e.target.value); }} placeholder="contoh: Selama gedung masih ada" className={inputClass(errors.jangka_simpan)} />
                                             {hint('Berapa lama arsip harus disimpan')}
                                             {errorMsg(errors.jangka_simpan)}
                                         </div>
@@ -213,7 +267,7 @@ export default function VitalArchivesCreate({ archives, unitsList, userUnit }: {
                                     <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-3">
                                         <div className="space-y-2">
                                             {label('Lokasi Simpan')}
-                                            <input type="text" value={data.lokasi_fisik_register} onChange={(e) => setData('lokasi_fisik_register', e.target.value)} placeholder="contoh: Bagian Tata Usaha" className={inputClass(errors.lokasi_fisik_register)} />
+                                            <input type="text" value={data.lokasi_fisik_register} onChange={(e) => { markTouched('lokasi_fisik_register'); setData('lokasi_fisik_register', e.target.value); }} placeholder="contoh: Bagian Tata Usaha" className={inputClass(errors.lokasi_fisik_register)} />
                                             {hint('Unit/bagian tempat arsip disimpan')}
                                             {errorMsg(errors.lokasi_fisik_register)}
                                         </div>

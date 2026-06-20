@@ -69,7 +69,7 @@ class DisposalController extends Controller
     public function create()
     {
         $archives = Archive::with('retentionSchedule')
-            ->whereIn('status', [ArchiveStatus::Inactive->value, ArchiveStatus::Active->value])
+            ->where('status', ArchiveStatus::Inactive)
             ->whereDoesntHave('vitalRegister')
             ->get()
             ->map(fn ($a) => [

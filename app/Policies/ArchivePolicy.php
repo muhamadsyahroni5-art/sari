@@ -8,6 +8,11 @@ use App\Models\User;
 
 class ArchivePolicy
 {
+    public function viewAny(User $user): bool
+    {
+        return $user->can('archives.view');
+    }
+
     public function view(User $user, Archive $archive): bool
     {
         if ($user->can('archives.view')) {
@@ -15,7 +20,11 @@ class ArchivePolicy
                 return true;
             }
 
-            return $user->kode_unit === $archive->kode_unit || $user->hasRole('super_admin');
+            if ($user->can('archives.view_all')) {
+                return true;
+            }
+
+            return $user->kode_unit === $archive->kode_unit || $user->id === $archive->created_by;
         }
 
         return false;

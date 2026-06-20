@@ -5,8 +5,13 @@ import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { AlertTriangle, CheckCircle2, Clock, Eye, FileArchive, FileText, MapPin, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { AlertTriangle, CheckCircle2, Clock, Eye, FileArchive, FileText, MapPin, MoreVertical, Pencil, Plus, Search, ShieldCheck, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -59,6 +64,7 @@ interface Stats {
     inactive: number;
     draft: number;
     verification: number;
+    vital: number;
 }
 
 interface Filters {
@@ -127,6 +133,13 @@ export default function ArchivesInaktif({
             ringBg: 'from-warning/20 to-warning/5',
         },
         {
+            label: 'Arsip Vital',
+            value: stats.vital,
+            text: 'text-purple-600',
+            bg: 'from-purple-600/20 to-purple-600/5',
+            ringBg: 'from-purple-600/20 to-purple-600/5',
+        },
+        {
             label: 'Konsep',
             value: stats.draft,
             text: 'text-secondary',
@@ -140,6 +153,9 @@ export default function ArchivesInaktif({
         { label: 'Semua Arsip', href: '/admin/archives', active: false },
         { label: 'Arsip Aktif', href: '/admin/archives/aktif', active: false },
         { label: 'Arsip Inaktif', href: '/admin/archives/inaktif', active: true },
+        { label: 'Arsip Vital', href: '/admin/archives?status=vital', active: false },
+        { label: 'Konsep', href: '/admin/archives?status=draft', active: false },
+        { label: 'Verifikasi', href: '/admin/archives?status=verification', active: false },
     ];
 
     return (
@@ -171,7 +187,7 @@ export default function ArchivesInaktif({
 
                 <FlashMessages success={flash?.success} error={flash?.error} />
 
-                <div className="grid gap-[30px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                <div className="grid gap-[30px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
                     {statCards.map((card) => {
                         const Icon =
                             card.label === 'Total Arsip'
@@ -182,7 +198,9 @@ export default function ArchivesInaktif({
                                     ? AlertTriangle
                                     : card.label === 'Konsep'
                                       ? FileText
-                                      : Clock;
+                                      : card.label === 'Arsip Vital'
+                                        ? ShieldCheck
+                                        : Clock;
                         return (
                             <div
                                 key={card.label}
@@ -265,29 +283,29 @@ export default function ArchivesInaktif({
                                 <table className="w-full text-left text-sm">
                                     <thead>
                                         <tr className="border-ld border-b">
-                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                            <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wider uppercase">
                                                 Nomor Arsip
                                             </th>
-                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                            <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wider uppercase">
                                                 Judul Arsip
                                             </th>
-                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                            <th className="text-muted-foreground hidden lg:table-cell px-4 py-3 text-xs font-semibold tracking-wider uppercase">
                                                 Klasifikasi
                                             </th>
-                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Unit</th>
-                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                            <th className="text-muted-foreground hidden xl:table-cell px-4 py-3 text-xs font-semibold tracking-wider uppercase">Unit</th>
+                                            <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wider uppercase">
                                                 Tahun
                                             </th>
-                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                            <th className="text-muted-foreground hidden xl:table-cell px-4 py-3 text-xs font-semibold tracking-wider uppercase">
                                                 Lokasi
                                             </th>
-                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                            <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wider uppercase">
                                                 Status
                                             </th>
-                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                            <th className="text-muted-foreground hidden xl:table-cell px-4 py-3 text-xs font-semibold tracking-wider uppercase">
                                                 Pembuat
                                             </th>
-                                            <th className="text-muted-foreground px-6 py-3.5 text-right text-xs font-semibold tracking-wider uppercase">
+                                            <th className="text-muted-foreground px-4 py-3 text-right text-xs font-semibold tracking-wider uppercase">
                                                 Aksi
                                             </th>
                                         </tr>
@@ -303,12 +321,12 @@ export default function ArchivesInaktif({
                                             const canDelete = archive.status === 'draft' && permissions.includes('archives.delete');
                                             return (
                                                 <tr key={archive.id} className="hover:bg-muted/20 transition-colors">
-                                                    <td className="px-6 py-3.5">
+                                                    <td className="px-4 py-3">
                                                         <code className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">
                                                             {archive.nomor_arsip}
                                                         </code>
                                                     </td>
-                                                    <td className="px-6 py-3.5">
+                                                    <td className="px-4 py-3">
                                                         <Link
                                                             href={`/admin/archives/${archive.id}`}
                                                             className="hover:text-primary font-medium transition-colors"
@@ -316,12 +334,12 @@ export default function ArchivesInaktif({
                                                             {archive.judul_arsip}
                                                         </Link>
                                                     </td>
-                                                    <td className="text-muted-foreground px-6 py-3.5">
+                                                    <td className="text-muted-foreground hidden lg:table-cell px-4 py-3">
                                                         {archive.classification?.nama_klasifikasi ?? '-'}
                                                     </td>
-                                                    <td className="text-muted-foreground px-6 py-3.5">{archive.unit?.nama_unit ?? '-'}</td>
-                                                    <td className="text-muted-foreground px-6 py-3.5">{archive.tahun}</td>
-                                                    <td className="text-muted-foreground px-6 py-3.5">
+                                                    <td className="text-muted-foreground hidden xl:table-cell px-4 py-3">{archive.unit?.nama_unit ?? '-'}</td>
+                                                    <td className="text-muted-foreground px-4 py-3">{archive.tahun}</td>
+                                                    <td className="text-muted-foreground hidden xl:table-cell px-4 py-3">
                                                         {archive.storage_location ? (
                                                             <span className="inline-flex items-center gap-1 text-xs">
                                                                 <MapPin className="text-muted-foreground/60 size-3" />
@@ -331,7 +349,7 @@ export default function ArchivesInaktif({
                                                             '-'
                                                         )}
                                                     </td>
-                                                    <td className="px-6 py-3.5">
+                                                    <td className="px-4 py-3">
                                                         <span
                                                             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${sm.class}`}
                                                         >
@@ -339,53 +357,44 @@ export default function ArchivesInaktif({
                                                             {sm.label}
                                                         </span>
                                                     </td>
-                                                    <td className="text-muted-foreground px-6 py-3.5">{archive.creator?.name ?? '-'}</td>
-                                                    <td className="px-6 py-3.5 text-right">
-                                                        <TooltipProvider>
-                                                            <div className="flex items-center justify-end gap-1">
-                                                                <Tooltip>
-                                                                    <TooltipTrigger asChild>
-                                                                        <Link
-                                                                            href={`/admin/archives/${archive.id}`}
-                                                                            className="hover:bg-lightprimary text-primary inline-flex size-8 items-center justify-center rounded-md"
-                                                                        >
-                                                                            <Eye className="size-4" />
-                                                                        </Link>
-                                                                    </TooltipTrigger>
-                                                                    <TooltipContent>
-                                                                        <p>Lihat Detail</p>
-                                                                    </TooltipContent>
-                                                                </Tooltip>
-                                                                <Tooltip>
-                                                                    <TooltipTrigger asChild>
-                                                                        <Link
-                                                                            href={`/admin/archives/${archive.id}/edit`}
-                                                                            className="hover:bg-lightprimary text-primary inline-flex size-8 items-center justify-center rounded-md"
-                                                                        >
-                                                                            <Pencil className="size-4" />
-                                                                        </Link>
-                                                                    </TooltipTrigger>
-                                                                    <TooltipContent>
-                                                                        <p>Edit Arsip</p>
-                                                                    </TooltipContent>
-                                                                </Tooltip>
+                                                    <td className="text-muted-foreground hidden xl:table-cell px-4 py-3">{archive.creator?.name ?? '-'}</td>
+                                                    <td className="px-4 py-3 text-right">
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild>
+                                                                <button className="hover:bg-lightprimary text-muted-foreground inline-flex size-8 items-center justify-center rounded-md">
+                                                                    <MoreVertical className="size-4" />
+                                                                </button>
+                                                            </DropdownMenuTrigger>
+                                                            <DropdownMenuContent align="end" className="min-w-[160px]">
+                                                                <DropdownMenuItem asChild>
+                                                                    <Link
+                                                                        href={`/admin/archives/${archive.id}`}
+                                                                        className="flex items-center gap-2"
+                                                                    >
+                                                                        <Eye className="size-4" />
+                                                                        Lihat Detail
+                                                                    </Link>
+                                                                </DropdownMenuItem>
+                                                                <DropdownMenuItem asChild>
+                                                                    <Link
+                                                                        href={`/admin/archives/${archive.id}/edit`}
+                                                                        className="flex items-center gap-2"
+                                                                    >
+                                                                        <Pencil className="size-4" />
+                                                                        Edit Arsip
+                                                                    </Link>
+                                                                </DropdownMenuItem>
                                                                 {canDelete && (
-                                                                    <Tooltip>
-                                                                        <TooltipTrigger asChild>
-                                                                            <button
-                                                                                onClick={() => setDeleteTarget({ id: archive.id, name: archive.judul_arsip })}
-                                                                                className="hover:bg-error/10 text-error inline-flex size-8 items-center justify-center rounded-md"
-                                                                            >
-                                                                                <Trash2 className="size-4" />
-                                                                            </button>
-                                                                        </TooltipTrigger>
-                                                                        <TooltipContent>
-                                                                            <p>Hapus Arsip</p>
-                                                                        </TooltipContent>
-                                                                    </Tooltip>
+                                                                    <DropdownMenuItem
+                                                                        onClick={() => setDeleteTarget({ id: archive.id, name: archive.judul_arsip })}
+                                                                        className="flex items-center gap-2 text-error"
+                                                                    >
+                                                                        <Trash2 className="size-4" />
+                                                                        Hapus Arsip
+                                                                    </DropdownMenuItem>
                                                                 )}
-                                                            </div>
-                                                        </TooltipProvider>
+                                                            </DropdownMenuContent>
+                                                        </DropdownMenu>
                                                     </td>
                                                 </tr>
                                             );

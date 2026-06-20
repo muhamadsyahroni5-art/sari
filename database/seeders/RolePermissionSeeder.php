@@ -26,6 +26,7 @@ class RolePermissionSeeder extends Seeder
             'archives.restore', 'archives.export', 'archives.print', 'archives.download',
             'archives.verify', 'archives.approve', 'archives.reject', 'archives.change_status',
             'archives.change_security', 'archives.view_secret', 'archives.view_top_secret', 'archives.qr_verify',
+            'archives.view_all',
             'archive_files.view', 'archive_files.upload', 'archive_files.download', 'archive_files.delete',
             'archive_files.versioning', 'archive_files.restore_version',
             'digitizations.view', 'digitizations.create', 'digitizations.update', 'digitizations.delete',
@@ -61,14 +62,17 @@ class RolePermissionSeeder extends Seeder
 
         $permissionIds = [];
         foreach ($permissions as $name) {
-            DB::table('permissions')->insert([
+            DB::table('permissions')->insertOrIgnore([
                 'name' => $name,
                 'guard_name' => $guardName,
                 'group' => explode('.', $name)[0],
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
-            $permissionIds[$name] = DB::getPdo()->lastInsertId();
+            $permissionIds[$name] = DB::table('permissions')
+                ->where('name', $name)
+                ->where('guard_name', $guardName)
+                ->value('id');
         }
 
         $roles = [
@@ -83,6 +87,7 @@ class RolePermissionSeeder extends Seeder
                 'archives.restore', 'archives.export', 'archives.download',
                 'archives.verify', 'archives.approve', 'archives.reject', 'archives.change_status',
                 'archives.change_security', 'archives.view_secret',
+                'archives.view_all',
                 'archive_files.view', 'archive_files.upload', 'archive_files.download', 'archive_files.delete',
                 'archive_files.versioning', 'archive_files.restore_version',
                 'digitizations.view', 'digitizations.create', 'digitizations.update', 'digitizations.delete',
@@ -116,6 +121,7 @@ class RolePermissionSeeder extends Seeder
                 'classifications.view', 'retentions.view', 'security_levels.view',
                 'tags.view', 'storage_locations.view',
                 'archives.view', 'archives.export', 'archives.download', 'archives.approve', 'archives.reject', 'archives.view_secret', 'archives.view_top_secret', 'archives.qr_verify',
+                'archives.view_all',
                 'archive_files.view', 'archive_files.download',
                 'digitizations.view', 'digitizations.approve', 'digitizations.reject',
                 'incoming_letters.view', 'incoming_letters.download', 'incoming_letters.disposition',
@@ -153,17 +159,20 @@ class RolePermissionSeeder extends Seeder
         ];
 
         foreach ($roles as $roleName => $rolePermissions) {
-            DB::table('roles')->insert([
+            DB::table('roles')->insertOrIgnore([
                 'name' => $roleName,
                 'guard_name' => $guardName,
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
-            $roleId = DB::getPdo()->lastInsertId();
+            $roleId = DB::table('roles')
+                ->where('name', $roleName)
+                ->where('guard_name', $guardName)
+                ->value('id');
 
             foreach ($rolePermissions as $permName) {
                 if (isset($permissionIds[$permName])) {
-                    DB::table('role_has_permissions')->insert([
+                    DB::table('role_has_permissions')->insertOrIgnore([
                         'permission_id' => $permissionIds[$permName],
                         'role_id' => $roleId,
                     ]);

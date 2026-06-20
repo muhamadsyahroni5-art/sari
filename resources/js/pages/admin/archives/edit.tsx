@@ -2,8 +2,8 @@ import FlashMessages from '@/components/flash-messages';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, Clock, FileArchive, Save, ShieldCheck } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { ArrowLeft, Clock, Download, Eye, FileArchive, FileText, Save, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Arsip', href: '/admin/archives' },
@@ -25,6 +25,14 @@ interface SecurityLevel {
 interface Unit {
     kode_unit: string;
     nama_unit: string;
+}
+
+interface ArchiveFile {
+    id: number;
+    nama_file: string;
+    original_name: string;
+    mime_type: string;
+    file_size: number;
 }
 
 interface StorageLocation {
@@ -66,6 +74,7 @@ interface ArchiveData {
     keterangan: string | null;
     storage_location_id?: number | null;
     retention_schedule_id?: number | null;
+    files?: ArchiveFile[];
 }
 
 export default function ArchivesEdit({
@@ -85,6 +94,9 @@ export default function ArchivesEdit({
 }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
+    const permissions = (props.auth as { permissions?: string[] } | undefined)?.permissions ?? [];
+    const canUploadFile = permissions.includes('archive_files.upload');
+    const canDeleteFile = permissions.includes('archive_files.delete');
     const initialClassification = classifications.find((c) => c.kode_klasifikasi === archive.kode_klasifikasi);
 
     const { data, setData, put, processing, errors } = useForm({
@@ -103,6 +115,59 @@ export default function ArchivesEdit({
         keterangan: archive.keterangan ?? '',
         selected_classification_id: initialClassification?.id.toString() ?? '',
     });
+
+    const [uploading, setUploading] = useState(false);
+    const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setUploading(true);
+        try {
+            const fd = new FormData();
+            fd.append('file', file);
+            const xsrf = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+            const headers: Record<string, string> = {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            };
+            if (xsrf) headers['X-XSRF-TOKEN'] = decodeURIComponent(xsrf[1]);
+            const res = await fetch(`/admin/archives/${archive.id}/upload`, {
+                method: 'POST',
+                headers,
+                body: fd,
+                credentials: 'same-origin',
+            });
+            if (res.ok) window.location.reload();
+        } catch {
+            window.location.reload();
+        }
+    }
+
+    function handleDownload(fileId: number) {
+        window.open(`/admin/archive-files/${fileId}/download`, '_blank');
+    }
+
+    async function handleDeleteFile(fileId: number) {
+        setDeleteTarget(null);
+        try {
+            const xsrf = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+            const headers: Record<string, string> = {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            };
+            if (xsrf) headers['X-XSRF-TOKEN'] = decodeURIComponent(xsrf[1]);
+            const res = await fetch(`/admin/archive-files/${fileId}`, {
+                method: 'DELETE',
+                headers,
+                credentials: 'same-origin',
+            });
+            if (res.ok) window.location.reload();
+        } catch {
+            window.location.reload();
+        }
+    }
 
     const matchingJra = useMemo(
         () => retentionSchedules.filter((rs) => rs.kode_klasifikasi === data.kode_klasifikasi),
@@ -182,7 +247,7 @@ export default function ArchivesEdit({
                                         value={data.judul_arsip}
                                         onChange={(e) => setData('judul_arsip', e.target.value)}
                                         className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-                                        placeholder="[Tanggal]_[JenisDokumen]_[NomorRef]_[Deskripsi] / Contoh: 2026-06-15_Surat-Keputusan_021_SK-CPNS"
+                                        placeholder="[tahau.bulan arsip]_[jenis dokumen]_[deskripsi] — Contoh: 2026.06_Surat Keputusan_SK PNS a.n. SARI"
                                     />
                                     {errors.judul_arsip && (
                                         <p className="flex items-center gap-1 text-xs text-red-500">
@@ -246,7 +311,7 @@ export default function ArchivesEdit({
                                 </div>
                                 <div className="space-y-2">
                                     <label htmlFor="tahun" className="text-sm font-medium">
-                                        Tahun
+                                        Tahun Arsip
                                     </label>
                                     <input
                                         id="tahun"
@@ -621,6 +686,101 @@ export default function ArchivesEdit({
                                 )}
                             </div>
                         </div>
+
+                        {/* File Terlampir */}
+                        <div>
+                            <div className="mb-6 flex items-center gap-3">
+                                <div className="bg-primary/10 flex size-10 items-center justify-center rounded-lg">
+                                    <FileArchive className="text-primary size-5" />
+                                </div>
+                                <div>
+                                    <p className="text-sm font-semibold">File Terlampir</p>
+                                    <p className="text-muted-foreground text-xs">Lampirkan atau kelola file arsip</p>
+                                </div>
+                            </div>
+                            <div className="space-y-3">
+                                {archive.files && archive.files.length > 0 ? (
+                                    <div className="space-y-2">
+                                        {archive.files.map((file) => (
+                                            <div key={file.id} className="bg-muted flex items-center gap-3 rounded-lg px-4 py-2.5">
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="truncate text-sm font-medium">{file.original_name}</p>
+                                                    <p className="text-muted-foreground text-xs">
+                                                        {file.mime_type} — {(file.file_size / 1024).toFixed(1)} KB
+                                                    </p>
+                                                </div>
+                                                <button
+                                                    onClick={() => window.open(`/admin/archive-files/${file.id}/view`, '_blank')}
+                                                    className="text-muted-foreground hover:text-primary inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors"
+                                                    title="Lihat"
+                                                >
+                                                    <Eye className="size-4" />
+                                                </button>
+                                                <button
+                                                    onClick={() => handleDownload(file.id)}
+                                                    className="text-muted-foreground hover:text-primary inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors"
+                                                    title="Download"
+                                                >
+                                                    <Download className="size-4" />
+                                                </button>
+                                                {canDeleteFile && (
+                                                    <button
+                                                        onClick={() => setDeleteTarget(file.id)}
+                                                        className="text-muted-foreground hover:text-error inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors"
+                                                        title="Hapus"
+                                                    >
+                                                        <Trash2 className="size-4" />
+                                                    </button>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="border-muted-foreground/20 flex items-center gap-3 rounded-xl border border-dashed p-4">
+                                        <Upload className="text-muted-foreground/40 size-5" />
+                                        <p className="text-muted-foreground text-xs">Belum ada file terlampir</p>
+                                    </div>
+                                )}
+
+                                {canUploadFile && (
+                                    <div className="flex items-center gap-3">
+                                        <input
+                                            ref={fileInputRef}
+                                            type="file"
+                                            onChange={handleUpload}
+                                            disabled={uploading}
+                                            className="text-muted-foreground file:bg-lightprimary file:text-primary hover:file:bg-primary hover:file:text-primary-foreground block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-1.5 file:text-sm file:font-medium"
+                                        />
+                                        {uploading && <span className="text-muted-foreground shrink-0 text-sm">Mengunggah...</span>}
+                                        {!uploading && <Upload className="text-muted-foreground size-4 shrink-0" />}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Delete Confirmation */}
+                        {deleteTarget !== null && (
+                            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+                                <div className="bg-card mx-4 w-full max-w-sm rounded-xl p-6 shadow-lg">
+                                    <p className="text-sm font-medium">Hapus file ini?</p>
+                                    <p className="text-muted-foreground mt-1 text-xs">Tindakan ini tidak dapat dibatalkan.</p>
+                                    <div className="mt-4 flex justify-end gap-2">
+                                        <button
+                                            onClick={() => setDeleteTarget(null)}
+                                            className="hover:bg-muted text-muted-foreground inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all"
+                                        >
+                                            Batal
+                                        </button>
+                                        <button
+                                            onClick={() => handleDeleteFile(deleteTarget)}
+                                            className="bg-error hover:bg-error/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white transition-all"
+                                        >
+                                            Hapus
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
 
                         {/* Actions */}
                         <div className="flex items-center gap-3 border-t pt-6">

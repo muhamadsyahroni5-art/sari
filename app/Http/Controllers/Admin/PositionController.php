@@ -73,9 +73,7 @@ class PositionController extends Controller
     {
         $this->authorize('create', Position::class);
 
-        return Inertia::render('admin/positions/create', [
-            'units' => Unit::where('status', 'aktif')->get(),
-        ]);
+        return Inertia::render('admin/positions/create');
     }
 
     public function store(Request $request)
@@ -84,7 +82,6 @@ class PositionController extends Controller
         $data = $request->validate([
             'kode_jabatan' => 'required|string|max:20|unique:positions,kode_jabatan',
             'nama_jabatan' => 'required|string|max:255',
-            'kode_unit' => 'required|exists:units,kode_unit',
             'level' => 'nullable|string|max:50',
             'deskripsi' => 'nullable|string',
         ]);
@@ -102,7 +99,6 @@ class PositionController extends Controller
 
         return Inertia::render('admin/positions/edit', [
             'position' => $position,
-            'units' => Unit::where('status', 'aktif')->get(),
         ]);
     }
 
@@ -111,7 +107,6 @@ class PositionController extends Controller
         $this->authorize('update', $position);
         $data = $request->validate([
             'nama_jabatan' => 'required|string|max:255',
-            'kode_unit' => 'required|exists:units,kode_unit',
             'level' => 'nullable|string|max:50',
             'deskripsi' => 'nullable|string',
         ]);

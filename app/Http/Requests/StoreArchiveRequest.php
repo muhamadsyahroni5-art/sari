@@ -13,10 +13,6 @@ class StoreArchiveRequest extends FormRequest
 
     public function rules(): array
     {
-        $allowedStatuses = $this->user()->can('archives.verify')
-            ? ['draft', 'active', 'aktif', 'inactive', 'inaktif']
-            : ['draft'];
-
         return [
             'nomor_arsip' => ['nullable', 'string', 'max:100'],
             'kode_klasifikasi' => ['required', 'string', 'exists:archive_classifications,kode_klasifikasi'],
@@ -30,9 +26,10 @@ class StoreArchiveRequest extends FormRequest
             'jumlah_berkas' => ['nullable', 'integer', 'min:0'],
             'satuan' => ['nullable', 'string', 'max:50'],
             'keterangan' => ['nullable', 'string'],
-            'status' => ['nullable', 'string', 'in:'.implode(',', $allowedStatuses)],
+            'status' => ['nullable', 'string', 'in:draft,active,aktif,inactive,inaktif'],
             'files' => ['nullable', 'array'],
             'files.*' => ['file', 'max:102400'],
+            'register_as_vital' => ['nullable', 'boolean'],
         ];
     }
 
@@ -43,6 +40,10 @@ class StoreArchiveRequest extends FormRequest
         }
         if ($this->has('status') && in_array($this->status, ['inaktif', 'inactive'])) {
             $this->merge(['status' => 'inactive']);
+        }
+
+        if (! $this->user()->can('archives.verify')) {
+            $this->merge(['kode_unit' => $this->user()->kode_unit]);
         }
     }
 }

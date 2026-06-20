@@ -39,19 +39,35 @@ export default function Messages() {
     }, []);
 
     function handleClick(n: NotificationItem) {
+        if (n.action_url) {
+            setOpen(false);
+            if (n.is_unread) {
+                const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
+                if (match) {
+                    const token = decodeURIComponent(match[1]);
+                    fetch(`/admin/notifications/${n.id}/read`, {
+                        method: 'POST',
+                        keepalive: true,
+                        headers: {
+                            'X-XSRF-TOKEN': token,
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json',
+                        },
+                    }).catch(() => {});
+                }
+            }
+            window.location.href = n.action_url;
+            return;
+        }
         if (n.is_unread) {
             router.post(`/admin/notifications/${n.id}/read`, undefined, {
                 preserveState: true,
                 preserveScroll: true,
-                onSuccess: () => {
-                    fetchNotifications();
-                },
+                onSuccess: () => fetchNotifications(),
             });
+        } else {
+            setOpen(false);
         }
-        if (n.action_url) {
-            router.visit(n.action_url);
-        }
-        setOpen(false);
     }
 
     const iconMap: Record<string, string> = {

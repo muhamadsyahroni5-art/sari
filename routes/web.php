@@ -213,12 +213,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     });
 
     // Laporan — all roles
-    Route::get('reports/archives', [ReportController::class, 'archives'])->name('reports.archives');
-    Route::get('reports/digitizations', [ReportController::class, 'digitizations'])->name('reports.digitizations');
-    Route::get('reports/disposals', [ReportController::class, 'disposals'])->name('reports.disposals');
-    Route::get('reports/borrowings', [ReportController::class, 'borrowings'])->name('reports.borrowings');
-    Route::get('reports/export-pdf', [ReportController::class, 'showExportPdf'])->name('reports.show-export-pdf');
-    Route::get('reports/export-excel', [ReportController::class, 'showExportExcel'])->name('reports.show-export-excel');
     Route::post('reports/export-pdf', [ReportController::class, 'exportPdf'])->name('reports.export-pdf');
     Route::get('reports/export-pdf/download', [ReportController::class, 'exportPdf'])->name('reports.export-pdf.download');
     Route::post('reports/export-excel', [ReportController::class, 'exportExcel'])->name('reports.export-excel');
@@ -294,6 +288,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     Route::middleware('role_or_permission:super_admin|admin_arsip|pimpinan|petugas_pengolah|vital_archives.view')->group(function () {
         Route::get('vital-archives', [VitalArchiveController::class, 'index'])->name('vital-archives.index');
         Route::get('vital-archives/create', [VitalArchiveController::class, 'create'])->name('vital-archives.create');
+        Route::get('vital-archives/export/pdf', [VitalArchiveController::class, 'exportPdf'])->name('vital-archives.export-pdf');
+        Route::get('vital-archives/export/excel', [VitalArchiveController::class, 'exportExcel'])->name('vital-archives.export-excel');
+        Route::middleware('role_or_permission:super_admin|admin_arsip')->group(function () {
+            Route::get('vital-archives/edit-requests', [VitalArchiveController::class, 'editRequests'])->name('vital-archives.edit-requests');
+            Route::post('vital-archives/edit-requests/{editRequest}/approve', [VitalArchiveController::class, 'approveEditRequest'])->name('vital-archives.edit-requests.approve');
+            Route::post('vital-archives/edit-requests/{editRequest}/reject', [VitalArchiveController::class, 'rejectEditRequest'])->name('vital-archives.edit-requests.reject');
+        });
+        Route::post('vital-archives/edit-requests/{editRequest}/cancel', [VitalArchiveController::class, 'cancelEditRequest'])->name('vital-archives.edit-requests.cancel');
         Route::post('vital-archives', [VitalArchiveController::class, 'store'])->name('vital-archives.store');
         Route::get('vital-archives/{vitalArchiveRegister}', [VitalArchiveController::class, 'show'])->name('vital-archives.show');
         Route::get('vital-archives/{vitalArchiveRegister}/edit', [VitalArchiveController::class, 'edit'])->name('vital-archives.edit');
@@ -303,8 +305,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
         Route::post('vital-archives/{vitalArchiveRegister}/protection', [VitalArchiveController::class, 'protection'])->name('vital-archives.protection');
         Route::post('vital-archives/{vitalArchiveRegister}/recovery', [VitalArchiveController::class, 'recovery'])->name('vital-archives.recovery');
         Route::post('vital-archives/{vitalArchiveRegister}/evaluate', [VitalArchiveController::class, 'evaluate'])->name('vital-archives.evaluate');
-        Route::get('vital-archives/export/pdf', [VitalArchiveController::class, 'exportPdf'])->name('vital-archives.export-pdf');
-        Route::get('vital-archives/export/excel', [VitalArchiveController::class, 'exportExcel'])->name('vital-archives.export-excel');
     });
 
     // Arsip Terjaga — KMA 609/2024

@@ -83,6 +83,7 @@ class DashboardController extends Controller
         $storageInfo = $this->dashboardService->getStorageInfo();
         $topUnits = $this->dashboardService->getTopUnits();
         $overdueBorrows = $this->dashboardService->getOverdueBorrows();
+        $kma609Compliance = $this->dashboardService->getKma609ComplianceRate();
 
         return Inertia::render('admin/dashboard/pimpinan', [
             'summary' => $summary,
@@ -94,6 +95,7 @@ class DashboardController extends Controller
             'storageInfo' => $storageInfo,
             'topUnits' => $topUnits,
             'overdueBorrows' => $overdueBorrows,
+            'kma609Compliance' => $kma609Compliance,
         ]);
     }
 
@@ -127,6 +129,11 @@ class DashboardController extends Controller
         $verificationProgress = $this->dashboardService->getVerificationProgress();
         $locationDensity = $this->dashboardService->getLocationDensity();
 
+        // KMA 609 / 2024 — Arsip Vital & Terjaga
+        $vitalArchiveStats = $this->dashboardService->getVitalArchiveStats();
+        $guardedArchiveStats = $this->dashboardService->getGuardedArchiveStats();
+        $kma609Compliance = $this->dashboardService->getKma609ComplianceRate();
+
         return Inertia::render('admin/dashboard/arsip', [
             'archiveStats' => $archiveStats,
             'storageInfo' => $storageInfo,
@@ -141,6 +148,9 @@ class DashboardController extends Controller
             'digitalPerUnit' => $digitalPerUnit,
             'verificationProgress' => $verificationProgress,
             'locationDensity' => $locationDensity,
+            'vitalArchiveStats' => $vitalArchiveStats,
+            'guardedArchiveStats' => $guardedArchiveStats,
+            'kma609Compliance' => $kma609Compliance,
         ]);
     }
 }

@@ -79,10 +79,9 @@ test('validation errors shown when creating position with invalid data', functio
     $response = $this->actingAs($user)->post(route('admin.positions.store'), [
         'kode_jabatan' => '',
         'nama_jabatan' => '',
-        'kode_unit' => '',
     ]);
 
-    $response->assertSessionHasErrors(['kode_jabatan', 'nama_jabatan', 'kode_unit']);
+    $response->assertSessionHasErrors(['kode_jabatan', 'nama_jabatan']);
 });
 
 test('guest is redirected when accessing positions', function () {
