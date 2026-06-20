@@ -27,7 +27,8 @@ class OutgoingLetterController extends Controller
 
     public function index()
     {
-        $query = OutgoingLetter::with(['classification', 'unitPengirim', 'creator']);
+        $query = OutgoingLetter::select(['id', 'nomor_surat', 'tanggal_surat', 'perihal', 'tujuan', 'kode_klasifikasi', 'kode_unit_pengirim', 'status', 'created_by', 'created_at'])
+            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unitPengirim' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'creator' => fn ($q) => $q->select(['id', 'name'])]);
 
         if ($search = request('search')) {
             $query->where(function ($q) use ($search) {
@@ -55,19 +56,25 @@ class OutgoingLetterController extends Controller
 
         $letters = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
-        $stats = [
-            'total' => OutgoingLetter::count(),
-            'draft' => OutgoingLetter::where('status', LetterStatus::Draft->value)->count(),
-            'review' => OutgoingLetter::where('status', LetterStatus::Review->value)->count(),
-            'approval' => OutgoingLetter::whereIn('status', [LetterStatus::Approval->value, LetterStatus::Signed->value])->count(),
-            'sent' => OutgoingLetter::where('status', LetterStatus::Sent->value)->count(),
-        ];
+        $stats = OutgoingLetter::selectRaw('
+            count(*) as total,
+            sum(case when status = ? then 1 else 0 end) as draft,
+            sum(case when status = ? then 1 else 0 end) as review,
+            sum(case when status = ? or status = ? then 1 else 0 end) as approval,
+            sum(case when status = ? then 1 else 0 end) as sent
+        ', [
+            LetterStatus::Draft->value,
+            LetterStatus::Review->value,
+            LetterStatus::Approval->value,
+            LetterStatus::Signed->value,
+            LetterStatus::Sent->value,
+        ])->first();
 
         return Inertia::render('admin/outgoing-letters/index', [
             'letters' => $letters,
             'stats' => $stats,
             'filters' => request()->only(['search', 'status', 'kode_unit_pengirim', 'dari_tanggal', 'sampai_tanggal']),
-            'units' => Unit::where('status', 'aktif')->get(),
+            'units' => Unit::where('status', 'aktif')->get(['kode_unit', 'nama_unit']),
         ]);
     }
 

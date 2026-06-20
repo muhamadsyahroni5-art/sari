@@ -10,11 +10,14 @@ class OcrResultController extends Controller
 {
     public function index()
     {
-        $query = OcrResult::with(['digitization', 'digitizationFile']);
+        $query = OcrResult::select(['id', 'digitization_id', 'digitization_file_id', 'status', 'error_message', 'confidence_score', 'created_at'])
+            ->with(['digitization' => fn ($q) => $q->select(['id', 'nomor_register']), 'digitizationFile' => fn ($q) => $q->select(['id', 'nama_file'])]);
 
         if ($search = request('search')) {
-            $query->whereHas('digitization', fn ($q) => $q->where('nomor_register', 'like', "%{$search}%"))
-                ->orWhereHas('digitization.archive', fn ($q) => $q->where('judul_arsip', 'like', "%{$search}%"));
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('digitization', fn ($sq) => $sq->where('nomor_register', 'like', "%{$search}%"))
+                    ->orWhereHas('digitization.archive', fn ($sq) => $sq->where('judul_arsip', 'like', "%{$search}%"));
+            });
         }
 
         if ($status = request('status')) {
@@ -23,12 +26,12 @@ class OcrResultController extends Controller
 
         $ocrResults = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
-        $stats = [
-            'total' => OcrResult::count(),
-            'selesai' => OcrResult::where('status', 'selesai')->count(),
-            'pending' => OcrResult::where('status', 'pending')->count(),
-            'gagal' => OcrResult::where('status', 'gagal')->count(),
-        ];
+        $stats = OcrResult::selectRaw('
+            count(*) as total,
+            sum(case when status = ? then 1 else 0 end) as selesai,
+            sum(case when status = ? then 1 else 0 end) as pending,
+            sum(case when status = ? then 1 else 0 end) as gagal
+        ', ['selesai', 'pending', 'gagal'])->first();
 
         return Inertia::render('admin/ocr-results/index', [
             'ocrResults' => $ocrResults,

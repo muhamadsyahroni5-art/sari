@@ -13,7 +13,8 @@ class AuditLogController extends Controller
 {
     public function index()
     {
-        $logs = ActivityLog::with('user')
+        $logs = ActivityLog::select(['id', 'user_id', 'action', 'module', 'description', 'subject_type', 'subject_id', 'ip_address', 'user_agent', 'created_at'])
+            ->with('user')
             ->orderBy('created_at', 'desc')
             ->paginate(50)->withQueryString();
 

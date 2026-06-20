@@ -35,26 +35,28 @@ class BorrowController extends Controller
         $user = auth()->user();
         $canApproveAll = $user->can('borrows.approve');
 
-        $query = ArchiveBorrow::with(['archive.vitalRegister', 'peminjam.unit', 'penyetuju']);
+        $query = ArchiveBorrow::select(['id', 'archive_id', 'peminjam_id', 'disetujui_by', 'status', 'alasan_peminjaman', 'nama_peminjam', 'nip_peminjam', 'unit_peminjam', 'telepon_peminjam', 'tanggal_pinjam', 'tanggal_kembali', 'batas_waktu', 'catatan_persetujuan', 'created_at'])
+            ->with(['archive.vitalRegister', 'peminjam.unit', 'penyetuju']);
 
         if (! $canApproveAll) {
             $query->where('peminjam_id', $user->id);
         }
 
-        $overdueCount = ArchiveBorrow::where('status', BorrowStatus::Borrowed)
-            ->whereDate('batas_waktu', '<', today())
-            ->count();
-
-        $activeCount = ArchiveBorrow::whereIn('status', [BorrowStatus::Approved, BorrowStatus::Borrowed])->count();
-
-        $stats = [
-            'menunggu' => ArchiveBorrow::where('status', BorrowStatus::Requested)->count(),
-            'dipinjam' => $activeCount,
-            'terlambat' => $overdueCount,
-            'dikembalikan_hari_ini' => ArchiveBorrow::where('status', BorrowStatus::Returned)
-                ->whereDate('tanggal_kembali', today())
-                ->count(),
-        ];
+        $today = today()->toDateString();
+        $stats = ArchiveBorrow::selectRaw('
+            sum(case when status = ? then 1 else 0 end) as menunggu,
+            sum(case when status = ? or status = ? then 1 else 0 end) as dipinjam,
+            sum(case when status = ? and batas_waktu < ? then 1 else 0 end) as terlambat,
+            sum(case when status = ? and date(tanggal_kembali) = ? then 1 else 0 end) as dikembalikan_hari_ini
+        ', [
+            BorrowStatus::Requested->value,
+            BorrowStatus::Approved->value,
+            BorrowStatus::Borrowed->value,
+            BorrowStatus::Borrowed->value,
+            $today,
+            BorrowStatus::Returned->value,
+            $today,
+        ])->first();
 
         $borrows = $query
             ->when(request('status'), fn ($q, $s) => $q->where('status', $s))
@@ -107,7 +109,7 @@ class BorrowController extends Controller
         return Inertia::render('admin/borrows/index', [
             'borrows' => $borrows,
             'stats' => $stats,
-            'overdue_count' => $overdueCount,
+            'overdue_count' => (int) ($stats->terlambat ?? 0),
             'filters' => request()->only(['status', 'search', 'date_from', 'date_to']),
         ]);
     }

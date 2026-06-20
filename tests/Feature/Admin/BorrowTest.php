@@ -359,8 +359,8 @@ test('cannot cancel approved or borrowed borrow', function () {
 // ==================== AUTHORIZATION ====================
 
 test('guest cannot access borrows', function () {
-    $this->get(route('admin.borrows.index'))->assertRedirect('/login');
-    $this->get(route('admin.borrows.create'))->assertRedirect('/login');
+    $this->get(route('admin.borrows.index'))->assertRedirect('/');
+    $this->get(route('admin.borrows.create'))->assertRedirect('/');
 });
 
 test('petugas cannot approve borrows', function () {

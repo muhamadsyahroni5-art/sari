@@ -7,6 +7,7 @@ import { Head, usePage } from '@inertiajs/react';
 import type { ApexOptions } from 'apexcharts';
 import Chart from 'react-apexcharts';
 import { formatDate, formatDateTime } from '@/lib/utils';
+import { useMemo } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/admin/dashboard' },
@@ -62,8 +63,8 @@ export default function DashboardArsip({
     const guardStats = guardedArchiveStats;
     const verif = verificationProgress;
 
-    const lineOpts: ApexOptions = { chart: { type: 'line', toolbar: { show: false }, fontFamily: "'DM Sans', sans-serif" }, stroke: { curve: 'smooth', width: 3 }, colors: ['#5D87FF'], dataLabels: { enabled: false }, markers: { size: 4 }, xaxis: { categories: monthlyArchiveTrend?.labels ?? [], labels: { style: { colors: '#5a6a85bf', fontSize: '10px' }, rotate: -45 }, axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { labels: { style: { colors: '#5a6a85bf', fontSize: '11px' } }, min: 0 }, grid: { borderColor: '#dfe5ef', strokeDashArray: 5 } };
-    const barOpts: ApexOptions = { chart: { type: 'bar', toolbar: { show: false }, fontFamily: "'DM Sans', sans-serif" }, colors: ['#49BEFF'], plotOptions: { bar: { borderRadius: 4, columnWidth: '60%' } }, dataLabels: { enabled: false }, xaxis: { categories: yearCategories, labels: { style: { colors: '#5a6a85bf', fontSize: '10px' } }, axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { labels: { style: { colors: '#5a6a85bf', fontSize: '10px' } } }, grid: { borderColor: '#dfe5ef', strokeDashArray: 5 } };
+    const lineOpts: ApexOptions = useMemo(() => ({ chart: { type: 'line', toolbar: { show: false }, fontFamily: "'DM Sans', sans-serif" }, stroke: { curve: 'smooth', width: 3 }, colors: ['#5D87FF'], dataLabels: { enabled: false }, markers: { size: 4 }, xaxis: { categories: monthlyArchiveTrend?.labels ?? [], labels: { style: { colors: '#5a6a85bf', fontSize: '10px' }, rotate: -45 }, axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { labels: { style: { colors: '#5a6a85bf', fontSize: '11px' } }, min: 0 }, grid: { borderColor: '#dfe5ef', strokeDashArray: 5 } }), [monthlyArchiveTrend]);
+    const barOpts: ApexOptions = useMemo(() => ({ chart: { type: 'bar', toolbar: { show: false }, fontFamily: "'DM Sans', sans-serif" }, colors: ['#49BEFF'], plotOptions: { bar: { borderRadius: 4, columnWidth: '60%' } }, dataLabels: { enabled: false }, xaxis: { categories: yearCategories, labels: { style: { colors: '#5a6a85bf', fontSize: '10px' } }, axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { labels: { style: { colors: '#5a6a85bf', fontSize: '10px' } } }, grid: { borderColor: '#dfe5ef', strokeDashArray: 5 } }), [yearCategories]);
 
     const chartColors = ['#5D87FF', '#49BEFF', '#13DEB9', '#FFAE1F', '#FA896B', '#8754EC'];
 

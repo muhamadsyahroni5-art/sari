@@ -102,14 +102,17 @@ class DashboardController extends Controller
     public function arsip()
     {
         $archiveStats = $this->dashboardService->getArchiveStats();
+        $totalArchives = Archive::count();
+        $totalFiles = ArchiveFile::distinct('archive_id')->count('archive_id');
         $storageInfo = [
-            'total_archives' => Archive::count(),
-            'total_files' => ArchiveFile::distinct('archive_id')->count('archive_id'),
-            'digital_percentage' => Archive::count() > 0
-                ? round(ArchiveFile::distinct('archive_id')->count('archive_id') / Archive::count() * 100, 1)
+            'total_archives' => $totalArchives,
+            'total_files' => $totalFiles,
+            'digital_percentage' => $totalArchives > 0
+                ? round($totalFiles / $totalArchives * 100, 1)
                 : 0,
         ];
-        $recentArchives = Archive::with(['classification', 'unit'])
+        $recentArchives = Archive::select(['id', 'judul_arsip', 'nomor_arsip', 'status', 'tahun', 'kode_klasifikasi', 'kode_unit'])
+            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit'])])
             ->latest()
             ->take(10)
             ->get();

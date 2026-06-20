@@ -45,7 +45,9 @@ class TagController extends Controller
     {
         $this->authorize('view', $archiveTag);
         $archiveCount = $archiveTag->archives()->count();
-        $archives = $archiveTag->archives()->latest()->take(10)->get();
+        $archives = $archiveTag->archives()->select(['archives.id', 'judul_arsip', 'nomor_arsip', 'kode_klasifikasi', 'kode_unit', 'tahun'])
+            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit'])])
+            ->latest('archives.created_at')->take(10)->get();
 
         return Inertia::render('admin/tags/show', [
             'tag' => $archiveTag,

@@ -6,6 +6,9 @@ use App\Models\Archive;
 use App\Models\Setting;
 use App\Observers\ArchiveObserver;
 use Carbon\Carbon;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -24,6 +27,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RateLimiter::for('login', function (Request $request) {
+            return [
+                Limit::perMinute(200)->by($request->ip()),
+                Limit::perMinute(5)->by($request->input('email').'|'.$request->ip()),
+            ];
+        });
+
         Archive::observe(ArchiveObserver::class);
 
         View::composer('*', function ($view) {

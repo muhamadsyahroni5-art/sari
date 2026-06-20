@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useCallback } from 'react';
 import { useTheme } from '@/components/theme-provider';
 import { type SharedData } from '@/types';
 import { Icon } from '@iconify/react';
@@ -86,16 +86,16 @@ export const AppSidebar = memo(function AppSidebar({ onClose }: { onClose?: () =
     const { theme } = useTheme();
     const sidebarMode = theme === 'light' || theme === 'dark' ? theme : undefined;
 
-function isActive(url: string, exact?: boolean): boolean {
-    if (page.url === url) return true;
-    if (exact) return false;
-    if (page.url.startsWith(url + '/')) {
-        return !menuData.some(item => item.url && item.url !== url && page.url === item.url);
-    }
-    return false;
-}
+    const isActive = useCallback((url: string, exact?: boolean): boolean => {
+        if (page.url === url) return true;
+        if (exact) return false;
+        if (page.url.startsWith(url + '/')) {
+            return !menuData.some(item => item.url && item.url !== url && page.url === item.url);
+        }
+        return false;
+    }, [page.url]);
 
-    function renderItems(items: SidebarItem[]) {
+    const renderItems = useCallback((items: SidebarItem[]) => {
         const visible = items.filter((item) => hasPermission(permissions, item));
         const visibleHeadings = new Set<string>();
         let currentHeading: string | null = null;
@@ -149,7 +149,7 @@ function isActive(url: string, exact?: boolean): boolean {
                 );
             })
             .filter(Boolean);
-    }
+    }, [permissions, onClose]);
 
     return (
         <AMSidebar

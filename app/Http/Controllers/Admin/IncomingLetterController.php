@@ -31,7 +31,8 @@ class IncomingLetterController extends Controller
 
     public function index()
     {
-        $query = IncomingLetter::with(['classification', 'unitTujuan', 'creator']);
+        $query = IncomingLetter::select(['id', 'nomor_agenda', 'nomor_surat', 'tanggal_surat', 'pengirim', 'perihal', 'kode_klasifikasi', 'kode_unit_tujuan', 'status', 'created_by', 'created_at'])
+            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unitTujuan' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'creator' => fn ($q) => $q->select(['id', 'name'])]);
 
         if ($search = request('search')) {
             $query->where(function ($q) use ($search) {
@@ -60,12 +61,18 @@ class IncomingLetterController extends Controller
 
         $letters = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
-        $stats = [
-            'total' => IncomingLetter::count(),
-            'menunggu' => IncomingLetter::where('status', LetterStatus::Draft->value)->count(),
-            'diverifikasi' => IncomingLetter::where('status', LetterStatus::Verified->value)->count(),
-            'diproses' => IncomingLetter::whereIn('status', [LetterStatus::Disposition->value, LetterStatus::Review->value, LetterStatus::Approval->value])->count(),
-        ];
+        $stats = IncomingLetter::selectRaw('
+            count(*) as total,
+            sum(case when status = ? then 1 else 0 end) as menunggu,
+            sum(case when status = ? then 1 else 0 end) as diverifikasi,
+            sum(case when status = ? or status = ? or status = ? then 1 else 0 end) as diproses
+        ', [
+            LetterStatus::Draft->value,
+            LetterStatus::Verified->value,
+            LetterStatus::Disposition->value,
+            LetterStatus::Review->value,
+            LetterStatus::Approval->value,
+        ])->first();
 
         return Inertia::render('admin/incoming-letters/index', [
             'letters' => $letters,

@@ -27,12 +27,14 @@ use App\Http\Controllers\Admin\TagController;
 use App\Http\Controllers\Admin\UnitController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VitalArchiveController;
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('welcome');
-})->name('home');
+Route::get('arsip/{archive:nomor_arsip}', [ArchiveController::class, 'publicShow'])->name('public.archives.show');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/', [AuthenticatedSessionController::class, 'create'])->name('login');
+});
 
 Route::middleware(['auth'])->group(function () {
     Route::redirect('dashboard', '/admin/dashboard')->name('dashboard');

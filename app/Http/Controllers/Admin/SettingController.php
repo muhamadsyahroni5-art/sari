@@ -101,12 +101,12 @@ class SettingController extends Controller
             return back()->with('error', 'Backup gagal: '.$result);
         }
 
-        Setting::updateOrCreate(
+        $backupSetting = Setting::updateOrCreate(
             ['key' => 'last_backup'],
             ['value' => now()->toDateTimeString(), 'group' => 'system', 'deskripsi' => $filename],
         );
 
-        $this->activityLog->log('backup', 'settings', Setting::where('key', 'last_backup')->first(), 'Database backup created: '.$filename);
+        $this->activityLog->log('backup', 'settings', $backupSetting, 'Database backup created: '.$filename);
 
         return back()->with('success', 'Backup berhasil dibuat: '.$filename);
     }

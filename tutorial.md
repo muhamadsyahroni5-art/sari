@@ -1,198 +1,193 @@
-# Panduan Deploy SIADI ke Ubuntu Server
+# Panduan Deploy SARI ke Production (Ubuntu 24.04)
 
-> **Persyaratan**: Ubuntu 22.04+, Nginx, PHP 8.2+, MySQL 8.0+, Node.js 22+, Composer 2, Git.
-
----
-
-## 1. Persiapan Server
-
-### 1.1 Update & Paket Dasar
+## 1. Prasyarat
 
 ```bash
+# Update system
 sudo apt update && sudo apt upgrade -y
-sudo apt install -y nginx mysql-server git unzip curl supervisor
-```
 
-### 1.2 Install PHP 8.2+ & Ekstensi
+# Install Nginx, PHP 8.2, MySQL, Redis, Composer, Node.js
+sudo apt install -y nginx mysql-server redis-server \
+    php8.2-fpm php8.2-cli php8.2-mysql php8.2-xml php8.2-mbstring \
+    php8.2-curl php8.2-zip php8.2-bcmath php8.2-gd php8.2-intl \
+    php8.2-imagick php8.2-redis \
+    composer git unzip curl
 
-```bash
-sudo apt install -y php8.3-fpm php8.3-cli php8.3-common php8.3-mysql \
-    php8.3-xml php8.3-mbstring php8.3-curl php8.3-zip php8.3-bcmath \
-    php8.3-gd php8.3-intl php8.3-tokenizer
-```
-
-### 1.3 Install Composer
-
-```bash
-php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
-php composer-setup.php --install-dir=/usr/local/bin --filename=composer
-php -r "unlink('composer-setup.php');"
-```
-
-### 1.4 Install Node.js 22
-
-```bash
+# Install Node.js 22.x
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 sudo apt install -y nodejs
 ```
 
----
-
-## 2. Database MySQL
+## 2. Clone & Persiapan Aplikasi
 
 ```bash
-sudo mysql
+# Buat folder
+sudo mkdir -p /var/www/sari
+sudo chown -R $USER:$USER /var/www/sari
+
+# Clone (ganti URL sesuai repo)
+git clone https://github.com/your-repo/sari.git /var/www/sari
+cd /var/www/sari
+
+# Install dependencies
+composer install --no-dev --optimize-autoloader
+npm ci && npm run build
 ```
 
-```sql
-CREATE DATABASE siadi CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'siadi'@'localhost' IDENTIFIED BY 'P4ssword!Ku4t';
-GRANT ALL PRIVILEGES ON siadi.* TO 'siadi'@'localhost';
-FLUSH PRIVILEGES;
-EXIT;
-```
-
-> **Catatan**: Ganti `P4ssword!Ku4t` dengan password kuat.
-
----
-
-## 3. Clone Project
-
-```bash
-sudo mkdir -p /var/www
-sudo chown -R $USER:$USER /var/www
-cd /var/www
-git clone <url-repo> siadi
-cd siadi
-```
-
----
-
-## 4. Konfigurasi Lingkungan
+## 3. Environment
 
 ```bash
 cp .env.example .env
+php artisan key:generate
 ```
 
 Edit `.env`:
 
 ```ini
-APP_NAME=SIADI
 APP_ENV=production
 APP_DEBUG=false
-APP_URL=https://arsip.domain.com
+APP_URL=https://arsip.kemenaglebak.com
 
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=siadi
-DB_USERNAME=siadi
-DB_PASSWORD=P4ssword!Ku4t
+DB_DATABASE=sari
+DB_USERNAME=sari_user
+DB_PASSWORD=strong_password_here
 
-FILESYSTEM_DISK=public
+SESSION_DRIVER=redis
+SESSION_SECURE_COOKIE=true
+SESSION_SAME_SITE=lax
+
+CACHE_STORE=redis
+QUEUE_CONNECTION=redis
+
+LOG_CHANNEL=stack
+LOG_STACK=daily
+LOG_LEVEL=error
+
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=your_email@gmail.com
+MAIL_PASSWORD=your_app_password
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS=noreply@kemenaglebak.com
+MAIL_FROM_NAME="${APP_NAME}"
+
+REDIS_HOST=127.0.0.1
+REDIS_PASSWORD=null
+REDIS_PORT=6379
 ```
 
-> **Catatan**: Jika pakai SQLite, ubah `DB_CONNECTION=sqlite` dan hapus `DB_DATABASE`. Hapus atau komen `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`.
-
-Generate key:
+## 4. Database
 
 ```bash
-php artisan key:generate
-```
+sudo mysql
 
----
+CREATE DATABASE sari CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'sari_user'@'localhost' IDENTIFIED BY 'strong_password_here';
+GRANT ALL PRIVILEGES ON sari.* TO 'sari_user'@'localhost';
+FLUSH PRIVILEGES;
+EXIT;
 
-## 5. Install Dependensi
-
-```bash
-composer install --no-interaction --prefer-dist --optimize-autoloader
-npm ci
-npm run build
-```
-
----
-
-## 6. Storage Link & Direktori
-
-```bash
-php artisan storage:link
-chmod -R 775 storage bootstrap/cache
-```
-
----
-
-## 7. Migrasi & Seeder
-
-```bash
+# Migrasi & seeder
 php artisan migrate --seed
 ```
 
-Seeder akan membuat:
-- Role & user default
-- Data pengaturan (termasuk logo, favicon, identitas instansi)
-- Dummy data (jika ada)
+## 5. Storage Link & Permission
 
-> **User default**: cek file `database/seeders/DatabaseSeeder.php` untuk kredensial login.
+```bash
+php artisan storage:link
 
----
+# Permission — web server butuh akses
+sudo chown -R www-data:www-data storage bootstrap/cache public/storage
+sudo chmod -R 775 storage bootstrap/cache public/storage
+```
 
-## 8. Nginx Virtual Host
+## 6. Nginx
 
-Buat file `/etc/nginx/sites-available/siadi`:
+Buat `/etc/nginx/sites-available/sari`:
 
 ```nginx
 server {
     listen 80;
-    server_name arsip.domain.com;
-    root /var/www/siadi/public;
+    server_name arsip.kemenaglebak.com;
+    return 301 https://$server_name$request_uri;
+}
 
+server {
+    listen 443 ssl http2;
+    server_name arsip.kemenaglebak.com;
+
+    root /var/www/sari/public;
     index index.php;
+
+    # SSL — ganti dgn sertifikat real
+    ssl_certificate     /etc/ssl/certs/arsip.kemenaglebak.com.pem;
+    ssl_certificate_key /etc/ssl/private/arsip.kemenaglebak.com.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_ciphers         HIGH:!aNULL:!MD5;
+
+    # Security headers
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    # Gzip
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript image/svg+xml;
+    gzip_min_length 256;
+
+    # Upload limit
+    client_max_body_size 20M;
 
     location / {
         try_files $uri $uri/ /index.php?$query_string;
     }
 
     location ~ \.php$ {
-        fastcgi_pass unix:/var/run/php/php8.3-fpm.sock;
+        fastcgi_pass unix:/var/run/php/php8.2-fpm.sock;
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
         include fastcgi_params;
     }
 
-    location ~ /\.(?!well-known) {
-        deny all;
+    # Cache static assets
+    location ~* \.(jpg|jpeg|png|gif|ico|css|js|svg|woff2?)$ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
     }
 
-    location ~ /storage/ {
-        try_files $uri $uri/ =404;
+    # Deny .env & hidden files
+    location ~ /\. {
+        deny all;
     }
 }
 ```
 
-Aktifkan:
-
 ```bash
-sudo ln -sf /etc/nginx/sites-available/siadi /etc/nginx/sites-enabled/
-sudo nginx -t
-sudo systemctl reload nginx
+sudo ln -s /etc/nginx/sites-available/sari /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
 ```
 
-### 8.1 HTTPS (Let's Encrypt / SSL)
+## 7. Redis & Queue Worker
 
 ```bash
-sudo apt install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d arsip.domain.com
+# Pastiin Redis jalan
+sudo systemctl enable --now redis-server
+
+# Buat supervisor buat queue worker
+sudo apt install -y supervisor
 ```
 
----
-
-## 9. Queue Worker (Supervisor)
-
-Buat file `/etc/supervisor/conf.d/siadi-worker.conf`:
+Buat `/etc/supervisor/conf.d/sari-worker.conf`:
 
 ```ini
-[program:siadi-worker]
+[program:sari-worker]
 process_name=%(program_name)s_%(process_num)02d
-command=php /var/www/siadi/artisan queue:work --sleep=3 --tries=1 --max-time=3600
+command=php /var/www/sari/artisan queue:work redis --sleep=3 --tries=3 --max-time=3600
 autostart=true
 autorestart=true
 stopasgroup=true
@@ -200,106 +195,69 @@ killasgroup=true
 user=www-data
 numprocs=2
 redirect_stderr=true
-stdout_logfile=/var/www/siadi/storage/logs/queue-worker.log
+stdout_logfile=/var/www/sari/storage/logs/worker.log
 stopwaitsecs=3600
 ```
 
 ```bash
-sudo supervisorctl reread
-sudo supervisorctl update
-sudo supervisorctl start siadi-worker:*
+sudo supervisorctl reread && sudo supervisorctl update && sudo supervisorctl start all
 ```
 
----
-
-## 10. Scheduler (Cron)
+## 8. Scheduler (Cron)
 
 ```bash
-crontab -e
+# Tambahin ke crontab www-data
+sudo crontab -u www-data -e
 ```
 
-Tambahkan:
+Tambahin baris ini:
 
 ```
-* * * * * cd /var/www/siadi && php artisan schedule:run >> /dev/null 2>&1
+* * * * * php /var/www/sari/artisan schedule:run >> /dev/null 2>&1
 ```
 
----
-
-## 11. Optimasi Production
+## 9. Optimization
 
 ```bash
+# Cache config, route, view
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
+
+# OpCache (PHP 8.2) — otomatis aktif
 ```
 
----
-
-## 12. Permission Final
+## 10. SSL (Let's Encrypt)
 
 ```bash
-sudo chown -R www-data:www-data /var/www/siadi/storage
-sudo chown -R www-data:www-data /var/www/siadi/bootstrap/cache
-sudo chmod -R 775 /var/www/siadi/storage
-sudo chmod -R 775 /var/www/siadi/bootstrap/cache
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d arsip.kemenaglebak.com
 ```
 
----
-
-## 13. Troubleshooting
-
-| Masalah | Solusi |
-|---------|--------|
-| **Storage image 404** | `php artisan storage:link` — pastikan symlink `public/storage` → `storage/app/public` |
-| **500 error** | Cek `storage/logs/laravel.log`. Jalankan `php artisan optimize:clear` |
-| **Permission denied** | Set `chmod -R 775 storage bootstrap/cache` dan `chown -R www-data` |
-| **Vite manifest error** | Jalankan `npm run build` |
-| **SQLite writable error** | `chmod 775 database/` dan `touch database/database.sqlite` |
-| **Route not found** | `php artisan route:cache` atau `php artisan route:clear` |
-| **Queue tidak jalan** | `sudo supervisorctl status` — pastikan status `RUNNING` |
-| **Composer out of memory** | `COMPOSER_MEMORY_LIMIT=-1 composer install` |
-
----
-
-## 14. Update Deploy
+## 11. Firewall
 
 ```bash
-cd /var/www/siadi
-git pull origin main
-composer install --no-interaction --prefer-dist --optimize-autoloader
-npm ci --omit=dev
-npm run build
-php artisan migrate --force
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
-php artisan optimize
-sudo supervisorctl restart siadi-worker:*
+sudo ufw allow 'Nginx Full'
+sudo ufw allow OpenSSH
+sudo ufw enable
 ```
 
----
+## 12. Verifikasi
 
-## 15. Arsitektur
+```bash
+# Cek PHP
+php -v
 
-```
-/var/www/siadi/
-├── app/              # Kode backend (Controllers, Models, Services)
-├── bootstrap/        # Bootstrap aplikasi & cache
-├── config/           # Konfigurasi (app, database, filesystems, dll)
-├── database/         # Migrasi, seeder, factory
-├── public/           # Document root & Vite build assets
-│   ├── build/        # Hasil build Vite (CSS, JS bundles)
-│   └── storage/      # Symlink ke storage/app/public
-├── resources/
-│   ├── js/           # React + Inertia components
-│   └── views/        # Blade views (exports PDF, app layout)
-├── routes/           # Route definitions (web, api, console)
-├── storage/
-│   ├── app/
-│   │   ├── private/  # Backup database
-│   │   └── public/   # Upload logo, favicon, file arsip
-│   └── logs/         # Log aplikasi
-├── vendor/           # Composer dependencies
-└── node_modules/     # NPM dependencies
+# Cek Nginx
+sudo nginx -t
+curl -I https://arsip.kemenaglebak.com
+
+# Cek Queue Worker
+sudo supervisorctl status
+
+# Cek Redis
+redis-cli ping  # harus jawab PONG
+
+# Cek Log
+tail -f /var/www/sari/storage/logs/laravel-$(date +%Y-%m-%d).log
 ```

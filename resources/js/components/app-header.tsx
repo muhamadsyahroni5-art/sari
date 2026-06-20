@@ -3,7 +3,7 @@ import { useTheme } from '@/components/theme-provider';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Icon } from '@iconify/react';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Messages from './header-messages';
 import Profile from './header-profile';
 
@@ -33,9 +33,9 @@ export function AppHeader() {
         };
     }, []);
 
-    const toggleMode = () => {
+    const toggleMode = useCallback(() => {
         setTheme(theme === 'light' ? 'dark' : 'light');
-    };
+    }, [theme, setTheme]);
 
     return (
         <>

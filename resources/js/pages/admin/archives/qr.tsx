@@ -70,7 +70,7 @@ export default function ArchivesQr({ archive, qr_svg }: { archive: Archive; qr_s
 
                     <div className="mb-4 max-w-[280px]" dangerouslySetInnerHTML={{ __html: qr_svg }} />
 
-                    <p className="text-muted-foreground text-center text-xs">Scan QR code untuk melihat detail arsip</p>
+                    <p className="text-muted-foreground text-center text-xs">Scan dengan Google Camera untuk buka langsung, atau gunakan aplikasi QR scanner</p>
                 </div>
             </div>
         </AppLayout>

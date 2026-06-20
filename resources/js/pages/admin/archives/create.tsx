@@ -107,6 +107,42 @@ export default function ArchivesCreate({
         [retentionSchedules, formData.kode_klasifikasi],
     );
 
+    const classificationOptions = useMemo(
+        () => classifications.map((c) => (
+            <option key={c.id} value={c.id}>
+                {c.nama_klasifikasi} ({c.kode_klasifikasi})
+            </option>
+        )),
+        [classifications],
+    );
+
+    const unitOptions = useMemo(
+        () => units.map((u) => (
+            <option key={u.kode_unit} value={u.kode_unit}>
+                {u.nama_unit}
+            </option>
+        )),
+        [units],
+    );
+
+    const securityLevelOptions = useMemo(
+        () => securityLevels.map((s) => (
+            <option key={s.id} value={s.id}>
+                {s.nama_tingkat}
+            </option>
+        )),
+        [securityLevels],
+    );
+
+    const storageLocationOptions = useMemo(
+        () => storageLocations.map((loc) => (
+            <option key={loc.id} value={loc.id}>
+                {loc.display_name}
+            </option>
+        )),
+        [storageLocations],
+    );
+
     useEffect(() => {
         if (matchingJra.length === 1 && formData.retention_schedule_id !== String(matchingJra[0].id)) {
             updateField('retention_schedule_id', String(matchingJra[0].id));
@@ -141,9 +177,24 @@ export default function ArchivesCreate({
         };
     }, [formData.kode_klasifikasi]);
 
+    function renameFiles(files: File[], baseName: string): File[] {
+        if (!baseName.trim()) return files;
+        return files.map((file, i) => {
+            const ext = file.name.includes('.') ? file.name.split('.').pop() : '';
+            const newName = files.length > 1
+                ? `${baseName}_${i + 1}${ext ? '.' + ext : ''}`
+                : `${baseName}${ext ? '.' + ext : ''}`;
+            return new File([file], newName, { type: file.type, lastModified: file.lastModified });
+        });
+    }
+
     function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
         if (e.target.files) {
-            setFiles((prev) => [...prev, ...Array.from(e.target.files!)]);
+            const incoming = Array.from(e.target.files!);
+            const renamed = formData.judul_arsip.trim()
+                ? renameFiles(incoming, formData.judul_arsip)
+                : incoming;
+            setFiles((prev) => [...prev, ...renamed]);
         }
         e.target.value = '';
     }
@@ -163,12 +214,16 @@ export default function ArchivesCreate({
         setProcessing(true);
         setErrors({});
 
+        const renamedFiles = formData.judul_arsip.trim()
+            ? renameFiles(files, formData.judul_arsip)
+            : files;
+
         const fd = new FormData();
         for (const [key, value] of Object.entries(formData)) {
             if (key === 'selected_classification_id') continue;
             fd.append(key, String(value));
         }
-        for (const file of files) {
+        for (const file of renamedFiles) {
             fd.append('files[]', file);
         }
 
@@ -316,11 +371,7 @@ export default function ArchivesCreate({
                                         className={inputClass(errors.kode_klasifikasi)}
                                     >
                                         <option value="">Pilih klasifikasi</option>
-                                        {classifications.map((c) => (
-                                            <option key={c.id} value={c.id}>
-                                                {c.nama_klasifikasi} ({c.kode_klasifikasi})
-                                            </option>
-                                        ))}
+                                        {classificationOptions}
                                     </select>
                                     {errorMsg(errors.kode_klasifikasi)}
                                 </div>
@@ -485,11 +536,7 @@ export default function ArchivesCreate({
                                             className={inputClass(errors.kode_unit)}
                                         >
                                             <option value="">Pilih unit</option>
-                                            {units.map((u) => (
-                                                <option key={u.kode_unit} value={u.kode_unit}>
-                                                    {u.nama_unit}
-                                                </option>
-                                            ))}
+                                            {unitOptions}
                                         </select>
                                     ) : (
                                         <div className="border-input bg-muted flex items-center rounded-md border px-3 py-2.5 text-sm">
@@ -507,11 +554,7 @@ export default function ArchivesCreate({
                                         className={inputClass(errors.security_level_id)}
                                     >
                                         <option value="">Pilih tingkat keamanan</option>
-                                        {securityLevels.map((s) => (
-                                            <option key={s.id} value={s.id}>
-                                                {s.nama_tingkat}
-                                            </option>
-                                        ))}
+                                        {securityLevelOptions}
                                     </select>
                                     {errorMsg(errors.security_level_id)}
                                 </div>
@@ -532,11 +575,7 @@ export default function ArchivesCreate({
                                             className={inputClass(errors.storage_location_id)}
                                         >
                                             <option value="">Pilih lokasi</option>
-                                            {storageLocations.map((loc) => (
-                                                <option key={loc.id} value={loc.id}>
-                                                    {loc.display_name}
-                                                </option>
-                                            ))}
+                                            {storageLocationOptions}
                                         </select>
                                         <Link
                                             href="/admin/storage-locations/create"

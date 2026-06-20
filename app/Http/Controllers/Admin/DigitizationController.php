@@ -21,7 +21,8 @@ class DigitizationController extends Controller
 
     public function index()
     {
-        $query = Digitization::with(['creator', 'archive']);
+        $query = Digitization::select(['id', 'nomor_register', 'status', 'jenis_alih_media', 'created_at', 'archive_id', 'created_by'])
+            ->with(['creator' => fn ($q) => $q->select(['id', 'name']), 'archive' => fn ($q) => $q->select(['id', 'judul_arsip'])]);
 
         if ($search = request('search')) {
             $query->where(function ($q) use ($search) {
@@ -36,17 +37,20 @@ class DigitizationController extends Controller
 
         $digitizations = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
-        $stats = [
-            'total' => Digitization::count(),
-            'register' => Digitization::where('status', DigitizationStatus::Register->value)->count(),
-            'in_progress' => Digitization::whereIn('status', [
-                DigitizationStatus::Scan->value,
-                DigitizationStatus::Ocr->value,
-                DigitizationStatus::Qc->value,
-            ])->count(),
-            'verified' => Digitization::where('status', DigitizationStatus::Verification->value)->count(),
-            'approved' => Digitization::where('status', DigitizationStatus::Approved->value)->count(),
-        ];
+        $stats = Digitization::selectRaw('
+            count(*) as total,
+            sum(case when status = ? then 1 else 0 end) as register,
+            sum(case when status = ? or status = ? or status = ? then 1 else 0 end) as in_progress,
+            sum(case when status = ? then 1 else 0 end) as verified,
+            sum(case when status = ? then 1 else 0 end) as approved
+        ', [
+            DigitizationStatus::Register->value,
+            DigitizationStatus::Scan->value,
+            DigitizationStatus::Ocr->value,
+            DigitizationStatus::Qc->value,
+            DigitizationStatus::Verification->value,
+            DigitizationStatus::Approved->value,
+        ])->first();
 
         return Inertia::render('admin/digitizations/index', [
             'digitizations' => $digitizations,

@@ -28,7 +28,8 @@ class DisposalController extends Controller
     {
         $this->authorize('viewAny', ArchiveDisposal::class);
 
-        $query = ArchiveDisposal::with(['archive', 'creator']);
+        $query = ArchiveDisposal::select(['id', 'nomor_usul', 'jenis', 'status', 'created_at', 'archive_id', 'created_by'])
+            ->with(['archive' => fn ($q) => $q->select(['id', 'judul_arsip', 'nomor_arsip']), 'creator' => fn ($q) => $q->select(['id', 'name'])]);
 
         if ($search = $request->get('search')) {
             $query->where(function ($q) use ($search) {
@@ -47,17 +48,24 @@ class DisposalController extends Controller
 
         $disposals = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
-        $total = ArchiveDisposal::count();
-        $stats = [
-            'total' => $total,
-            'identified' => ArchiveDisposal::where('status', DisposalStatus::Identified)->count(),
-            'proposed' => ArchiveDisposal::where('status', DisposalStatus::Proposed)->count(),
-            'reviewed' => ArchiveDisposal::where('status', DisposalStatus::Reviewed)->count(),
-            'approved' => ArchiveDisposal::where('status', DisposalStatus::Approved)->count(),
-            'rejected' => ArchiveDisposal::where('status', DisposalStatus::Rejected)->count(),
-            'destroyed' => ArchiveDisposal::where('status', DisposalStatus::Destroyed)->count(),
-            'transferred' => ArchiveDisposal::where('status', DisposalStatus::Transferred)->count(),
-        ];
+        $stats = ArchiveDisposal::selectRaw('
+            count(*) as total,
+            sum(case when status = ? then 1 else 0 end) as identified,
+            sum(case when status = ? then 1 else 0 end) as proposed,
+            sum(case when status = ? then 1 else 0 end) as reviewed,
+            sum(case when status = ? then 1 else 0 end) as approved,
+            sum(case when status = ? then 1 else 0 end) as rejected,
+            sum(case when status = ? then 1 else 0 end) as destroyed,
+            sum(case when status = ? then 1 else 0 end) as transferred
+        ', [
+            DisposalStatus::Identified->value,
+            DisposalStatus::Proposed->value,
+            DisposalStatus::Reviewed->value,
+            DisposalStatus::Approved->value,
+            DisposalStatus::Rejected->value,
+            DisposalStatus::Destroyed->value,
+            DisposalStatus::Transferred->value,
+        ])->first();
 
         return Inertia::render('admin/disposals/index', [
             'disposals' => $disposals,

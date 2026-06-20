@@ -29,7 +29,8 @@ class VitalArchiveController extends Controller
     {
         $this->authorize('viewAny', VitalArchiveRegister::class);
 
-        $query = VitalArchiveRegister::with(['archive.classification', 'archive.unit', 'archive.securityLevel', 'verifier']);
+        $query = VitalArchiveRegister::select(['id', 'archive_id', 'nomor_register', 'nomor_urut', 'jenis_item_series', 'unit_pengolah', 'status_hukum', 'media_simpan', 'verified_at', 'tgl_evaluasi_berikutnya', 'created_at', 'verified_by', 'created_by'])
+            ->with(['archive' => fn ($q) => $q->select(['id', 'judul_arsip', 'nomor_arsip', 'kode_klasifikasi', 'kode_unit', 'security_level_id']), 'archive.classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'archive.unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'archive.securityLevel' => fn ($q) => $q->select(['id', 'nama_tingkat']), 'verifier' => fn ($q) => $q->select(['id', 'name'])]);
 
         if ($search = $request->get('search')) {
             $query->where(function ($q) use ($search) {
@@ -51,14 +52,12 @@ class VitalArchiveController extends Controller
 
         $registers = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
-        $stats = [
-            'total' => VitalArchiveRegister::count(),
-            'verified' => VitalArchiveRegister::whereNotNull('verified_at')->count(),
-            'pending' => VitalArchiveRegister::whereNull('verified_at')->count(),
-            'need_evaluation' => VitalArchiveRegister::whereNotNull('verified_at')
-                ->whereDate('tgl_evaluasi_berikutnya', '<=', now())
-                ->count(),
-        ];
+        $stats = VitalArchiveRegister::selectRaw('
+            count(*) as total,
+            sum(case when verified_at is not null then 1 else 0 end) as verified,
+            sum(case when verified_at is null then 1 else 0 end) as pending,
+            sum(case when verified_at is not null and tgl_evaluasi_berikutnya <= ? then 1 else 0 end) as need_evaluation
+        ', [now()])->first();
 
         return Inertia::render('admin/vital-archives/index', [
             'registers' => $registers,
@@ -71,7 +70,8 @@ class VitalArchiveController extends Controller
     {
         $this->authorize('create', VitalArchiveRegister::class);
 
-        $archives = Archive::with(['classification', 'unit', 'retentionSchedule', 'storageLocation'])
+        $archives = Archive::select(['id', 'nomor_arsip', 'judul_arsip', 'kode_klasifikasi', 'kode_unit', 'lokasi_fisik', 'storage_location_id', 'retention_schedule_id', 'tahun', 'jumlah_berkas', 'satuan'])
+            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'storageLocation' => fn ($q) => $q->select(['id', 'ruang', 'rak', 'box', 'map'])])
             ->where('status', ArchiveStatus::Active)
             ->whereDoesntHave('vitalRegister')
             ->orderBy('created_at', 'desc')
@@ -86,7 +86,7 @@ class VitalArchiveController extends Controller
                 'lokasi_fisik' => $a->lokasi_fisik ?: $a->storageLocation?->display_name,
                 'jumlah_berkas' => $a->jumlah_berkas,
                 'satuan' => $a->satuan,
-                'jangka_simpan' => $a->retentionSchedule?->jangka_simpan,
+                'jangka_simpan' => null,
             ]);
 
         $lastUrut = (int) VitalArchiveRegister::max('nomor_urut') + 1;
@@ -409,11 +409,11 @@ class VitalArchiveController extends Controller
                         $r->jenis_item_series,
                         $r->media_simpan,
                         $r->volume,
-                        ($r->kurun_waktu_awal ?: '-').' - '.($r->kurun_waktu_akhir ?: '-'),
+                        ($r->kurun_waktu_awal ?: '-').' - '.($r->kurun_waktu_akhir ?: 'Sekarang'),
                         $r->jangka_simpan ?: '-',
                         $r->status_hukum ?: '-',
                         $r->lokasi_fisik_register ?: '-',
-                        implode(', ', $r->metode_pelindungan ?? []),
+                        implode(', ', array_map(fn($v) => \App\Enums\VitalProtectionMethod::tryFrom($v)?->label() ?? $v, $r->metode_pelindungan ?? [])),
                         $r->catatan ?: '-',
                     ]);
                 } else {
@@ -423,11 +423,11 @@ class VitalArchiveController extends Controller
                         $r->jenis_item_series,
                         $r->media_simpan,
                         $r->volume,
-                        ($r->kurun_waktu_awal ?: '-').' - '.($r->kurun_waktu_akhir ?: '-'),
+                        ($r->kurun_waktu_awal ?: '-').' - '.($r->kurun_waktu_akhir ?: 'Sekarang'),
                         $r->jangka_simpan ?: '-',
                         $r->status_hukum ?: '-',
                         $r->lokasi_fisik_register ?: '-',
-                        implode(', ', $r->metode_pelindungan ?? []),
+                        implode(', ', array_map(fn($v) => \App\Enums\VitalProtectionMethod::tryFrom($v)?->label() ?? $v, $r->metode_pelindungan ?? [])),
                     ]);
                 }
             }

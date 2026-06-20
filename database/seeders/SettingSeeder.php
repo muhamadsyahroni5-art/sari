@@ -10,7 +10,7 @@ class SettingSeeder extends Seeder
     public function run(): void
     {
         $settings = [
-            ['key' => 'app_name', 'value' => 'SIADI', 'group' => 'general', 'deskripsi' => 'Nama aplikasi'],
+            ['key' => 'app_name', 'value' => 'SARI', 'group' => 'general', 'deskripsi' => 'Nama aplikasi'],
             ['key' => 'app_description', 'value' => 'Sistem Informasi Arsip dan Disposisi', 'group' => 'general', 'deskripsi' => 'Deskripsi aplikasi'],
             ['key' => 'institution_name', 'value' => '', 'group' => 'general', 'deskripsi' => 'Nama instansi'],
             ['key' => 'institution_address', 'value' => '', 'group' => 'general', 'deskripsi' => 'Alamat instansi'],

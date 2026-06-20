@@ -26,7 +26,13 @@ class DispositionController extends Controller
     {
         $this->authorize('viewAny', Disposition::class);
 
-        $query = Disposition::with(['dariUser', 'kepadaUnit', 'units', 'incomingLetter']);
+        $query = Disposition::select(['id', 'nomor_disposisi', 'status', 'jenis_instruksi', 'deadline_tindak_lanjut', 'created_at', 'dari_user_id', 'kepada_kode_unit', 'incoming_letter_id'])
+            ->with([
+                'dariUser' => fn ($q) => $q->select(['id', 'name']),
+                'kepadaUnit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']),
+                'units' => fn ($q) => $q->select(['kode_unit', 'nama_unit']),
+                'incomingLetter' => fn ($q) => $q->select(['id', 'perihal']),
+            ]);
 
         if ($search = request('search')) {
             $query->where(function ($q) use ($search) {
@@ -57,13 +63,18 @@ class DispositionController extends Controller
 
         $dispositions = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
-        $stats = [
-            'total' => Disposition::count(),
-            'new' => Disposition::where('status', DispositionStatus::New->value)->count(),
-            'in_progress' => Disposition::where('status', DispositionStatus::InProgress->value)->count(),
-            'completed' => Disposition::where('status', DispositionStatus::Completed->value)->count(),
-            'cancelled' => Disposition::where('status', DispositionStatus::Cancelled->value)->count(),
-        ];
+        $stats = Disposition::selectRaw('
+            count(*) as total,
+            sum(case when status = ? then 1 else 0 end) as new,
+            sum(case when status = ? then 1 else 0 end) as in_progress,
+            sum(case when status = ? then 1 else 0 end) as completed,
+            sum(case when status = ? then 1 else 0 end) as cancelled
+        ', [
+            DispositionStatus::New->value,
+            DispositionStatus::InProgress->value,
+            DispositionStatus::Completed->value,
+            DispositionStatus::Cancelled->value,
+        ])->first();
 
         return Inertia::render('admin/dispositions/index', [
             'dispositions' => $dispositions,

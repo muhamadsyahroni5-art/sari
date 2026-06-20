@@ -14,6 +14,7 @@ use App\Models\StorageLocation;
 use App\Models\Unit;
 use App\Services\ActivityLogService;
 use App\Services\NotificationService;
+use chillerlan\QRCode\Output\QRGdImagePNG;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 use Dompdf\Dompdf;
@@ -55,7 +56,8 @@ class ArchiveController extends Controller
 
     public function index()
     {
-        $query = Archive::with(['classification', 'unit', 'securityLevel', 'creator', 'storageLocation'])
+        $query = Archive::select(['id', 'nomor_arsip', 'judul_arsip', 'status', 'tahun', 'kode_klasifikasi', 'kode_unit', 'created_by', 'storage_location_id', 'created_at', 'deleted_at'])
+            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'securityLevel' => fn ($q) => $q->select(['id', 'nama_tingkat']), 'creator' => fn ($q) => $q->select(['id', 'name']), 'storageLocation' => fn ($q) => $q->select(['id', 'ruang', 'rak', 'box', 'map'])])
             ->orderBy('created_at', 'desc');
         $this->applyArchiveVisibilityScope($query);
 
@@ -91,8 +93,9 @@ class ArchiveController extends Controller
 
     public function aktif()
     {
-        $query = Archive::where('status', ArchiveStatus::Active)
-            ->with(['classification', 'unit', 'securityLevel', 'creator', 'storageLocation'])
+        $query = Archive::select(['id', 'nomor_arsip', 'judul_arsip', 'status', 'tahun', 'kode_klasifikasi', 'kode_unit', 'created_by', 'storage_location_id', 'created_at', 'deleted_at'])
+            ->where('status', ArchiveStatus::Active)
+            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'securityLevel' => fn ($q) => $q->select(['id', 'nama_tingkat']), 'creator' => fn ($q) => $q->select(['id', 'name']), 'storageLocation' => fn ($q) => $q->select(['id', 'ruang', 'rak', 'box', 'map'])])
             ->orderBy('created_at', 'desc');
         $this->applyArchiveVisibilityScope($query);
 
@@ -124,8 +127,9 @@ class ArchiveController extends Controller
 
     public function inaktif()
     {
-        $query = Archive::where('status', ArchiveStatus::Inactive)
-            ->with(['classification', 'unit', 'securityLevel', 'creator', 'storageLocation'])
+        $query = Archive::select(['id', 'nomor_arsip', 'judul_arsip', 'status', 'tahun', 'kode_klasifikasi', 'kode_unit', 'created_by', 'storage_location_id', 'created_at', 'deleted_at'])
+            ->where('status', ArchiveStatus::Inactive)
+            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'securityLevel' => fn ($q) => $q->select(['id', 'nama_tingkat']), 'creator' => fn ($q) => $q->select(['id', 'name']), 'storageLocation' => fn ($q) => $q->select(['id', 'ruang', 'rak', 'box', 'map'])])
             ->orderBy('created_at', 'desc');
         $this->applyArchiveVisibilityScope($query);
 
@@ -213,6 +217,15 @@ class ArchiveController extends Controller
             ->with('success', 'Arsip berhasil ditambahkan');
     }
 
+    public function publicShow(Archive $archive)
+    {
+        $archive->load(['classification', 'securityLevel', 'unit']);
+
+        return Inertia::render('public/archives/show', [
+            'archive' => $archive,
+        ]);
+    }
+
     public function show(Archive $archive)
     {
         $archive->load([
@@ -246,12 +259,15 @@ class ArchiveController extends Controller
     {
         $this->authorize('view', $archive);
 
-        $url = route('admin.archives.show', $archive);
-        $qrData = "SIADI-ARSIP:{$archive->nomor_arsip}\n{$archive->judul_arsip}\n{$url}";
+        $url = route('public.archives.show', $archive);
+        $qrData = "{$url}";
 
         $options = new QROptions;
         $options->outputBase64 = false;
         $options->svgAddXmlHeader = false;
+        $options->eccLevel = 2;
+        $options->addQuietzone = true;
+        $options->quietzoneSize = 2;
         $qrSvg = (new QRCode($options))->render($qrData);
 
         return response()->json(['qr_svg' => $qrSvg]);
@@ -358,12 +374,15 @@ class ArchiveController extends Controller
     {
         $this->authorize('view', $archive);
         $archive->load(['classification', 'unit', 'securityLevel', 'creator']);
-        $url = route('admin.archives.show', $archive);
-        $qrData = "SIADI-ARSIP:{$archive->nomor_arsip}\n{$archive->judul_arsip}\n{$url}";
+        $url = route('public.archives.show', $archive);
+        $qrData = "{$url}";
 
         $options = new QROptions;
         $options->outputBase64 = false;
         $options->svgAddXmlHeader = false;
+        $options->eccLevel = 2;
+        $options->addQuietzone = true;
+        $options->quietzoneSize = 2;
         $qrSvg = (new QRCode($options))->render($qrData);
 
         $this->activityLog->log('generate_qr', 'archives', $archive, 'QR Code generated for '.$archive->nomor_arsip);
@@ -377,9 +396,10 @@ class ArchiveController extends Controller
     public function exportPdf(Archive $archive)
     {
         $this->authorize('download', $archive);
-        $archive->load(['classification', 'unit', 'securityLevel', 'creator', 'verifier', 'files', 'tags', 'storageLocation', 'retentionSchedule']);
+        $archive->load(['classification', 'unit', 'securityLevel', 'creator', 'files', 'tags', 'storageLocation', 'retentionSchedule']);
 
-        $html = view('exports.archive-pdf', ['archive' => $archive])->render();
+        $qrSvg = $this->generateQrSvg($archive);
+        $html = view('exports.archive-pdf', ['archive' => $archive, 'qrSvg' => $qrSvg])->render();
 
         $options = new Options;
         $options->set('isHtml5ParserEnabled', true);
@@ -396,6 +416,18 @@ class ArchiveController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.$filename.'"',
         ]);
+    }
+
+    private function generateQrSvg(Archive $archive): string
+    {
+        $url = route('public.archives.show', $archive);
+        $options = new QROptions;
+        $options->outputInterface = QRGdImagePNG::class;
+        $options->outputBase64 = true;
+        $options->eccLevel = 2;
+        $options->addQuietzone = true;
+        $options->quietzoneSize = 2;
+        return (new QRCode($options))->render($url);
     }
 
     private function applyArchiveVisibilityScope($query)

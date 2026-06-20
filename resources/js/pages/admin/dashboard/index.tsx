@@ -5,6 +5,7 @@ import { Icon } from '@iconify/react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import type { ApexOptions } from 'apexcharts';
 import Chart from 'react-apexcharts';
+import { useMemo } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/admin/dashboard' }];
 
@@ -53,12 +54,12 @@ export default function DashboardAdmin({ summary, archiveStats }: DashboardProps
 
     const hasPerm = (perm: string) => permissions.includes(perm);
 
-    const barSeries = [{
+    const barSeries = useMemo(() => [{
         name: 'Jumlah Arsip',
         data: Object.values(yearData),
-    }];
+    }], [yearData]);
 
-    const barOptions: ApexOptions = {
+    const barOptions: ApexOptions = useMemo(() => ({
         chart: { type: 'bar', toolbar: { show: false }, fontFamily: "'DM Sans', sans-serif" },
         colors: ['#5D87FF'],
         plotOptions: { bar: { borderRadius: 6, columnWidth: '55%', horizontal: false } },
@@ -66,11 +67,11 @@ export default function DashboardAdmin({ summary, archiveStats }: DashboardProps
         xaxis: { categories: Object.keys(yearData), labels: { style: { colors: '#5a6a85bf', fontSize: '11px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
         yaxis: { labels: { style: { colors: '#5a6a85bf', fontSize: '11px' } } },
         grid: { borderColor: '#dfe5ef', strokeDashArray: 5 },
-    };
+    }), [yearData]);
 
-    const donutSeries = Object.values(statusData);
-    const donutLabels = Object.keys(statusData);
-    const donutOptions: ApexOptions = {
+    const donutSeries = useMemo(() => Object.values(statusData), [statusData]);
+    const donutLabels = useMemo(() => Object.keys(statusData), [statusData]);
+    const donutOptions: ApexOptions = useMemo(() => ({
         chart: { type: 'donut', fontFamily: "'DM Sans', sans-serif" },
         labels: donutLabels.map((l) => l.charAt(0).toUpperCase() + l.slice(1)),
         colors: ['#5D87FF', '#49BEFF', '#13DEB9', '#FFAE1F', '#FA896B', '#8754EC'].slice(0, donutLabels.length),
@@ -78,7 +79,7 @@ export default function DashboardAdmin({ summary, archiveStats }: DashboardProps
         legend: { position: 'bottom', fontSize: '12px', labels: { colors: '#5a6a85bf' } },
         plotOptions: { pie: { donut: { size: '70%', labels: { show: true, total: { show: true, label: 'Total', fontSize: '14px', color: '#5a6a85bf', formatter: () => `${donutSeries.reduce((a, b) => a + b, 0)}` }, value: { fontSize: '18px', fontWeight: 700 } } } } },
         stroke: { show: false },
-    };
+    }), [donutLabels, donutSeries]);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>

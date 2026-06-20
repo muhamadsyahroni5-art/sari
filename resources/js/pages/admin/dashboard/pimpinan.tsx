@@ -7,6 +7,7 @@ import { Head, Link } from '@inertiajs/react';
 import type { ApexOptions } from 'apexcharts';
 import Chart from 'react-apexcharts';
 import { formatDateTime } from '@/lib/utils';
+import { useCallback, useMemo } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/admin/dashboard' },
@@ -90,7 +91,7 @@ export default function DashboardPimpinan({
     const suratCount = approvals.filter((p) => p.type === 'outgoing_letter').length;
     const approvalTotal = digitasiCount + disposalCount + suratCount;
 
-    const timeAgo = (date: string) => {
+    const timeAgo = useCallback((date: string) => {
         const diff = Date.now() - new Date(date).getTime();
         const mins = Math.floor(diff / 60000);
         if (mins < 1) return 'baru saja';
@@ -100,14 +101,14 @@ export default function DashboardPimpinan({
         const days = Math.floor(hours / 24);
         if (days < 30) return `${days}h`;
         return `${Math.floor(days / 30)}bln`;
-    };
+    }, []);
 
-    const lineSeries = [
+    const lineSeries = useMemo(() => [
         { name: 'Arsip', data: monthlyArchiveTrend?.values ?? [], color: '#5D87FF' },
         { name: 'Digitalisasi', data: monthlyDigitizationTrend?.values ?? [], color: '#13DEB9' },
-    ];
+    ], [monthlyArchiveTrend, monthlyDigitizationTrend]);
 
-    const lineOptions: ApexOptions = {
+    const lineOptions: ApexOptions = useMemo(() => ({
         chart: { type: 'line', toolbar: { show: false }, fontFamily: "'DM Sans', sans-serif", animations: { enabled: true, dynamicAnimation: { speed: 800 } } },
         stroke: { curve: 'smooth', width: 3 },
         dataLabels: { enabled: false },
@@ -117,7 +118,7 @@ export default function DashboardPimpinan({
         grid: { borderColor: '#dfe5ef', strokeDashArray: 5 },
         tooltip: { theme: 'light', shared: true },
         legend: { position: 'top', fontSize: '12px', labels: { colors: '#5a6a85bf' } },
-    };
+    }), [monthlyArchiveTrend]);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>

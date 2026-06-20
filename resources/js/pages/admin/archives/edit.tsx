@@ -174,6 +174,42 @@ export default function ArchivesEdit({
         [retentionSchedules, data.kode_klasifikasi],
     );
 
+    const classificationOptions = useMemo(
+        () => classifications.map((c) => (
+            <option key={c.id} value={c.id}>
+                {c.nama_klasifikasi} ({c.kode_klasifikasi})
+            </option>
+        )),
+        [classifications],
+    );
+
+    const unitOptions = useMemo(
+        () => units.map((u) => (
+            <option key={u.kode_unit} value={u.kode_unit}>
+                {u.nama_unit}
+            </option>
+        )),
+        [units],
+    );
+
+    const securityLevelOptions = useMemo(
+        () => securityLevels.map((s) => (
+            <option key={s.id} value={s.id}>
+                {s.nama_tingkat}
+            </option>
+        )),
+        [securityLevels],
+    );
+
+    const storageLocationOptions = useMemo(
+        () => storageLocations.map((loc) => (
+            <option key={loc.id} value={loc.id}>
+                {loc.display_name}
+            </option>
+        )),
+        [storageLocations],
+    );
+
     useEffect(() => {
         if (matchingJra.length === 1 && data.retention_schedule_id !== String(matchingJra[0].id)) {
             setData('retention_schedule_id', String(matchingJra[0].id));
@@ -296,11 +332,7 @@ export default function ArchivesEdit({
                                         className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                     >
                                         <option value="">Pilih klasifikasi</option>
-                                        {classifications.map((c) => (
-                                            <option key={c.id} value={c.id}>
-                                                {c.nama_klasifikasi} ({c.kode_klasifikasi})
-                                            </option>
-                                        ))}
+                                        {classificationOptions}
                                     </select>
                                     {errors.kode_klasifikasi && (
                                         <p className="flex items-center gap-1 text-xs text-red-500">
@@ -373,11 +405,7 @@ export default function ArchivesEdit({
                                         className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                     >
                                         <option value="">Pilih unit</option>
-                                        {units.map((u) => (
-                                            <option key={u.kode_unit} value={u.kode_unit}>
-                                                {u.nama_unit}
-                                            </option>
-                                        ))}
+                                        {unitOptions}
                                     </select>
                                     {errors.kode_unit && (
                                         <p className="flex items-center gap-1 text-xs text-red-500">
@@ -397,11 +425,7 @@ export default function ArchivesEdit({
                                         className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                     >
                                         <option value="">Pilih tingkat keamanan</option>
-                                        {securityLevels.map((s) => (
-                                            <option key={s.id} value={s.id}>
-                                                {s.nama_tingkat}
-                                            </option>
-                                        ))}
+                                        {securityLevelOptions}
                                     </select>
                                     {errors.security_level_id && (
                                         <p className="flex items-center gap-1 text-xs text-red-500">
@@ -585,11 +609,7 @@ export default function ArchivesEdit({
                                             className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                         >
                                             <option value="">Pilih lokasi</option>
-                                            {storageLocations.map((loc) => (
-                                                <option key={loc.id} value={loc.id}>
-                                                    {loc.display_name}
-                                                </option>
-                                            ))}
+                                            {storageLocationOptions}
                                         </select>
                                         <Link
                                             href="/admin/storage-locations/create"

@@ -21,14 +21,21 @@ class UserController extends Controller
 
     public function index()
     {
-        $users = User::with(['unit', 'position', 'roles'])
+        $users = User::select(['id', 'name', 'nip', 'email', 'kode_unit', 'position_id', 'is_active', 'created_at'])
+            ->with(['unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'position' => fn ($q) => $q->select(['id', 'nama_jabatan']), 'roles' => fn ($q) => $q->select(['id', 'name'])])
             ->orderBy('name')
             ->paginate(20)->withQueryString();
 
+        $userStats = User::selectRaw('
+            count(*) as total,
+            sum(case when is_active = 1 then 1 else 0 end) as active,
+            sum(case when is_active = 0 then 1 else 0 end) as inactive
+        ')->first();
+
         $stats = [
-            'total' => User::count(),
-            'active' => User::where('is_active', true)->count(),
-            'inactive' => User::where('is_active', false)->count(),
+            'total' => (int) ($userStats->total ?? 0),
+            'active' => (int) ($userStats->active ?? 0),
+            'inactive' => (int) ($userStats->inactive ?? 0),
             'roles' => Role::count(),
         ];
 
@@ -41,9 +48,9 @@ class UserController extends Controller
     public function create()
     {
         return Inertia::render('admin/users/create', [
-            'roles' => Role::all(),
-            'units' => Unit::where('status', 'aktif')->get(),
-            'positions' => Position::all(),
+            'roles' => Role::all(['id', 'name']),
+            'units' => Unit::where('status', 'aktif')->get(['kode_unit', 'nama_unit']),
+            'positions' => Position::all(['id', 'nama_jabatan']),
         ]);
     }
 
@@ -87,9 +94,9 @@ class UserController extends Controller
 
         return Inertia::render('admin/users/edit', [
             'user' => $user,
-            'roles' => Role::all(),
-            'units' => Unit::where('status', 'aktif')->get(),
-            'positions' => Position::all(),
+            'roles' => Role::all(['id', 'name']),
+            'units' => Unit::where('status', 'aktif')->get(['kode_unit', 'nama_unit']),
+            'positions' => Position::all(['id', 'nama_jabatan']),
         ]);
     }
 

@@ -18,4 +18,13 @@ export default defineConfig({
     esbuild: {
         jsx: 'automatic',
     },
+    build: {
+        rollupOptions: {
+            output: {
+                manualChunks: {
+                    apexcharts: ['apexcharts', 'react-apexcharts'],
+                },
+            },
+        },
+    },
 });

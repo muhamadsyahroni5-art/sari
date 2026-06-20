@@ -78,7 +78,7 @@ class DashboardService
         $start = Carbon::now()->subMonths($months - 1)->startOfMonth();
 
         $records = $modelClass::where($dateField, '>=', $start)
-            ->selectRaw($this->dateFormatSql($dateField)." as month, count(*) as total")
+            ->selectRaw($this->dateFormatSql($dateField).' as month, count(*) as total')
             ->groupBy('month')
             ->orderBy('month')
             ->pluck('total', 'month');
@@ -110,13 +110,13 @@ class DashboardService
         $start = Carbon::now()->subMonths($months - 1)->startOfMonth();
 
         $masuk = IncomingLetter::where('created_at', '>=', $start)
-            ->selectRaw($this->dateFormatSql('created_at')." as month, count(*) as total")
+            ->selectRaw($this->dateFormatSql('created_at').' as month, count(*) as total')
             ->groupBy('month')
             ->orderBy('month')
             ->pluck('total', 'month');
 
         $keluar = OutgoingLetter::where('created_at', '>=', $start)
-            ->selectRaw($this->dateFormatSql('created_at')." as month, count(*) as total")
+            ->selectRaw($this->dateFormatSql('created_at').' as month, count(*) as total')
             ->groupBy('month')
             ->orderBy('month')
             ->pluck('total', 'month');

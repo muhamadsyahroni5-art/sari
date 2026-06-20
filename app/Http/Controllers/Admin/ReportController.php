@@ -173,7 +173,8 @@ class ReportController extends Controller
         } : null;
 
         return match ($type) {
-            'archives' => Archive::with(['classification', 'unit'])
+            'archives' => Archive::select(['nomor_arsip', 'judul_arsip', 'kode_klasifikasi', 'kode_unit', 'status', 'tahun'])
+                ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit'])])
                 ->when($archiveFilter, fn ($q) => $q->whereIn('status', $archiveFilter))
                 ->when($dateFrom, fn ($q) => $q->whereDate('created_at', '>=', $dateFrom))
                 ->when($dateTo, fn ($q) => $q->whereDate('created_at', '<=', $dateTo))
@@ -186,7 +187,8 @@ class ReportController extends Controller
                     'status' => ucfirst($a->status->value),
                     'tahun' => (string) $a->tahun,
                 ])->toArray(),
-            'digitizations' => Digitization::with(['archive', 'creator'])
+            'digitizations' => Digitization::select(['nomor_register', 'archive_id', 'status', 'created_by', 'created_at'])
+                ->with(['archive' => fn ($q) => $q->select(['id', 'nomor_arsip']), 'creator' => fn ($q) => $q->select(['id', 'name'])])
                 ->when($digitizationFilter, fn ($q) => $q->whereIn('status', $digitizationFilter))
                 ->when($dateFrom, fn ($q) => $q->whereDate('created_at', '>=', $dateFrom))
                 ->when($dateTo, fn ($q) => $q->whereDate('created_at', '<=', $dateTo))
@@ -198,7 +200,8 @@ class ReportController extends Controller
                     'dibuat_oleh' => $d->creator?->name ?? '-',
                     'tanggal' => (string) $d->created_at,
                 ])->toArray(),
-            'disposals' => ArchiveDisposal::with(['archive', 'creator'])
+            'disposals' => ArchiveDisposal::select(['nomor_usul', 'archive_id', 'jenis', 'status', 'created_by'])
+                ->with(['archive' => fn ($q) => $q->select(['id', 'nomor_arsip']), 'creator' => fn ($q) => $q->select(['id', 'name'])])
                 ->when($disposalFilter, fn ($q) => $q->whereIn('status', $disposalFilter))
                 ->when($dateFrom, fn ($q) => $q->whereDate('created_at', '>=', $dateFrom))
                 ->when($dateTo, fn ($q) => $q->whereDate('created_at', '<=', $dateTo))
@@ -210,7 +213,8 @@ class ReportController extends Controller
                     'status' => ucfirst($d->status->value),
                     'dibuat_oleh' => $d->creator?->name ?? '-',
                 ])->toArray(),
-            'borrowings' => ArchiveBorrow::with(['archive', 'peminjam'])
+            'borrowings' => ArchiveBorrow::select(['id', 'archive_id', 'peminjam_id', 'tanggal_pinjam', 'tanggal_kembali', 'status'])
+                ->with(['archive' => fn ($q) => $q->select(['id', 'nomor_arsip']), 'peminjam' => fn ($q) => $q->select(['id', 'name'])])
                 ->when($borrowFilter, fn ($q) => $q->whereIn('status', $borrowFilter))
                 ->when($dateFrom, fn ($q) => $q->whereDate('tanggal_pinjam', '>=', $dateFrom))
                 ->when($dateTo, fn ($q) => $q->whereDate('tanggal_pinjam', '<=', $dateTo))

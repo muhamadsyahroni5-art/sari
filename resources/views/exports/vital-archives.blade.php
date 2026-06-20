@@ -60,22 +60,22 @@
                 <td>{{ $r->jenis_item_series }}</td>
                 <td>{{ $r->media_simpan }}</td>
                 <td>{{ $r->volume }}</td>
-                <td>{{ $r->kurun_waktu_awal ?: '-' }} - {{ $r->kurun_waktu_akhir ?: '-' }}</td>
+                <td>{{ $r->kurun_waktu_awal ?: '-' }} - {{ $r->kurun_waktu_akhir ?: 'Sekarang' }}</td>
                 <td>{{ $r->jangka_simpan ?: '-' }}</td>
                 <td>{{ $r->status_hukum ?: '-' }}</td>
                 <td>{{ $r->lokasi_fisik_register ?: '-' }}</td>
-                <td>{{ $r->metode_pelindungan ? implode(', ', $r->metode_pelindungan) : '-' }}</td>
+                <td>{{ $r->metode_pelindungan ? implode(', ', array_map(fn($v) => \App\Enums\VitalProtectionMethod::tryFrom($v)?->label() ?? $v, $r->metode_pelindungan)) : '-' }}</td>
                 <td>{{ $r->catatan ?: '-' }}</td>
                 @else
                 <td>{{ $r->unit?->nama_unit ?? $r->unit_pengolah }}</td>
                 <td>{{ $r->jenis_item_series }}</td>
                 <td>{{ $r->media_simpan }}</td>
                 <td>{{ $r->volume }}</td>
-                <td>{{ $r->kurun_waktu_awal ?: '-' }} - {{ $r->kurun_waktu_akhir ?: '-' }}</td>
+                <td>{{ $r->kurun_waktu_awal ?: '-' }} - {{ $r->kurun_waktu_akhir ?: 'Sekarang' }}</td>
                 <td>{{ $r->jangka_simpan ?: '-' }}</td>
                 <td>{{ $r->status_hukum ?: '-' }}</td>
                 <td>{{ $r->lokasi_fisik_register ?: '-' }}</td>
-                <td>{{ $r->metode_pelindungan ? implode(', ', $r->metode_pelindungan) : '-' }}</td>
+                <td>{{ $r->metode_pelindungan ? implode(', ', array_map(fn($v) => \App\Enums\VitalProtectionMethod::tryFrom($v)?->label() ?? $v, $r->metode_pelindungan)) : '-' }}</td>
                 @endif
             </tr>
             @endforeach

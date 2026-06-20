@@ -27,7 +27,8 @@ class GuardedArchiveController extends Controller
     {
         $this->authorize('viewAny', GuardedArchive::class);
 
-        $query = GuardedArchive::with(['archive.classification', 'archive.unit', 'creator']);
+        $query = GuardedArchive::select(['id', 'archive_id', 'nomor_register', 'kategori', 'unit_pengolah', 'status', 'created_by', 'created_at'])
+            ->with(['archive' => fn ($q) => $q->select(['id', 'judul_arsip', 'kode_klasifikasi', 'kode_unit']), 'archive.classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'archive.unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'creator' => fn ($q) => $q->select(['id', 'name'])]);
 
         if ($search = $request->get('search')) {
             $query->where(function ($q) use ($search) {
@@ -47,13 +48,18 @@ class GuardedArchiveController extends Controller
 
         $archives = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
-        $stats = [
-            'total' => GuardedArchive::count(),
-            'identified' => GuardedArchive::where('status', GuardedArchiveStatus::Identified)->count(),
-            'filed' => GuardedArchive::where('status', GuardedArchiveStatus::Filed)->count(),
-            'reported' => GuardedArchive::where('status', GuardedArchiveStatus::Reported)->count(),
-            'submitted' => GuardedArchive::where('status', GuardedArchiveStatus::Submitted)->count(),
-        ];
+        $stats = GuardedArchive::selectRaw('
+            count(*) as total,
+            sum(case when status = ? then 1 else 0 end) as identified,
+            sum(case when status = ? then 1 else 0 end) as filed,
+            sum(case when status = ? then 1 else 0 end) as reported,
+            sum(case when status = ? then 1 else 0 end) as submitted
+        ', [
+            GuardedArchiveStatus::Identified->value,
+            GuardedArchiveStatus::Filed->value,
+            GuardedArchiveStatus::Reported->value,
+            GuardedArchiveStatus::Submitted->value,
+        ])->first();
 
         return Inertia::render('admin/guarded-archives/index', [
             'archives' => $archives,
@@ -66,7 +72,8 @@ class GuardedArchiveController extends Controller
     {
         $this->authorize('create', GuardedArchive::class);
 
-        $archives = Archive::with(['classification', 'unit'])
+        $archives = Archive::select(['id', 'nomor_arsip', 'judul_arsip', 'kode_klasifikasi', 'kode_unit'])
+            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit'])])
             ->whereDoesntHave('guardedArchive')
             ->where('status', ArchiveStatus::Active)
             ->orderBy('created_at', 'desc')
