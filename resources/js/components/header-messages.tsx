@@ -33,10 +33,11 @@ export default function Messages() {
     }
 
     useEffect(() => {
+        if (!open) return;
         fetchNotifications();
-        const interval = setInterval(fetchNotifications, 30000);
+        const interval = setInterval(fetchNotifications, 60000);
         return () => clearInterval(interval);
-    }, []);
+    }, [open]);
 
     function handleClick(n: NotificationItem) {
         if (n.action_url) {

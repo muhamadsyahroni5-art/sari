@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import React, { useContext, useEffect } from 'react';
+import React, { useContext } from 'react';
 import { Badge } from '../ui/badge';
 import { SidebarGroupContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '../ui/sidebar';
 import Links from './Links';
@@ -48,10 +48,6 @@ export const AMMenuItem = ({
     const customizer = React.useContext(SidebarContext);
     const isCollapse = customizer?.isCollapse;
     const { animation } = useContext(SidebarContext);
-
-    useEffect(() => {
-        console.log(className, 'My Menu item classname ');
-    }, [className]);
 
     return (
         <SidebarGroupContent>

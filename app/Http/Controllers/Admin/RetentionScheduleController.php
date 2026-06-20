@@ -59,7 +59,7 @@ class RetentionScheduleController extends Controller
         $this->authorize('view', $retention);
         $retention->load('classification');
         $archiveCount = $retention->archives()->count();
-        $archives = $retention->archives()->latest()->take(10)->get();
+        $archives = $retention->archives()->with('unit')->latest()->take(10)->get();
 
         return Inertia::render('admin/retentions/show', [
             'retention' => $retention,

@@ -22,6 +22,7 @@ use App\Models\StorageLocation;
 use App\Models\Unit;
 use App\Models\VitalArchiveRegister;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class DashboardService
 {
@@ -63,14 +64,24 @@ class DashboardService
         ];
     }
 
+    private function dateFormatSql(string $column): string
+    {
+        $driver = DB::getDriverName();
+
+        return $driver === 'sqlite'
+            ? "strftime('%Y-%m', $column)"
+            : "DATE_FORMAT($column, '%Y-%m')";
+    }
+
     private function monthlyCounts(string $modelClass, int $months = 12, ?string $dateField = 'created_at'): array
     {
         $start = Carbon::now()->subMonths($months - 1)->startOfMonth();
 
-        $raw = $modelClass::where($dateField, '>=', $start)
-            ->get()
-            ->groupBy(fn ($item) => $item->{$dateField}->format('Y-m'))
-            ->map(fn ($group) => $group->count());
+        $records = $modelClass::where($dateField, '>=', $start)
+            ->selectRaw($this->dateFormatSql($dateField)." as month, count(*) as total")
+            ->groupBy('month')
+            ->orderBy('month')
+            ->pluck('total', 'month');
 
         $labels = [];
         $values = [];
@@ -78,7 +89,7 @@ class DashboardService
             $date = Carbon::now()->subMonths($months - 1 - $i);
             $key = $date->format('Y-m');
             $labels[] = $date->isoFormat('MMM Y');
-            $values[] = (int) ($raw[$key] ?? 0);
+            $values[] = (int) ($records[$key] ?? 0);
         }
 
         return ['labels' => $labels, 'values' => $values];
@@ -99,14 +110,16 @@ class DashboardService
         $start = Carbon::now()->subMonths($months - 1)->startOfMonth();
 
         $masuk = IncomingLetter::where('created_at', '>=', $start)
-            ->get()
-            ->groupBy(fn ($item) => $item->created_at->format('Y-m'))
-            ->map(fn ($group) => $group->count());
+            ->selectRaw($this->dateFormatSql('created_at')." as month, count(*) as total")
+            ->groupBy('month')
+            ->orderBy('month')
+            ->pluck('total', 'month');
 
         $keluar = OutgoingLetter::where('created_at', '>=', $start)
-            ->get()
-            ->groupBy(fn ($item) => $item->created_at->format('Y-m'))
-            ->map(fn ($group) => $group->count());
+            ->selectRaw($this->dateFormatSql('created_at')." as month, count(*) as total")
+            ->groupBy('month')
+            ->orderBy('month')
+            ->pluck('total', 'month');
 
         $labels = [];
         $masukValues = [];
@@ -225,47 +238,50 @@ class DashboardService
     {
         $now = Carbon::now()->year;
 
-        $alerts = Archive::whereNotNull('retention_schedule_id')
+        $archives = Archive::whereNotNull('retention_schedule_id')
             ->whereNotNull('tahun')
             ->with('retentionSchedule')
-            ->get()
-            ->filter(function ($archive) use ($now) {
-                $schedule = $archive->retentionSchedule;
-                if (! $schedule) {
-                    return false;
-                }
+            ->orderBy('tahun', 'desc')
+            ->take($limit * 3)
+            ->get();
 
-                $yearsSince = $now - (int) $archive->tahun;
-                $batasAktif = (int) $schedule->retensi_aktif_tahun;
-                $batasInaktif = (int) $schedule->retensi_inaktif_tahun;
+        $alerts = collect();
+        foreach ($archives as $archive) {
+            if ($alerts->count() >= $limit) {
+                break;
+            }
 
-                if ($archive->status === ArchiveStatus::Active) {
-                    return $yearsSince >= ($batasAktif - 1);
-                }
+            $schedule = $archive->retentionSchedule;
+            if (! $schedule) {
+                continue;
+            }
 
-                if ($archive->status === ArchiveStatus::Inactive) {
-                    return $yearsSince >= ($batasAktif + $batasInaktif - 1);
-                }
+            $yearsSince = $now - (int) $archive->tahun;
+            $batasAktif = (int) $schedule->retensi_aktif_tahun;
+            $batasInaktif = (int) $schedule->retensi_inaktif_tahun;
 
-                return false;
-            })
-            ->sortByDesc(fn ($a) => $a->tahun)
-            ->take($limit)
-            ->values()
-            ->map(fn ($a) => [
-                'id' => $a->id,
-                'nomor_arsip' => $a->nomor_arsip,
-                'judul_arsip' => $a->judul_arsip,
-                'status' => $a->status->value,
-                'tahun' => $a->tahun,
-                'nasib_akhir' => $a->retentionSchedule?->nasib_akhir,
-                'keterangan' => $a->retentionSchedule
-                    ? sprintf('Retensi aktif %d th, inaktif %d th', $a->retentionSchedule->retensi_aktif_tahun, $a->retentionSchedule->retensi_inaktif_tahun)
-                    : '',
-            ])
-            ->toArray();
+            $isNearLimit = match ($archive->status->value) {
+                'active' => $yearsSince >= ($batasAktif - 1),
+                'inactive' => $yearsSince >= ($batasAktif + $batasInaktif - 1),
+                default => false,
+            };
 
-        return $alerts;
+            if (! $isNearLimit) {
+                continue;
+            }
+
+            $alerts->push([
+                'id' => $archive->id,
+                'nomor_arsip' => $archive->nomor_arsip,
+                'judul_arsip' => $archive->judul_arsip,
+                'status' => $archive->status->value,
+                'tahun' => $archive->tahun,
+                'nasib_akhir' => $schedule->nasib_akhir,
+                'keterangan' => sprintf('Retensi aktif %d th, inaktif %d th', $schedule->retensi_aktif_tahun, $schedule->retensi_inaktif_tahun),
+            ]);
+        }
+
+        return $alerts->toArray();
     }
 
     public function getRecentArchiveActivities(int $limit = 10): array

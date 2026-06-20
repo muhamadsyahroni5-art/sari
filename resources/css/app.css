@@ -3,9 +3,12 @@
 @import './sidebar.css';
 @import './container.css';
 @import './override.css';
-@import 'tw-animate-css';
-
 @plugin 'tailwindcss-animate';
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 

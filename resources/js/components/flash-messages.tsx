@@ -20,7 +20,7 @@ export default function FlashMessages({ success, error }: FlashMessagesProps) {
     if (!show) return null;
 
     return (
-        <div className="animate-fade-in space-y-2">
+        <div className="space-y-2" style={{ animation: 'fadeIn 0.3s ease-in' }}>
             {success && (
                 <div className="relative flex items-center gap-3 border-l-4 border-green-500 bg-green-50/90 px-4 py-3 text-sm text-green-700 backdrop-blur-sm dark:bg-green-950/60 dark:text-green-300">
                     <span className="flex size-2 shrink-0 rounded-full bg-green-500" />

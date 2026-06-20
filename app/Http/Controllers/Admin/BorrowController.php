@@ -35,7 +35,7 @@ class BorrowController extends Controller
         $user = auth()->user();
         $canApproveAll = $user->can('borrows.approve');
 
-        $query = ArchiveBorrow::with(['archive.vitalRegister', 'peminjam', 'penyetuju']);
+        $query = ArchiveBorrow::with(['archive.vitalRegister', 'peminjam.unit', 'penyetuju']);
 
         if (! $canApproveAll) {
             $query->where('peminjam_id', $user->id);
@@ -61,7 +61,7 @@ class BorrowController extends Controller
             ->when(request('search'), fn ($q, $s) => $q->where(function ($q) use ($s) {
                 $q->whereHas('archive', fn ($aq) => $aq->where('judul_arsip', 'like', "%{$s}%")
                     ->orWhere('nomor_arsip', 'like', "%{$s}%"))
-                    ->orWhereHas('peminjam', fn ($uq) => $uq->where('name', 'like', "%{$s}%"));
+                    ->orWhereHas('peminjam.unit', fn ($uq) => $uq->where('name', 'like', "%{$s}%"));
             }))
             ->when(request('date_from'), fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
             ->when(request('date_to'), fn ($q, $d) => $q->whereDate('created_at', '<=', $d))
@@ -165,7 +165,7 @@ class BorrowController extends Controller
 
         $archiveBorrow->load([
             'archive', 'archive.vitalRegister', 'archive.storageLocation', 'archive.classification', 'archive.securityLevel', 'archive.unit',
-            'peminjam', 'peminjam.unit',
+            'peminjam.unit', 'peminjam.unit',
             'penyetuju', 'histories.user',
         ]);
 
@@ -481,7 +481,7 @@ class BorrowController extends Controller
         $user = auth()->user();
         $canApproveAll = $user->can('borrows.approve');
 
-        $query = ArchiveBorrow::with(['archive', 'peminjam', 'penyetuju']);
+        $query = ArchiveBorrow::with(['archive', 'peminjam.unit', 'penyetuju']);
 
         if (! $canApproveAll) {
             $query->where('peminjam_id', $user->id);
@@ -562,7 +562,7 @@ class BorrowController extends Controller
 
         $archiveBorrow->load([
             'archive', 'archive.classification',
-            'peminjam', 'peminjam.unit',
+            'peminjam.unit', 'peminjam.unit',
             'penyetuju',
         ]);
 
