@@ -43,7 +43,10 @@ class StoreArchiveRequest extends FormRequest
         }
 
         if (! $this->user()->can('archives.verify')) {
-            $this->merge(['kode_unit' => $this->user()->kode_unit]);
+            $this->merge([
+                'kode_unit' => $this->user()->kode_unit,
+                'status' => 'active',
+            ]);
         }
     }
 }

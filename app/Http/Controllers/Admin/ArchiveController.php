@@ -207,7 +207,10 @@ class ArchiveController extends Controller
         }
 
         $this->activityLog->log('create', 'archives', $archive, 'Arsip '.$archive->nomor_arsip.' created');
-        $this->notification->archiveCreated($archive);
+
+        if (auth()->user()->can('archives.verify')) {
+            $this->notification->archiveCreated($archive);
+        }
 
         if ($request->boolean('register_as_vital')) {
             return redirect()->route('admin.vital-archives.create', ['archive_id' => $archive->id])

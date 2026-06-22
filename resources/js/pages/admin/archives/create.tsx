@@ -68,7 +68,7 @@ export default function ArchivesCreate({
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
     const permissions = (props.auth as { permissions?: string[] } | undefined)?.permissions ?? [];
-    const canSetStatus = permissions.includes('archives.verify') || permissions.includes('archives.create');
+    const canSetStatus = permissions.includes('archives.verify');
     const canCreateVital = permissions.includes('vital_archives.create');
 
     const [formData, setFormData] = useState({
@@ -84,7 +84,7 @@ export default function ArchivesCreate({
         jumlah_berkas: '',
         satuan: 'berkas',
         keterangan: '',
-        status: canSetStatus ? 'active' : 'draft',
+        status: 'active',
         selected_classification_id: '',
         register_as_vital: '',
     });
@@ -509,9 +509,9 @@ export default function ArchivesCreate({
                                 <div className="border-muted-foreground/20 flex items-center gap-3 rounded-lg border border-dashed p-4">
                                     <FileText className="text-muted-foreground/40 size-5" />
                                     <div>
-                                        <p className="text-sm font-medium">Arsip akan disimpan sebagai Konsep (Draft)</p>
+                                        <p className="text-sm font-medium">Arsip akan langsung tersimpan sebagai Aktif</p>
                                         <p className="text-muted-foreground mt-0.5 text-xs">
-                                            Arsip akan diverifikasi oleh Admin sebelum diaktifkan.
+                                            Arsip akan langsung aktif tanpa perlu verifikasi.
                                         </p>
                                     </div>
                                 </div>
