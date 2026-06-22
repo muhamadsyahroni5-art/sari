@@ -54,7 +54,7 @@ class SettingController extends Controller
         $rules = ['key' => 'required|string'];
 
         if (in_array($key, ['app_logo', 'app_favicon'])) {
-            $rules['value'] = 'nullable';
+            $rules['value'] = 'nullable|file|mimes:png,jpg,jpeg,svg,webp,ico|max:5120';
         } else {
             $rules['value'] = 'nullable|string';
         }
@@ -66,6 +66,9 @@ class SettingController extends Controller
         if (in_array($key, ['app_logo', 'app_favicon'])) {
             if ($request->hasFile('value')) {
                 $file = $request->file('value');
+                if (! $file->isValid()) {
+                    return back()->with('error', 'Upload gagal: '.$file->getErrorMessage());
+                }
                 $ext = $file->getClientOriginalExtension();
                 $filename = $key.'.'.$ext;
                 $path = $file->storeAs('uploads/settings', $filename, 'public');
