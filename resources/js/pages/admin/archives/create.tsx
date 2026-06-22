@@ -92,8 +92,6 @@ export default function ArchivesCreate({
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const [generating, setGenerating] = useState(false);
-
     function updateField(key: string, value: string) {
         setFormData((prev) => ({ ...prev, [key]: value }));
         setErrors((prev) => ({ ...prev, [key]: '' }));
@@ -152,30 +150,6 @@ export default function ArchivesCreate({
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [formData.kode_klasifikasi, matchingJra]);
-
-    useEffect(() => {
-        if (!formData.kode_klasifikasi) return;
-
-        let cancelled = false;
-        setGenerating(true);
-
-        fetch(
-            `/admin/archives/generate-number?kode_klasifikasi=${encodeURIComponent(formData.kode_klasifikasi)}`,
-        )
-            .then((res) => res.json())
-            .then((json) => {
-                if (!cancelled && json.number) {
-                    updateField('nomor_arsip', json.number);
-                }
-            })
-            .finally(() => {
-                if (!cancelled) setGenerating(false);
-            });
-
-        return () => {
-            cancelled = true;
-        };
-    }, [formData.kode_klasifikasi]);
 
     function renameFiles(files: File[], baseName: string): File[] {
         if (!baseName.trim()) return files;
@@ -341,21 +315,14 @@ export default function ArchivesCreate({
                                 </div>
                                 <div className="space-y-2">
                                     {label('Nomor Arsip', true)}
-                                    <div className="relative">
-                                        <input
-                                            id="nomor_arsip"
-                                            type="text"
-                                            value={formData.nomor_arsip}
-                                            readOnly
-                                            className="border-input bg-muted w-full rounded-md border px-3 py-2.5 text-sm outline-hidden"
-                                            placeholder="Otomatis"
-                                        />
-                                        {generating && (
-                                            <span className="text-muted-foreground absolute inset-y-0 right-3 flex items-center text-xs">
-                                                Memuat...
-                                            </span>
-                                        )}
-                                    </div>
+                                    <input
+                                        id="nomor_arsip"
+                                        type="text"
+                                        value={formData.nomor_arsip}
+                                        onChange={(e) => updateField('nomor_arsip', e.target.value)}
+                                        className={inputClass(errors.nomor_arsip)}
+                                        placeholder="Masukkan Nomor Dokumen / Nomor Arsip"
+                                    />
                                     {errorMsg(errors.nomor_arsip)}
                                 </div>
                                 <div className="space-y-2">

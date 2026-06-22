@@ -25,15 +25,6 @@ const menuData: SidebarItem[] = [
     { title: 'Dashboard Pimpinan', url: '/admin/dashboard/pimpinan', icon: 'solar:user-check-linear', perm: 'dashboard.executive', exact: true },
     { title: 'Dashboard Arsip', url: '/admin/dashboard/arsip', icon: 'solar:archive-linear', perm: 'dashboard.analytics', exact: true },
 
-    { heading: 'MASTER DATA' },
-    { title: 'Unit Kerja', url: '/admin/units', icon: 'solar:buildings-linear', perm: 'units.view' },
-    { title: 'Jabatan', url: '/admin/positions', icon: 'solar:users-group-rounded-linear', perm: 'positions.view' },
-    { title: 'Klasifikasi Arsip', url: '/admin/classifications', icon: 'solar:book-bookmark-linear', perm: 'classifications.view' },
-    { title: 'JRA', url: '/admin/retentions', icon: 'solar:document-text-linear', perm: 'retentions.view' },
-    { title: 'SKKA', url: '/admin/security-levels', icon: 'solar:shield-linear', perm: 'security_levels.view' },
-    { title: 'Tag Arsip', url: '/admin/tags', icon: 'solar:tag-linear', perm: 'tags.view' },
-    { title: 'Lokasi Penyimpanan', url: '/admin/storage-locations', icon: 'solar:map-point-linear', perm: 'storage_locations.view' },
-
     { heading: 'ARSIP DINAMIS' },
     { title: 'Semua Arsip', url: '/admin/archives', icon: 'solar:archive-linear', perm: 'archives.view', exact: true },
     { title: 'Arsip Aktif', url: '/admin/archives/aktif', icon: 'solar:notebook-linear', perm: 'archives.view' },
@@ -60,6 +51,15 @@ const menuData: SidebarItem[] = [
     { heading: 'LAPORAN & EXPORT' },
     { title: 'Dashboard Laporan', url: '/admin/reports', icon: 'solar:chart-2-linear', perm: 'reports.view', exact: true },
     { title: 'Generate Laporan', url: '/admin/reports/generate', icon: 'solar:file-text-linear', perm: 'reports.export_pdf' },
+
+    { heading: 'MASTER DATA' },
+    { title: 'Unit Kerja', url: '/admin/units', icon: 'solar:buildings-linear', perm: 'units.view' },
+    { title: 'Jabatan', url: '/admin/positions', icon: 'solar:users-group-rounded-linear', perm: 'positions.view' },
+    { title: 'Klasifikasi Arsip', url: '/admin/classifications', icon: 'solar:book-bookmark-linear', perm: 'classifications.view' },
+    { title: 'JRA', url: '/admin/retentions', icon: 'solar:document-text-linear', perm: 'retentions.view' },
+    { title: 'SKKA', url: '/admin/security-levels', icon: 'solar:shield-linear', perm: 'security_levels.view' },
+    { title: 'Tag Arsip', url: '/admin/tags', icon: 'solar:tag-linear', perm: 'tags.view' },
+    { title: 'Lokasi Penyimpanan', url: '/admin/storage-locations', icon: 'solar:map-point-linear', perm: 'storage_locations.view' },
 
     { heading: 'SISTEM' },
     { title: 'User', url: '/admin/users', icon: 'solar:users-group-rounded-linear', perm: 'users.view' },

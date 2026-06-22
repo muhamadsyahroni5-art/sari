@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreArchiveRequest extends FormRequest
 {
@@ -14,7 +15,7 @@ class StoreArchiveRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nomor_arsip' => ['nullable', 'string', 'max:100'],
+            'nomor_arsip' => ['required', 'string', 'max:100', Rule::unique('archives')],
             'kode_klasifikasi' => ['required', 'string', 'exists:archive_classifications,kode_klasifikasi'],
             'judul_arsip' => ['required', 'string', 'max:255'],
             'uraian' => ['nullable', 'string'],

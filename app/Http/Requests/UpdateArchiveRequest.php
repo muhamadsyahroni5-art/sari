@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateArchiveRequest extends FormRequest
 {
@@ -16,6 +17,7 @@ class UpdateArchiveRequest extends FormRequest
         $archive = $this->route('archive');
 
         return [
+            'nomor_arsip' => ['required', 'string', 'max:100', Rule::unique('archives')->ignore($archive->id)],
             'kode_klasifikasi' => ['required', 'string', 'exists:archive_classifications,kode_klasifikasi'],
             'judul_arsip' => ['required', 'string', 'max:255'],
             'uraian' => ['nullable', 'string'],

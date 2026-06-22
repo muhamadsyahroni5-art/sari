@@ -296,16 +296,14 @@ export default function ArchivesEdit({
                                     <label htmlFor="nomor_arsip" className="text-sm font-medium">
                                         Nomor Arsip <span className="text-destructive">*</span>
                                     </label>
-                                    <div className="relative">
-                                        <input
-                                            id="nomor_arsip"
-                                            type="text"
-                                            value={data.nomor_arsip}
-                                            readOnly
-                                            className="border-input bg-muted ring-offset-background placeholder:text-muted-foreground flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:outline-none"
-                                            placeholder="Otomatis saat klasifikasi & tahun dipilih"
-                                        />
-                                    </div>
+                                    <input
+                                        id="nomor_arsip"
+                                        type="text"
+                                        value={data.nomor_arsip}
+                                        onChange={(e) => setData('nomor_arsip', e.target.value)}
+                                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                        placeholder="Masukkan Nomor Dokumen / Nomor Arsip"
+                                    />
                                     {errors.nomor_arsip && (
                                         <p className="flex items-center gap-1 text-xs text-red-500">
                                             <span className="inline-block size-1 rounded-full bg-red-500" />

@@ -177,7 +177,7 @@ class ArchiveController extends Controller
 
     public function store(StoreArchiveRequest $request)
     {
-        $data = Arr::except($request->validated(), ['files', 'nomor_arsip', 'register_as_vital']);
+        $data = Arr::except($request->validated(), ['files', 'register_as_vital']);
         $archive = Archive::create(array_merge(
             $data,
             ['created_by' => auth()->id()]
@@ -292,7 +292,7 @@ class ArchiveController extends Controller
     public function update(UpdateArchiveRequest $request, Archive $archive)
     {
         $old = $archive->toArray();
-        $archive->update(Arr::except($request->validated(), ['nomor_arsip']));
+        $archive->update(Arr::except($request->validated(), []));
         $this->activityLog->log('update', 'archives', $archive, 'Arsip updated', $old, $archive->toArray());
 
         return redirect()->route('admin.archives.index')
