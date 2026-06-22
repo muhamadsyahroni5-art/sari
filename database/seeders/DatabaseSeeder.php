@@ -15,7 +15,6 @@ class DatabaseSeeder extends Seeder
             RetentionScheduleSeeder::class,
             RolePermissionSeeder::class,
             AdminUserSeeder::class,
-            ArchiveSeeder::class,
             AddMasterDataPermissionsSeeder::class,
             SettingSeeder::class,
             PositionSeeder::class,

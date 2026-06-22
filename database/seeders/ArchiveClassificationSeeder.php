@@ -9,8 +9,6 @@ class ArchiveClassificationSeeder extends Seeder
 {
     public function run(): void
     {
-        ArchiveClassification::whereNotNull('id')->forceDelete();
-
         $items = [
             // BA - Pembinaan Agama
             ['id' => 523, 'parent_id' => null, 'kode' => 'BA', 'nama' => 'Pembinaan Agama', 'level' => 1],
@@ -218,14 +216,16 @@ class ArchiveClassificationSeeder extends Seeder
         };
 
         foreach ($items as $item) {
-            ArchiveClassification::create([
-                'id' => $item['id'],
-                'parent_id' => $item['parent_id'],
-                'kode_klasifikasi' => $getKodeKlasifikasi($item),
-                'nama_klasifikasi' => $item['nama'],
-                'level' => $item['level'],
-                'is_active' => true,
-            ]);
+            ArchiveClassification::updateOrCreate(
+                ['id' => $item['id']],
+                [
+                    'parent_id' => $item['parent_id'],
+                    'kode_klasifikasi' => $getKodeKlasifikasi($item),
+                    'nama_klasifikasi' => $item['nama'],
+                    'level' => $item['level'],
+                    'is_active' => true,
+                ],
+            );
         }
     }
 }

@@ -303,7 +303,10 @@ class PositionSeeder extends Seeder
         ];
 
         foreach ($positions as $position) {
-            Position::create($position);
+            Position::firstOrCreate(
+                ['kode_jabatan' => $position['kode_jabatan']],
+                $position,
+            );
         }
     }
 }

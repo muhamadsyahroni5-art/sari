@@ -17,7 +17,10 @@ class SecurityLevelSeeder extends Seeder
         ];
 
         foreach ($levels as $level) {
-            SecurityLevel::create($level);
+            SecurityLevel::firstOrCreate(
+                ['kode_keamanan' => $level['kode_keamanan']],
+                $level,
+            );
         }
     }
 }

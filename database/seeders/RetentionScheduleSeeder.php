@@ -19,7 +19,10 @@ class RetentionScheduleSeeder extends Seeder
         ];
 
         foreach ($schedules as $schedule) {
-            RetentionSchedule::create($schedule);
+            RetentionSchedule::firstOrCreate(
+                ['kode_klasifikasi' => $schedule['kode_klasifikasi']],
+                $schedule,
+            );
         }
     }
 }

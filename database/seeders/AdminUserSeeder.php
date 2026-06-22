@@ -10,40 +10,24 @@ class AdminUserSeeder extends Seeder
 {
     public function run(): void
     {
-        $superAdmin = User::create([
-            'name' => 'Super Administrator',
-            'email' => 'superadmin@siadi.test',
-            'password' => Hash::make('password'),
-            'kode_unit' => 'UK-001',
-            'is_active' => true,
-        ]);
-        $superAdmin->assignRole('super_admin');
+        $users = [
+            ['name' => 'Super Administrator', 'email' => 'superadmin@siadi.test', 'kode_unit' => 'UK-001', 'role' => 'super_admin'],
+            ['name' => 'Admin Arsip', 'email' => 'admin@siadi.test', 'kode_unit' => 'UK-006', 'role' => 'admin_arsip'],
+            ['name' => 'Pimpinan', 'email' => 'pimpinan@siadi.test', 'kode_unit' => 'UK-001', 'role' => 'pimpinan'],
+            ['name' => 'Petugas Pengolah', 'email' => 'petugas@siadi.test', 'kode_unit' => 'UK-008', 'role' => 'petugas_pengolah'],
+        ];
 
-        $adminArsip = User::create([
-            'name' => 'Admin Arsip',
-            'email' => 'admin@siadi.test',
-            'password' => Hash::make('password'),
-            'kode_unit' => 'UK-006',
-            'is_active' => true,
-        ]);
-        $adminArsip->assignRole('admin_arsip');
-
-        $pimpinan = User::create([
-            'name' => 'Pimpinan',
-            'email' => 'pimpinan@siadi.test',
-            'password' => Hash::make('password'),
-            'kode_unit' => 'UK-001',
-            'is_active' => true,
-        ]);
-        $pimpinan->assignRole('pimpinan');
-
-        $petugas = User::create([
-            'name' => 'Petugas Pengolah',
-            'email' => 'petugas@siadi.test',
-            'password' => Hash::make('password'),
-            'kode_unit' => 'UK-008',
-            'is_active' => true,
-        ]);
-        $petugas->assignRole('petugas_pengolah');
+        foreach ($users as $userData) {
+            $user = User::firstOrCreate(
+                ['email' => $userData['email']],
+                [
+                    'name' => $userData['name'],
+                    'password' => Hash::make('password'),
+                    'kode_unit' => $userData['kode_unit'],
+                    'is_active' => true,
+                ],
+            );
+            $user->assignRole($userData['role']);
+        }
     }
 }
