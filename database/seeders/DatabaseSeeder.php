@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             ArchiveSeeder::class,
             AddMasterDataPermissionsSeeder::class,
             SettingSeeder::class,
+            PositionSeeder::class,
         ]);
     }
 }

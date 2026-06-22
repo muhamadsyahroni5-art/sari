@@ -2,7 +2,7 @@ import FlashMessages from '@/components/flash-messages';
 import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, BookOpen, FileText, Save, ShieldAlert, ShieldCheck, Info } from 'lucide-react';
 
@@ -33,6 +33,7 @@ interface ArchiveOption {
 }
 
 export default function VitalArchivesCreate({ archives, unitsList, userUnit, selectedArchiveId }: { archives: ArchiveOption[]; unitsList: { kode_unit: string; nama_unit: string }[]; userUnit?: { kode_unit: string; nama_unit: string } | null; selectedArchiveId?: number | null }) {
+    const flash = usePage().props.flash as Record<string, string> | undefined;
     const { data, setData, post, processing, errors } = useForm({
         archive_id: selectedArchiveId ? String(selectedArchiveId) : '',
         nomor_urut: '',
@@ -136,7 +137,7 @@ export default function VitalArchivesCreate({ archives, unitsList, userUnit, sel
                     </div>
                 </div>
 
-                <FlashMessages />
+                <FlashMessages success={flash?.success} error={flash?.error} />
 
                 <form onSubmit={submit} className="space-y-6">
                     <div className="grid gap-6 lg:grid-cols-3">
@@ -169,9 +170,8 @@ export default function VitalArchivesCreate({ archives, unitsList, userUnit, sel
                                     <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-3">
                                         <div className="space-y-2">
                                             {label('Nomor Urut', true)}
-                                            <input type="number" value={data.nomor_urut} onChange={(e) => setData('nomor_urut', e.target.value)} required min={1} placeholder="contoh: 1, 2, 3, ..." className={inputClass(errors.nomor_urut)} />
-                                            {hint('Nomor urut register per unit pengolah')}
-                                            {errorMsg(errors.nomor_urut)}
+                                            <input type="text" value="Otomatis" readOnly className="input-disabled w-full rounded-lg border bg-gray-100 px-3 py-2 text-sm cursor-not-allowed" />
+                                            {hint('Diisi otomatis oleh sistem')}
                                         </div>
                                         <div className="space-y-2 lg:col-span-2">
                                             {label('Jenis / Series Arsip', true)}

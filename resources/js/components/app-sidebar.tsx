@@ -53,10 +53,8 @@ const menuData: SidebarItem[] = [
     { title: 'Surat Keluar', url: '/admin/outgoing-letters', icon: 'solar:send-square-linear', perm: 'outgoing_letters.view' },
     { title: 'Disposisi', url: '/admin/dispositions', icon: 'solar:notes-linear', perm: 'dispositions.view' },
 
-    { heading: 'PEMINJAMAN' },
+    { heading: 'PEMINJAMAN & PENYUSUTAN' },
     { title: 'Peminjaman Arsip', url: '/admin/borrows', icon: 'solar:book-linear', perm: 'borrows.view' },
-
-    { heading: 'PENYUSUTAN' },
     { title: 'Usulan Penyusutan', url: '/admin/disposals', icon: 'solar:trash-bin-trash-linear', perm: 'disposals.view' },
 
     { heading: 'LAPORAN & EXPORT' },

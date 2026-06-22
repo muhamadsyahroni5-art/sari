@@ -28,6 +28,11 @@ class Position extends Model
         return $this->belongsTo(Unit::class, 'kode_unit', 'kode_unit');
     }
 
+    public function hasUnit(): bool
+    {
+        return ! is_null($this->kode_unit);
+    }
+
     public function users()
     {
         return $this->hasMany(User::class, 'position_id');

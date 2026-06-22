@@ -116,7 +116,7 @@ export default function Show({ register }: { register: any }) {
                                             {[
                                                 ['Klasifikasi', register.archive?.classification?.nama_klasifikasi],
                                                 ['Unit Pengolah', register.archive?.unit ? `${register.archive.unit.nama_unit} (${register.archive.unit.kode_unit})` : null],
-                                                ['Tingkat Keamanan', register.archive?.securityLevel?.nama_tingkat],
+                                                ['Tingkat Keamanan', register.archive?.security_level?.nama_tingkat],
                                             ].map(([label, value]) => (
                                                 <div key={label as string} className="flex justify-between gap-4">
                                                     <dt className="text-muted-foreground shrink-0">{label}</dt>

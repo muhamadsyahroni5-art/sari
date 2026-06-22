@@ -222,7 +222,6 @@ export default function RolesCreate({ permissions }: { permissions: Permission[]
                                 const allSelected = perms.every((p) => data.permissions.includes(p.id));
                                 const someSelected = perms.some((p) => data.permissions.includes(p.id));
                                 const count = perms.filter((p) => data.permissions.includes(p.id)).length;
-
                                 function toggleAll() {
                                     if (allSelected) {
                                         setData(
@@ -241,16 +240,18 @@ export default function RolesCreate({ permissions }: { permissions: Permission[]
                                 return (
                                     <div
                                         key={group}
-                                        className={`rounded-xl border p-3 transition-all ${someSelected ? 'border-primary/20 bg-primary/[0.02]' : ''}`}
+                                        className={`rounded-xl border p-3 shadow-xs transition-all ${
+                                            someSelected ? 'bg-primary/[0.02]' : 'bg-card'
+                                        } ${allSelected ? 'border-primary/30' : ''}`}
                                     >
-                                        <div className="mb-2 flex items-center justify-between gap-2">
+                                        <div className="mb-3 flex items-start justify-between gap-2">
                                             <div className="flex min-w-0 items-center gap-2.5">
-                                                <div className={`flex size-7 shrink-0 items-center justify-center rounded-lg ${meta?.color ?? 'bg-muted'}`}>
-                                                    <Icon className="size-3.5" />
+                                                <div className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${meta?.color ?? 'bg-muted'}`}>
+                                                    <Icon className="size-4" />
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <p className="truncate text-sm leading-tight font-semibold">{meta?.label ?? group}</p>
-                                                    <p className="text-muted-foreground truncate text-[11px] leading-tight">{meta?.desc ?? ''}</p>
+                                                    <p className="text-sm font-semibold">{meta?.label ?? group}</p>
+                                                    <p className="text-muted-foreground text-[11px] leading-snug">{meta?.desc ?? ''}</p>
                                                 </div>
                                             </div>
                                             <button
@@ -261,6 +262,7 @@ export default function RolesCreate({ permissions }: { permissions: Permission[]
                                                         ? 'bg-primary/10 text-primary'
                                                         : 'bg-muted/50 text-muted-foreground hover:text-foreground'
                                                 }`}
+                                                title={allSelected ? 'Hapus semua' : 'Pilih semua'}
                                             >
                                                 {allSelected ? 'Semua' : `${count}/${perms.length}`}
                                             </button>
@@ -268,10 +270,12 @@ export default function RolesCreate({ permissions }: { permissions: Permission[]
                                         <div className="space-y-px">
                                             {perms.map((perm) => {
                                                 const checked = data.permissions.includes(perm.id);
+                                                const actionLabel = readablePerm(perm.name);
                                                 return (
                                                     <label
                                                         key={perm.id}
                                                         className={`hover:bg-muted/40 flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1 text-xs transition-all ${checked ? 'bg-primary/5' : ''}`}
+                                                        title={perm.name}
                                                     >
                                                         <input
                                                             type="checkbox"
@@ -280,7 +284,7 @@ export default function RolesCreate({ permissions }: { permissions: Permission[]
                                                             className="border-input bg-background focus-visible:ring-ring h-3.5 w-3.5 rounded focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                                         />
                                                         <span className={checked ? 'text-foreground font-medium' : 'text-muted-foreground'}>
-                                                            {readablePerm(perm.name)}
+                                                            {actionLabel}
                                                         </span>
                                                     </label>
                                                 );

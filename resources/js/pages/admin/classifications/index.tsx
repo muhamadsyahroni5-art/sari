@@ -19,6 +19,8 @@ interface Classification {
     nama_klasifikasi: string;
     uraian: string | null;
     is_active: boolean;
+    level: number;
+    parent: { kode_klasifikasi: string; nama_klasifikasi: string } | null;
 }
 
 interface PaginatedData {
@@ -180,9 +182,13 @@ export default function ClassificationsIndex({
                                 <table className="w-full text-left text-sm">
                                     <thead>
                                         <tr className="border-ld border-b">
+                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Level</th>
                                             <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Kode</th>
                                             <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
                                                 Nama Klasifikasi
+                                            </th>
+                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
+                                                Induk
                                             </th>
                                             <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
                                                 Uraian
@@ -199,6 +205,11 @@ export default function ClassificationsIndex({
                                         {classifications.data.map((item) => (
                                             <tr key={item.kode_klasifikasi} className="hover:bg-muted/20 transition-colors">
                                                 <td className="px-6 py-3.5">
+                                                    <span className="bg-muted/50 text-muted-foreground inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px]">
+                                                        Lv.{item.level}
+                                                    </span>
+                                                </td>
+                                                <td className="px-6 py-3.5">
                                                     <code className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">
                                                         {item.kode_klasifikasi}
                                                     </code>
@@ -210,6 +221,18 @@ export default function ClassificationsIndex({
                                                     >
                                                         {item.nama_klasifikasi}
                                                     </Link>
+                                                </td>
+                                                <td className="px-6 py-3.5 text-xs text-muted-foreground">
+                                                    {item.parent ? (
+                                                        <Link
+                                                            href={`/admin/classifications/${item.parent.kode_klasifikasi}`}
+                                                            className="hover:text-primary hover:underline"
+                                                        >
+                                                            {item.parent.kode_klasifikasi}
+                                                        </Link>
+                                                    ) : (
+                                                        <span className="text-muted-foreground/40">&mdash;</span>
+                                                    )}
                                                 </td>
                                                 <td className="text-muted-foreground max-w-xs truncate px-6 py-3.5 text-xs">
                                                     {item.uraian || <span className="text-muted-foreground/40">&mdash;</span>}

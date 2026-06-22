@@ -68,9 +68,9 @@ export default function VitalArchivesIndex({ registers, stats, filters = {} }: {
                                 <button onClick={() => setShowHelp(true)} className="hover:bg-muted inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors">
                                     <HelpCircle className="size-4" /> Bantuan
                                 </button>
-                                <a href="/admin/vital-archives/export/pdf" target="_blank" className="hover:bg-muted inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors">
+                                <button onClick={() => { const f = document.createElement('form'); f.method = 'POST'; f.action = '/admin/vital-archives/export/pdf'; f.target = '_blank'; const i = document.createElement('input'); i.name = '_token'; i.value = document.querySelector('meta[name=csrf-token]')?.getAttribute('content') ?? ''; f.appendChild(i); document.body.appendChild(f); f.submit(); f.remove(); }} className="hover:bg-muted inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors cursor-pointer">
                                     <Icon icon="solar:file-text-linear" className="size-4" /> PDF
-                                </a>
+                                </button>
                                 <a href="/admin/vital-archives/export/excel" target="_blank" className="hover:bg-muted inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors">
                                     <Icon icon="solar:file-text-linear" className="size-4" /> Excel
                                 </a>

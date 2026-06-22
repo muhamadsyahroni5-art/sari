@@ -1,4 +1,5 @@
 import FlashMessages from '@/components/flash-messages';
+import SearchableSelect from '@/components/ui/searchable-select';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
@@ -174,12 +175,11 @@ export default function ArchivesEdit({
         [retentionSchedules, data.kode_klasifikasi],
     );
 
-    const classificationOptions = useMemo(
-        () => classifications.map((c) => (
-            <option key={c.id} value={c.id}>
-                {c.nama_klasifikasi} ({c.kode_klasifikasi})
-            </option>
-        )),
+    const searchableClassificationOptions = useMemo(
+        () => classifications.map((c) => ({
+            value: c.id.toString(),
+            label: `${c.kode_klasifikasi} - ${c.nama_klasifikasi}`,
+        })),
         [classifications],
     );
 
@@ -317,29 +317,21 @@ export default function ArchivesEdit({
                                     <label htmlFor="selected_classification_id" className="text-sm font-medium">
                                         Klasifikasi <span className="text-destructive">*</span>
                                     </label>
-                                    <select
-                                        id="selected_classification_id"
+                                    <SearchableSelect
+                                        options={searchableClassificationOptions}
                                         value={data.selected_classification_id}
-                                        onChange={(e) => {
-                                            const id = e.target.value;
+                                        onChange={(id) => {
                                             const c = classifications.find((cl) => cl.id.toString() === id);
-                                            setData((data) => ({
-                                                ...data,
+                                            setData((d) => ({
+                                                ...d,
                                                 selected_classification_id: id,
                                                 kode_klasifikasi: c?.kode_klasifikasi ?? '',
                                             }));
                                         }}
-                                        className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-                                    >
-                                        <option value="">Pilih klasifikasi</option>
-                                        {classificationOptions}
-                                    </select>
-                                    {errors.kode_klasifikasi && (
-                                        <p className="flex items-center gap-1 text-xs text-red-500">
-                                            <span className="inline-block size-1 rounded-full bg-red-500" />
-                                            {errors.kode_klasifikasi}
-                                        </p>
-                                    )}
+                                        placeholder="Cari kode atau nama klasifikasi..."
+                                        inputClassName="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                        error={errors.kode_klasifikasi}
+                                    />
                                 </div>
                                 <div className="space-y-2">
                                     <label htmlFor="tahun" className="text-sm font-medium">

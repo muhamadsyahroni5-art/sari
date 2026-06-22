@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\ArchiveStatus;
+use App\Enums\RetentionFinalAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreArchiveRequest;
 use App\Http\Requests\UpdateArchiveRequest;
@@ -348,6 +349,18 @@ class ArchiveController extends Controller
             return back()->with('error', 'Status tidak valid');
         }
 
+        if ($status === ArchiveStatus::Vital->value) {
+            $archive->load('retentionSchedule');
+
+            if (! $archive->retentionSchedule) {
+                return back()->with('error', 'Arsip belum memiliki JRA, tidak dapat diubah menjadi Vital.');
+            }
+
+            if ($archive->retentionSchedule->nasib_akhir === RetentionFinalAction::Musnah) {
+                return back()->with('error', 'Arsip tidak dapat dijadikan Vital karena JRA menetapkan nasib akhir musnah.');
+            }
+        }
+
         $archive->update(['status' => $status]);
         $this->activityLog->log('change_status', 'archives', $archive, 'Status changed to '.$status);
 
@@ -427,6 +440,7 @@ class ArchiveController extends Controller
         $options->eccLevel = 2;
         $options->addQuietzone = true;
         $options->quietzoneSize = 2;
+
         return (new QRCode($options))->render($url);
     }
 

@@ -1,5 +1,6 @@
 import FlashMessages from '@/components/flash-messages';
 import CardBox from '@/components/shared/CardBox';
+import SearchableSelect from '@/components/ui/searchable-select';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
@@ -107,12 +108,11 @@ export default function ArchivesCreate({
         [retentionSchedules, formData.kode_klasifikasi],
     );
 
-    const classificationOptions = useMemo(
-        () => classifications.map((c) => (
-            <option key={c.id} value={c.id}>
-                {c.nama_klasifikasi} ({c.kode_klasifikasi})
-            </option>
-        )),
+    const searchableClassificationOptions = useMemo(
+        () => classifications.map((c) => ({
+            value: c.id.toString(),
+            label: `${c.kode_klasifikasi} - ${c.nama_klasifikasi}`,
+        })),
         [classifications],
     );
 
@@ -360,20 +360,17 @@ export default function ArchivesCreate({
                                 </div>
                                 <div className="space-y-2">
                                     {label('Klasifikasi', true)}
-                                    <select
-                                        id="selected_classification_id"
+                                    <SearchableSelect
+                                        options={searchableClassificationOptions}
                                         value={formData.selected_classification_id}
-                                        onChange={(e) => {
-                                            const id = e.target.value;
+                                        onChange={(id) => {
                                             const c = classifications.find((cl) => cl.id.toString() === id);
                                             updateFields({ selected_classification_id: id, kode_klasifikasi: c?.kode_klasifikasi ?? '' });
                                         }}
-                                        className={inputClass(errors.kode_klasifikasi)}
-                                    >
-                                        <option value="">Pilih klasifikasi</option>
-                                        {classificationOptions}
-                                    </select>
-                                    {errorMsg(errors.kode_klasifikasi)}
+                                        placeholder="Cari kode atau nama klasifikasi..."
+                                        inputClassName={inputClass(errors.kode_klasifikasi)}
+                                        error={errors.kode_klasifikasi}
+                                    />
                                 </div>
                                 <div className="space-y-2">
                                     {label('Tahun Arsip')}

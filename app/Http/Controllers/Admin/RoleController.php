@@ -35,7 +35,7 @@ class RoleController extends Controller
     public function create()
     {
         return Inertia::render('admin/roles/create', [
-            'permissions' => Permission::orderBy('name')->get(['id', 'name']),
+            'permissions' => Permission::orderBy('name')->get(['id', 'name', 'group']),
         ]);
     }
 
@@ -61,7 +61,7 @@ class RoleController extends Controller
 
         return Inertia::render('admin/roles/edit', [
             'role' => $role,
-            'permissions' => Permission::orderBy('name')->get(['id', 'name']),
+            'permissions' => Permission::orderBy('name')->get(['id', 'name', 'group']),
         ]);
     }
 

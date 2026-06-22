@@ -263,4 +263,33 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
    - **Login History**: LoginHistoryController with index(), route `admin.monitoring.login-history`, sidebar menu added
 
 10. **Frontend builds successfully**
+
+---
+
+## Anchored Summary (Session 2)
+
+### What was completed in this session:
+
+1. **Role page "undefined" bug fix**: `RoleController.php` hanya select `['id', 'name']` dari permissions — tidak mengirim field `group` ke frontend, sehingga semua permission digabung dalam satu card "undefined". Diperbaiki dengan menambah `'group'` pada select di method `create()` dan `edit()`.
+
+2. **Permission fixes for petugas_pengolah**:
+   - `roles.view` — ditambahkan via tinker agar bisa akses halaman roles
+   - `storage_locations.create` dan `storage_locations.update` — ditambahkan via tinker agar bisa akses form create/edit lokasi penyimpanan
+   - Spatie caching: permission langsung生效 tanpa flush cache, tapi user perlu refresh session
+
+3. **PositionSeeder**: 287 jabatan fungsional dari Wikipedia + 3 jabatan pelaksana (Klerek, Operator, Teknisi) dari KepmenPANRB 11/2024. Semua data sudah terseed (290 records) dan `PositionSeeder::class` sudah terdaftar di `DatabaseSeeder.php`.
+
+4. **`kode_unit` dihapus dari positions**: Migration `2026_06_22_114550_make_kode_unit_nullable_in_positions_table` — drop index agar jabatan bersifat general, tidak terikat unit tertentu. Model, controller, frontend sudah menangani nullable.
+
+5. **Sidebar group merging**: Group "PEMINJAMAN" dan "PENYUSUTAN" digabung menjadi satu group "PEMINJAMAN & PENYUSUTAN" di `app-sidebar.tsx`.
+
+### Key Decisions
+- Semua jabatan fungsional lintas kementerian/lembaga tidak perlu unit — `kode_unit = null`
+- Kode jabatan: `JF-XXX` (fungsional), `JP-XXX` (pelaksana)
+- Permissions Spatie: tidak perlu flush cache setelah grant permission — langsung生效
+
+### Relevant Files
+- `resources/js/components/app-sidebar.tsx`: sidebar group PEMINJAMAN & PENYUSUTAN digabung
+- `database/migrations/2026_06_22_114550_make_kode_unit_nullable_in_positions_table.php`: drop index kode_unit
+- `database/seeders/PositionSeeder.php`: 290 positions tanpa kode_unit
 </laravel-boost-guidelines>

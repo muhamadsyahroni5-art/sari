@@ -20,13 +20,26 @@ class ArchiveClassification extends Model
         'nama_klasifikasi',
         'uraian',
         'is_active',
+        'parent_id',
+        'level',
     ];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'level' => 'integer',
         ];
+    }
+
+    public function parent()
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    public function children()
+    {
+        return $this->hasMany(self::class, 'parent_id');
     }
 
     public function retentionSchedules()

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\ArchiveStatus;
+use App\Enums\RetentionFinalAction;
+use App\Enums\VitalProtectionMethod;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreVitalArchiveRegisterRequest;
 use App\Http\Requests\UpdateVitalArchiveRegisterRequest;
@@ -89,13 +91,10 @@ class VitalArchiveController extends Controller
                 'jangka_simpan' => null,
             ]);
 
-        $lastUrut = (int) VitalArchiveRegister::max('nomor_urut') + 1;
-
         $userUnit = auth()->user()->unit;
 
         return Inertia::render('admin/vital-archives/create', [
             'archives' => $archives,
-            'lastUrut' => $lastUrut,
             'unitsList' => Unit::where('status', true)->get(['kode_unit', 'nama_unit']),
             'userUnit' => $userUnit ? ['kode_unit' => $userUnit->kode_unit, 'nama_unit' => $userUnit->nama_unit] : null,
             'selectedArchiveId' => $request->integer('archive_id') ?: null,
@@ -112,13 +111,26 @@ class VitalArchiveController extends Controller
             $data['unit_pengolah'] = $unit->kode_unit;
         }
 
-        $data['nomor_register'] = 'VR-'.date('Y').'-'.str_pad((int) VitalArchiveRegister::max('id') + 1, 5, '0', STR_PAD_LEFT);
+        $data['nomor_urut'] = (int) VitalArchiveRegister::where('unit_pengolah', $data['unit_pengolah'])->max('nomor_urut') + 1;
+        $lastNumber = (int) VitalArchiveRegister::whereYear('created_at', now()->year)
+            ->lockForUpdate()
+            ->max(DB::raw('CAST(SUBSTRING(nomor_register, -5) AS UNSIGNED)'));
+        $data['nomor_register'] = 'VR-'.now()->format('Y').'-'.str_pad($lastNumber + 1, 5, '0', STR_PAD_LEFT);
         $data['created_by'] = auth()->id();
 
-        $register = DB::transaction(function () use ($data) {
+        $archive = Archive::with('retentionSchedule')->findOrFail($data['archive_id']);
+
+        if (! $archive->retentionSchedule) {
+            return back()->withErrors(['archive_id' => 'Arsip belum memiliki JRA, tidak dapat diregistrasi sebagai arsip vital.'])->withInput();
+        }
+
+        if ($archive->retentionSchedule->nasib_akhir === RetentionFinalAction::Musnah) {
+            return back()->withErrors(['archive_id' => 'Arsip tidak dapat diregistrasi sebagai arsip vital karena JRA menetapkan nasib akhir musnah.'])->withInput();
+        }
+
+        $register = DB::transaction(function () use ($data, $archive) {
             $register = VitalArchiveRegister::create($data);
 
-            $archive = Archive::find($data['archive_id']);
             $archive->update([
                 'status' => ArchiveStatus::Vital,
                 'kriteria_vital' => ['tidak_tergantikan', 'nilai_guna_kesaksian'],
@@ -132,6 +144,8 @@ class VitalArchiveController extends Controller
                 description: 'Registrasi arsip vital: '.($archive->judul_arsip ?? ''),
                 newValues: $data,
             );
+
+            $this->notification->vitalArchiveRegistered($register);
 
             return $register;
         });
@@ -413,7 +427,7 @@ class VitalArchiveController extends Controller
                         $r->jangka_simpan ?: '-',
                         $r->status_hukum ?: '-',
                         $r->lokasi_fisik_register ?: '-',
-                        implode(', ', array_map(fn($v) => \App\Enums\VitalProtectionMethod::tryFrom($v)?->label() ?? $v, $r->metode_pelindungan ?? [])),
+                        implode(', ', array_map(fn ($v) => VitalProtectionMethod::tryFrom($v)?->label() ?? $v, $r->metode_pelindungan ?? [])),
                         $r->catatan ?: '-',
                     ]);
                 } else {
@@ -427,7 +441,7 @@ class VitalArchiveController extends Controller
                         $r->jangka_simpan ?: '-',
                         $r->status_hukum ?: '-',
                         $r->lokasi_fisik_register ?: '-',
-                        implode(', ', array_map(fn($v) => \App\Enums\VitalProtectionMethod::tryFrom($v)?->label() ?? $v, $r->metode_pelindungan ?? [])),
+                        implode(', ', array_map(fn ($v) => VitalProtectionMethod::tryFrom($v)?->label() ?? $v, $r->metode_pelindungan ?? [])),
                     ]);
                 }
             }

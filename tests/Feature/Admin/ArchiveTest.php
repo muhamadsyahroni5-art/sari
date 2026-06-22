@@ -33,7 +33,7 @@ test('archive can be stored', function () {
     $securityLevel = SecurityLevel::first();
 
     $response = $this->actingAs($user)->post(route('admin.archives.store'), [
-        'kode_klasifikasi' => '610',
+        'kode_klasifikasi' => 'BA',
         'judul_arsip' => 'Arsip Test Siadi',
         'uraian' => 'Uraian arsip untuk testing',
         'tahun' => 2026,
@@ -44,7 +44,7 @@ test('archive can be stored', function () {
 
     $response->assertRedirect(route('admin.archives.index'));
     $this->assertDatabaseHas('archives', [
-        'kode_klasifikasi' => '610',
+        'kode_klasifikasi' => 'BA',
         'tahun' => 2026,
         'judul_arsip' => 'Arsip Test Siadi',
     ]);
@@ -55,7 +55,7 @@ test('archive can be shown', function () {
     $securityLevel = SecurityLevel::first();
     $archive = Archive::create([
         'nomor_arsip' => 'ARSIP-2026-002',
-        'kode_klasifikasi' => '610',
+        'kode_klasifikasi' => 'BA',
         'judul_arsip' => 'Arsip Untuk Ditampilkan',
         'tahun' => 2026,
         'kode_unit' => 'UK-001',
@@ -75,7 +75,7 @@ test('archive can be verified', function () {
     $securityLevel = SecurityLevel::first();
     $archive = Archive::create([
         'nomor_arsip' => 'ARSIP-2026-003',
-        'kode_klasifikasi' => '610',
+        'kode_klasifikasi' => 'BA',
         'judul_arsip' => 'Arsip Untuk Diverifikasi',
         'tahun' => 2026,
         'kode_unit' => 'UK-001',

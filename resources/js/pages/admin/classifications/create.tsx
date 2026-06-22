@@ -4,6 +4,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Icon } from '@iconify/react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Master Data', href: '/admin/classifications' },
@@ -11,7 +12,13 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Tambah', href: '/admin/classifications/create' },
 ];
 
-export default function ClassificationsCreate() {
+interface ParentOption {
+    id: number;
+    kode_klasifikasi: string;
+    nama_klasifikasi: string;
+}
+
+export default function ClassificationsCreate({ parents }: { parents: ParentOption[] }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
     const { data, setData, post, processing, errors } = useForm({
@@ -19,12 +26,26 @@ export default function ClassificationsCreate() {
         nama_klasifikasi: '',
         uraian: '',
         is_active: true,
+        parent_id: '',
     });
+
+    const [selectedParent, setSelectedParent] = useState<ParentOption | null>(null);
+
+    useEffect(() => {
+        if (data.parent_id) {
+            const parent = parents.find((p) => p.id === Number(data.parent_id));
+            setSelectedParent(parent || null);
+        } else {
+            setSelectedParent(null);
+        }
+    }, [data.parent_id, parents]);
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
         post('/admin/classifications');
     }
+
+    const isSub = data.parent_id !== '';
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -63,23 +84,50 @@ export default function ClassificationsCreate() {
                                     </span>
                                     <div>
                                         <h2 className="font-semibold">Informasi Klasifikasi</h2>
-                                        <p className="text-muted-foreground text-xs">Masukkan kode dan nama klasifikasi arsip</p>
+                                        <p className="text-muted-foreground text-xs">
+                                            {isSub ? 'Sub-klasifikasi dari ' + selectedParent?.kode_klasifikasi + ' ' + selectedParent?.nama_klasifikasi : 'Masukkan kode dan nama klasifikasi arsip'}
+                                        </p>
                                     </div>
                                 </div>
                             </div>
                             <div className="space-y-5 p-6">
                                 <div className="grid gap-5 md:grid-cols-2">
                                     <div className="space-y-2">
+                                        <label htmlFor="parent_id" className="text-sm font-medium">
+                                            Induk Klasifikasi
+                                        </label>
+                                        <select
+                                            id="parent_id"
+                                            value={data.parent_id}
+                                            onChange={(e) => setData('parent_id', e.target.value)}
+                                            className="border-input bg-background ring-offset-background placeholder:text-muted-foreground flex h-10 w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                        >
+                                            <option value="">--- Root (Level 1) ---</option>
+                                            {parents.map((p) => (
+                                                <option key={p.id} value={p.id}>
+                                                    {p.kode_klasifikasi} - {p.nama_klasifikasi}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        {errors.parent_id && (
+                                            <p className="flex items-center gap-1 text-xs text-red-500">
+                                                <Icon icon="solar:close-circle-linear" className="size-3" />
+                                                {errors.parent_id}
+                                            </p>
+                                        )}
+                                    </div>
+                                    <div className="space-y-2">
                                         <label htmlFor="kode_klasifikasi" className="text-sm font-medium">
-                                            Kode Klasifikasi
+                                            Kode Klasifikasi {isSub && <span className="text-muted-foreground text-xs">(diisi otomatis)</span>}
                                         </label>
                                         <input
                                             id="kode_klasifikasi"
                                             type="text"
                                             value={data.kode_klasifikasi}
                                             onChange={(e) => setData('kode_klasifikasi', e.target.value)}
-                                            className="border-input bg-background ring-offset-background placeholder:text-muted-foreground flex h-10 w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-                                            placeholder="Contoh: KP.100.01"
+                                            disabled={isSub}
+                                            className="border-input bg-background ring-offset-background placeholder:text-muted-foreground flex h-10 w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
+                                            placeholder={isSub ? 'Otomatis berdasarkan induk' : 'Contoh: BA'}
                                         />
                                         {errors.kode_klasifikasi && (
                                             <p className="flex items-center gap-1 text-xs text-red-500">

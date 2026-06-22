@@ -6,11 +6,28 @@ import { Icon } from '@iconify/react';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
+interface ParentData {
+    kode_klasifikasi: string;
+    nama_klasifikasi: string;
+}
+
+interface ChildData {
+    kode_klasifikasi: string;
+    nama_klasifikasi: string;
+    level: number;
+    is_active: boolean;
+}
+
 interface ClassificationData {
+    id: number;
     kode_klasifikasi: string;
     nama_klasifikasi: string;
     uraian: string | null;
     is_active: boolean;
+    level: number;
+    parent_id: number | null;
+    parent: ParentData | null;
+    children: ChildData[];
 }
 
 interface RetentionData {
@@ -36,9 +53,17 @@ export default function ClassificationsShow({
         { title: classification.nama_klasifikasi, href: `/admin/classifications/${classification.kode_klasifikasi}` },
     ];
 
+    function getLevelLabel(level: number): string {
+        if (level === 1) return 'Root';
+        if (level === 2) return 'Sub';
+        if (level === 3) return 'Sub-Sub';
+        return `Level ${level}`;
+    }
+
     const statCards = [
         { label: 'Total Arsip', value: stats.archive_count, icon: 'solar:archive-linear', color: 'primary' },
         { label: 'JRA Terkait', value: stats.retention_count, icon: 'solar:document-text-linear', color: 'info' },
+        { label: 'Sub-Klasifikasi', value: classification.children?.length ?? 0, icon: 'solar:folder-with-files-linear', color: 'warning' },
     ];
 
     const [deleteTarget, setDeleteTarget] = useState(false);
@@ -67,6 +92,9 @@ export default function ClassificationsShow({
                                         <code className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">
                                             {classification.kode_klasifikasi}
                                         </code>
+                                        <span className="bg-muted/50 text-muted-foreground inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px]">
+                                            {getLevelLabel(classification.level)}
+                                        </span>
                                         <span
                                             className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
                                                 classification.is_active ? 'bg-lightsuccess text-success-emphasis' : 'bg-muted text-muted-foreground'
@@ -100,7 +128,7 @@ export default function ClassificationsShow({
                     </div>
                 </CardBox>
 
-                <div className="grid gap-[30px] sm:grid-cols-2 lg:grid-cols-2">
+                <div className="grid gap-[30px] sm:grid-cols-3 lg:grid-cols-3">
                     {statCards.map(({ label, value, icon, color }) => {
                         const s = colors[color];
                         return (
@@ -136,6 +164,27 @@ export default function ClassificationsShow({
                                         </div>
                                     </div>
                                     <div className="flex items-start gap-3">
+                                        <Icon icon="solar:folder-with-files-linear" className="text-muted-foreground mt-0.5 size-4" />
+                                        <div>
+                                            <p className="text-muted-foreground text-xs">Level</p>
+                                            <p className="text-sm font-medium">{getLevelLabel(classification.level)} (Level {classification.level})</p>
+                                        </div>
+                                    </div>
+                                    {classification.parent && (
+                                        <div className="flex items-start gap-3">
+                                            <Icon icon="solar:arrow-up-linear" className="text-muted-foreground mt-0.5 size-4" />
+                                            <div>
+                                                <p className="text-muted-foreground text-xs">Induk</p>
+                                                <Link
+                                                    href={`/admin/classifications/${classification.parent.kode_klasifikasi}`}
+                                                    className="text-primary text-sm font-medium hover:underline"
+                                                >
+                                                    {classification.parent.kode_klasifikasi} - {classification.parent.nama_klasifikasi}
+                                                </Link>
+                                            </div>
+                                        </div>
+                                    )}
+                                    <div className="flex items-start gap-3">
                                         <Icon icon="solar:check-circle-linear" className="text-muted-foreground mt-0.5 size-4" />
                                         <div>
                                             <p className="text-muted-foreground text-xs">Status</p>
@@ -165,6 +214,43 @@ export default function ClassificationsShow({
                                 </div>
                             </div>
                         </CardBox>
+
+                        {classification.children && classification.children.length > 0 && (
+                            <CardBox title="Sub-Klasifikasi" subtitle="Klasifikasi turunan dari item ini">
+                                <div className="p-6">
+                                    <div className="space-y-1">
+                                        {classification.children.map((child) => (
+                                            <div
+                                                key={child.kode_klasifikasi}
+                                                className="hover:bg-lightprimary flex items-center justify-between rounded-lg p-2.5 transition-colors"
+                                            >
+                                                <div className="flex items-center gap-3">
+                                                    <Icon icon="solar:folder-with-files-linear" className="text-primary size-4 shrink-0" />
+                                                    <div>
+                                                        <Link
+                                                            href={`/admin/classifications/${child.kode_klasifikasi}`}
+                                                            className="text-sm font-medium hover:underline"
+                                                        >
+                                                            {child.nama_klasifikasi}
+                                                        </Link>
+                                                        <p className="text-muted-foreground text-[10px]">
+                                                            {child.kode_klasifikasi} &middot; Level {child.level}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <span
+                                                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                                                        child.is_active ? 'bg-lightsuccess text-success-emphasis' : 'bg-muted text-muted-foreground'
+                                                    }`}
+                                                >
+                                                    {child.is_active ? 'Aktif' : 'Nonaktif'}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </CardBox>
+                        )}
                     </div>
                     <div className="col-span-12 lg:col-span-6">
                         <CardBox title="JRA Terkait" subtitle={`${stats.retention_count} jadwal retensi terdaftar`}>

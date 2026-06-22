@@ -34,6 +34,10 @@ class HandleInertiaRequests extends Middleware
             'appLogo' => $settings['app_logo'] ?? null,
             'appFavicon' => $settings['app_favicon'] ?? null,
             'quote' => ['message' => trim($message), 'author' => trim($author)],
+            'flash' => [
+                'success' => $request->session()->get('success'),
+                'error' => $request->session()->get('error'),
+            ],
             'auth' => [
                 'user' => $user ? $user->load(['roles', 'unit']) : null,
                 'permissions' => $user ? $user->getAllPermissions()->pluck('name') : [],

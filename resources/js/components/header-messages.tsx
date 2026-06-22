@@ -33,8 +33,11 @@ export default function Messages() {
     }
 
     useEffect(() => {
-        if (!open) return;
         fetchNotifications();
+    }, []);
+
+    useEffect(() => {
+        if (!open) return;
         const interval = setInterval(fetchNotifications, 60000);
         return () => clearInterval(interval);
     }, [open]);
@@ -78,6 +81,7 @@ export default function Messages() {
         digitization: 'tabler:scan',
         disposition: 'tabler:arrow-right-left',
         mail: 'tabler:mail',
+        vital_archive: 'tabler:shield-star',
     };
 
     return (

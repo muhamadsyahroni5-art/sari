@@ -290,7 +290,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     Route::middleware('role_or_permission:super_admin|admin_arsip|pimpinan|petugas_pengolah|vital_archives.view')->group(function () {
         Route::get('vital-archives', [VitalArchiveController::class, 'index'])->name('vital-archives.index');
         Route::get('vital-archives/create', [VitalArchiveController::class, 'create'])->name('vital-archives.create');
-        Route::get('vital-archives/export/pdf', [VitalArchiveController::class, 'exportPdf'])->name('vital-archives.export-pdf');
+        Route::match(['GET', 'POST'], 'vital-archives/export/pdf', [VitalArchiveController::class, 'exportPdf'])->name('vital-archives.export-pdf');
         Route::get('vital-archives/export/excel', [VitalArchiveController::class, 'exportExcel'])->name('vital-archives.export-excel');
         Route::middleware('role_or_permission:super_admin|admin_arsip')->group(function () {
             Route::get('vital-archives/edit-requests', [VitalArchiveController::class, 'editRequests'])->name('vital-archives.edit-requests');
@@ -320,7 +320,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
         Route::post('guarded-archives/{guardedArchive}/filed', [GuardedArchiveController::class, 'filed'])->name('guarded-archives.filed');
         Route::post('guarded-archives/{guardedArchive}/report', [GuardedArchiveController::class, 'report'])->name('guarded-archives.report');
         Route::post('guarded-archives/{guardedArchive}/submit', [GuardedArchiveController::class, 'submit'])->name('guarded-archives.submit');
-        Route::get('guarded-archives/export/pdf', [GuardedArchiveController::class, 'exportPdf'])->name('guarded-archives.export-pdf');
+        Route::match(['GET', 'POST'], 'guarded-archives/export/pdf', [GuardedArchiveController::class, 'exportPdf'])->name('guarded-archives.export-pdf');
         Route::get('guarded-archives/export/excel', [GuardedArchiveController::class, 'exportExcel'])->name('guarded-archives.export-excel');
     });
 

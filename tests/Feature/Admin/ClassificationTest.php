@@ -43,7 +43,26 @@ test('classification can be created with valid data', function () {
     $this->assertDatabaseHas('archive_classifications', [
         'kode_klasifikasi' => '999',
         'nama_klasifikasi' => 'Klasifikasi Testing',
+        'level' => 1,
+        'parent_id' => null,
     ]);
+});
+
+test('sub-classification can be created under a parent', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->first();
+    $parent = ArchiveClassification::factory()->create(['kode_klasifikasi' => 'PARENT', 'level' => 1, 'parent_id' => null]);
+
+    $response = $this->actingAs($user)->post(route('admin.classifications.store'), [
+        'parent_id' => $parent->id,
+        'nama_klasifikasi' => 'Sub Klasifikasi',
+    ]);
+
+    $response->assertRedirect(route('admin.classifications.index'));
+    $classification = ArchiveClassification::where('nama_klasifikasi', 'Sub Klasifikasi')->first();
+    expect($classification)->not->toBeNull()
+        ->and($classification->parent_id)->toBe($parent->id)
+        ->and($classification->level)->toBe(2)
+        ->and($classification->kode_klasifikasi)->toStartWith('PARENT.');
 });
 
 test('classification can be updated', function () {
@@ -137,6 +156,19 @@ test('classification cannot be deleted if it has archives', function () {
     $response->assertSessionHas('error');
     $this->assertDatabaseHas('archive_classifications', [
         'kode_klasifikasi' => $classification->kode_klasifikasi,
+    ]);
+});
+
+test('classification cannot be deleted if it has children', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->first();
+    $parent = ArchiveClassification::factory()->create(['kode_klasifikasi' => 'PARENT', 'level' => 1, 'parent_id' => null]);
+    ArchiveClassification::factory()->childOf($parent)->create();
+
+    $response = $this->actingAs($user)->delete(route('admin.classifications.destroy', $parent));
+
+    $response->assertSessionHas('error');
+    $this->assertDatabaseHas('archive_classifications', [
+        'kode_klasifikasi' => $parent->kode_klasifikasi,
     ]);
 });
 

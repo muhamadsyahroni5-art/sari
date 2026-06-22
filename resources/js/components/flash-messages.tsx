@@ -1,12 +1,16 @@
 import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { usePage } from '@inertiajs/react';
 
 interface FlashMessagesProps {
     success?: string | null;
     error?: string | null;
 }
 
-export default function FlashMessages({ success, error }: FlashMessagesProps) {
+export default function FlashMessages({ success: successProp, error: errorProp }: FlashMessagesProps) {
+    const flash = usePage().props.flash as Record<string, string> | undefined;
+    const success = successProp ?? flash?.success ?? null;
+    const error = errorProp ?? flash?.error ?? null;
     const [visible, setVisible] = useState(true);
     const show = (success || error) && visible;
 

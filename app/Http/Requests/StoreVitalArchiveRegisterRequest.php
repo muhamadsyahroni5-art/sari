@@ -15,7 +15,7 @@ class StoreVitalArchiveRegisterRequest extends FormRequest
     {
         return [
             'archive_id' => ['required', 'exists:archives,id', 'unique:vital_archive_registers,archive_id'],
-            'nomor_urut' => ['required', 'integer', 'min:1'],
+            'nomor_urut' => ['nullable', 'integer', 'min:1'],
             'jenis_item_series' => ['required', 'string', 'max:255'],
             'media_simpan' => ['required', 'string', 'max:100'],
             'volume' => ['required', 'string', 'max:100'],

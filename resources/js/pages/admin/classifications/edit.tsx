@@ -11,14 +11,23 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Edit', href: '' },
 ];
 
+interface ParentOption {
+    id: number;
+    kode_klasifikasi: string;
+    nama_klasifikasi: string;
+}
+
 interface ClassificationData {
+    id: number;
     kode_klasifikasi: string;
     nama_klasifikasi: string;
     uraian: string | null;
     is_active: boolean;
+    parent_id: number | null;
+    level: number;
 }
 
-export default function ClassificationsEdit({ classification }: { classification: ClassificationData }) {
+export default function ClassificationsEdit({ classification, parents }: { classification: ClassificationData; parents: ParentOption[] }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
     const { data, setData, put, processing, errors } = useForm({
@@ -26,12 +35,15 @@ export default function ClassificationsEdit({ classification }: { classification
         nama_klasifikasi: classification.nama_klasifikasi,
         uraian: classification.uraian ?? '',
         is_active: classification.is_active,
+        parent_id: classification.parent_id ? String(classification.parent_id) : '',
     });
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
         put(`/admin/classifications/${classification.kode_klasifikasi}`);
     }
+
+    const isRoot = classification.level === 1;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -77,6 +89,30 @@ export default function ClassificationsEdit({ classification }: { classification
                             <div className="space-y-5 p-6">
                                 <div className="grid gap-5 md:grid-cols-2">
                                     <div className="space-y-2">
+                                        <label htmlFor="parent_id" className="text-sm font-medium">
+                                            Induk Klasifikasi
+                                        </label>
+                                        <select
+                                            id="parent_id"
+                                            value={data.parent_id}
+                                            onChange={(e) => setData('parent_id', e.target.value)}
+                                            className="border-input bg-background ring-offset-background placeholder:text-muted-foreground flex h-10 w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                        >
+                                            <option value="">--- Root (Level 1) ---</option>
+                                            {parents.map((p) => (
+                                                <option key={p.id} value={p.id}>
+                                                    {p.kode_klasifikasi} - {p.nama_klasifikasi}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        {errors.parent_id && (
+                                            <p className="flex items-center gap-1 text-xs text-red-500">
+                                                <Icon icon="solar:close-circle-linear" className="size-3" />
+                                                {errors.parent_id}
+                                            </p>
+                                        )}
+                                    </div>
+                                    <div className="space-y-2">
                                         <label htmlFor="kode_klasifikasi" className="text-sm font-medium">
                                             Kode Klasifikasi
                                         </label>
@@ -85,7 +121,8 @@ export default function ClassificationsEdit({ classification }: { classification
                                             type="text"
                                             value={data.kode_klasifikasi}
                                             onChange={(e) => setData('kode_klasifikasi', e.target.value)}
-                                            className="border-input bg-background ring-offset-background placeholder:text-muted-foreground flex h-10 w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                            disabled={!isRoot}
+                                            className="border-input bg-background ring-offset-background placeholder:text-muted-foreground flex h-10 w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
                                         />
                                         {errors.kode_klasifikasi && (
                                             <p className="flex items-center gap-1 text-xs text-red-500">

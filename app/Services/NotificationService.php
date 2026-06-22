@@ -347,6 +347,18 @@ class NotificationService
         }
     }
 
+    public function vitalArchiveRegistered($register): void
+    {
+        $archiveTitle = $register->archive?->judul ?? 'Arsip';
+        $this->sendToPermission(
+            'vital_archives.verify',
+            'vital_archive.registered',
+            "Registrasi arsip vital baru untuk \"{$archiveTitle}\" perlu diverifikasi.",
+            "/admin/vital-archives/{$register->id}",
+            'vital_archive',
+        );
+    }
+
     public function dispositionCreated(Disposition $disposition): void
     {
         $letterInfo = $disposition->incomingLetter?->perihal ?? $disposition->instruksi ?? 'Disposisi';
