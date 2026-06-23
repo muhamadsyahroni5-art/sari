@@ -90,7 +90,7 @@ class GuardedArchiveController extends Controller
 
         return Inertia::render('admin/guarded-archives/create', [
             'archives' => $archives,
-            'unitsList' => Unit::where('status', true)->get(['kode_unit', 'nama_unit']),
+            'unitsList' => Unit::where('status', 'aktif')->get(['kode_unit', 'nama_unit']),
             'userUnit' => $userUnit ? ['kode_unit' => $userUnit->kode_unit, 'nama_unit' => $userUnit->nama_unit] : null,
         ]);
     }
@@ -147,7 +147,7 @@ class GuardedArchiveController extends Controller
 
         return Inertia::render('admin/guarded-archives/edit', [
             'archive' => $guardedArchive->load('archive'),
-            'unitsList' => Unit::where('status', true)->get(['kode_unit', 'nama_unit']),
+            'unitsList' => Unit::where('status', 'aktif')->get(['kode_unit', 'nama_unit']),
             'userUnit' => $userUnit ? ['kode_unit' => $userUnit->kode_unit, 'nama_unit' => $userUnit->nama_unit] : null,
         ]);
     }

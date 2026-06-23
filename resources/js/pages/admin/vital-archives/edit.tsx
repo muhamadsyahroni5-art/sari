@@ -20,7 +20,7 @@ const protectionMethods = [
 
 import { AlertCircle } from 'lucide-react';
 
-export default function VitalArchivesEdit({ register, unitsList, userUnit, isPetugasPengolah = false }: { register: any; unitsList: { kode_unit: string; nama_unit: string }[]; userUnit?: { kode_unit: string; nama_unit: string } | null; isPetugasPengolah?: boolean }) {
+export default function VitalArchivesEdit({ register, unitsList, userUnit, canChangeUnit = false }: { register: any; unitsList: { kode_unit: string; nama_unit: string }[]; userUnit?: { kode_unit: string; nama_unit: string } | null; canChangeUnit?: boolean }) {
     const { data, setData, put, processing, errors } = useForm({
         nomor_urut: register.nomor_urut,
         jenis_item_series: register.jenis_item_series,
@@ -29,7 +29,7 @@ export default function VitalArchivesEdit({ register, unitsList, userUnit, isPet
         kurun_waktu_awal: register.kurun_waktu_awal ?? '',
         kurun_waktu_akhir: register.kurun_waktu_akhir ?? '',
         jangka_simpan: register.jangka_simpan ?? '',
-        unit_pengolah: userUnit?.kode_unit ?? register.unit_pengolah ?? '',
+        unit_pengolah: register.unit_pengolah ?? userUnit?.kode_unit ?? '',
         status_hukum: register.status_hukum ?? '',
         lokasi_fisik_register: register.lokasi_fisik_register ?? '',
         sarana_simpan: register.sarana_simpan ?? '',
@@ -85,7 +85,7 @@ export default function VitalArchivesEdit({ register, unitsList, userUnit, isPet
 
                 <FlashMessages />
 
-                {isPetugasPengolah && (
+                {!canChangeUnit && (
                     <div className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/5 p-4 text-sm">
                         <AlertCircle className="mt-0.5 size-5 shrink-0 text-warning" />
                         <div>
@@ -175,7 +175,14 @@ export default function VitalArchivesEdit({ register, unitsList, userUnit, isPet
                                     <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-3">
                                         <div className="space-y-2">
                                             {label('Unit Pengolah', true)}
-                                            {userUnit ? (
+                                            {canChangeUnit ? (
+                                                <select value={data.unit_pengolah} onChange={(e) => setData('unit_pengolah', e.target.value)} className={inputClass(errors.unit_pengolah)} required>
+                                                    <option value="">-- Pilih Unit --</option>
+                                                    {unitsList.map((u) => (
+                                                        <option key={u.kode_unit} value={u.kode_unit}>{u.nama_unit}</option>
+                                                    ))}
+                                                </select>
+                                            ) : userUnit ? (
                                                 <div className="bg-muted flex items-center gap-2 rounded-md border px-3 py-2.5 text-sm">
                                                     <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium">{userUnit.nama_unit}</span>
                                                     <span className="text-muted-foreground text-xs">(otomatis dari unit Anda)</span>

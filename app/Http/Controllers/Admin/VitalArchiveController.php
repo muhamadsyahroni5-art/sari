@@ -40,7 +40,9 @@ class VitalArchiveController extends Controller
                     ->orWhere('jenis_item_series', 'like', "%{$search}%")
                     ->orWhere('unit_pengolah', 'like', "%{$search}%")
                     ->orWhere('status_hukum', 'like', "%{$search}%")
-                    ->orWhereHas('archive', fn ($q) => $q->where('judul_arsip', 'like', "%{$search}%"));
+                    ->orWhereHas('archive', fn ($aq) => $aq->where('judul_arsip', 'like', "%{$search}%")
+                        ->orWhere('tahun', 'like', "%{$search}%")
+                        ->orWhereHas('classification', fn ($cq) => $cq->where('nama_klasifikasi', 'like', "%{$search}%")));
             });
         }
 
@@ -95,7 +97,7 @@ class VitalArchiveController extends Controller
 
         return Inertia::render('admin/vital-archives/create', [
             'archives' => $archives,
-            'unitsList' => Unit::where('status', true)->get(['kode_unit', 'nama_unit']),
+            'unitsList' => Unit::where('status', 'aktif')->get(['kode_unit', 'nama_unit']),
             'userUnit' => $userUnit ? ['kode_unit' => $userUnit->kode_unit, 'nama_unit' => $userUnit->nama_unit] : null,
             'selectedArchiveId' => $request->integer('archive_id') ?: null,
         ]);
@@ -171,15 +173,15 @@ class VitalArchiveController extends Controller
     {
         $this->authorize('update', $vitalArchiveRegister);
 
-        $userUnit = auth()->user()->unit;
-
         $user = Auth::user();
+
+        $userUnit = $user->unit;
 
         return Inertia::render('admin/vital-archives/edit', [
             'register' => $vitalArchiveRegister->load('archive'),
-            'unitsList' => Unit::where('status', true)->get(['kode_unit', 'nama_unit']),
+            'unitsList' => Unit::where('status', 'aktif')->get(['kode_unit', 'nama_unit']),
             'userUnit' => $userUnit ? ['kode_unit' => $userUnit->kode_unit, 'nama_unit' => $userUnit->nama_unit] : null,
-            'isPetugasPengolah' => $user->hasRole('petugas_pengolah'),
+            'canChangeUnit' => $user->can('archives.view_all'),
         ]);
     }
 
@@ -190,8 +192,10 @@ class VitalArchiveController extends Controller
         $user = Auth::user();
         $data = $request->validated();
 
-        if ($unit = $user->unit) {
-            $data['unit_pengolah'] = $unit->kode_unit;
+        if (! $user->can('archives.view_all')) {
+            if ($unit = $user->unit) {
+                $data['unit_pengolah'] = $unit->kode_unit;
+            }
         }
 
         if ($user->hasRole('petugas_pengolah')) {

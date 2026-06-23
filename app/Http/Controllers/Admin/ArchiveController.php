@@ -65,7 +65,10 @@ class ArchiveController extends Controller
         if ($search = request('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('nomor_arsip', 'like', "%{$search}%")
-                    ->orWhere('judul_arsip', 'like', "%{$search}%");
+                    ->orWhere('judul_arsip', 'like', "%{$search}%")
+                    ->orWhere('tahun', 'like', "%{$search}%")
+                    ->orWhereHas('classification', fn ($cq) => $cq->where('nama_klasifikasi', 'like', "%{$search}%"))
+                    ->orWhereHas('unit', fn ($uq) => $uq->where('nama_unit', 'like', "%{$search}%"));
             });
         }
 
@@ -103,7 +106,10 @@ class ArchiveController extends Controller
         if ($search = request('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('nomor_arsip', 'like', "%{$search}%")
-                    ->orWhere('judul_arsip', 'like', "%{$search}%");
+                    ->orWhere('judul_arsip', 'like', "%{$search}%")
+                    ->orWhere('tahun', 'like', "%{$search}%")
+                    ->orWhereHas('classification', fn ($cq) => $cq->where('nama_klasifikasi', 'like', "%{$search}%"))
+                    ->orWhereHas('unit', fn ($uq) => $uq->where('nama_unit', 'like', "%{$search}%"));
             });
         }
 
@@ -137,7 +143,10 @@ class ArchiveController extends Controller
         if ($search = request('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('nomor_arsip', 'like', "%{$search}%")
-                    ->orWhere('judul_arsip', 'like', "%{$search}%");
+                    ->orWhere('judul_arsip', 'like', "%{$search}%")
+                    ->orWhere('tahun', 'like', "%{$search}%")
+                    ->orWhereHas('classification', fn ($cq) => $cq->where('nama_klasifikasi', 'like', "%{$search}%"))
+                    ->orWhereHas('unit', fn ($uq) => $uq->where('nama_unit', 'like', "%{$search}%"));
             });
         }
 
