@@ -29,9 +29,9 @@ class DashboardService
     public function getExecutiveSummary(): array
     {
         return [
-            'total_archives' => Archive::count(),
-            'active_archives' => Archive::where('status', ArchiveStatus::Active->value)->count(),
-            'inactive_archives' => Archive::where('status', ArchiveStatus::Inactive->value)->count(),
+            'total_archives' => Archive::visibleForUser()->count(),
+            'active_archives' => Archive::visibleForUser()->where('status', ArchiveStatus::Active->value)->count(),
+            'inactive_archives' => Archive::visibleForUser()->where('status', ArchiveStatus::Inactive->value)->count(),
             'digitizations' => Digitization::count(),
             'pending_qc' => Digitization::where('status', DigitizationStatus::Qc->value)->count(),
             'active_borrows' => ArchiveBorrow::where('status', BorrowStatus::Borrowed->value)->count(),
@@ -40,23 +40,23 @@ class DashboardService
             'pending_disposals' => ArchiveDisposal::whereIn('status', [DisposalStatus::Proposed->value, DisposalStatus::Reviewed->value])->count(),
             'incoming_letters_today' => IncomingLetter::whereDate('created_at', today())->count(),
             'outgoing_letters_today' => OutgoingLetter::whereDate('created_at', today())->count(),
-            'vital_archives' => VitalArchiveRegister::count(),
-            'guarded_archives' => GuardedArchive::count(),
+            'vital_archives' => VitalArchiveRegister::visibleForUser()->count(),
+            'guarded_archives' => GuardedArchive::visibleForUser()->count(),
         ];
     }
 
     public function getArchiveStats(): array
     {
         return [
-            'by_status' => Archive::selectRaw('status, count(*) as total')
+            'by_status' => Archive::visibleForUser()->selectRaw('status, count(*) as total')
                 ->groupBy('status')
                 ->pluck('total', 'status')
                 ->toArray(),
-            'by_unit' => Archive::selectRaw('kode_unit, count(*) as total')
+            'by_unit' => Archive::visibleForUser()->selectRaw('kode_unit, count(*) as total')
                 ->groupBy('kode_unit')
                 ->pluck('total', 'kode_unit')
                 ->toArray(),
-            'by_year' => Archive::selectRaw('tahun, count(*) as total')
+            'by_year' => Archive::visibleForUser()->selectRaw('tahun, count(*) as total')
                 ->groupBy('tahun')
                 ->orderBy('tahun')
                 ->pluck('total', 'tahun')
@@ -73,11 +73,17 @@ class DashboardService
             : "DATE_FORMAT($column, '%Y-%m')";
     }
 
-    private function monthlyCounts(string $modelClass, int $months = 12, ?string $dateField = 'created_at'): array
+    private function monthlyCounts(string $modelClass, int $months = 12, ?string $dateField = 'created_at', ?\Closure $scopeCallback = null): array
     {
         $start = Carbon::now()->subMonths($months - 1)->startOfMonth();
 
-        $records = $modelClass::where($dateField, '>=', $start)
+        $query = $modelClass::where($dateField, '>=', $start);
+
+        if ($scopeCallback) {
+            $scopeCallback($query);
+        }
+
+        $records = $query
             ->selectRaw($this->dateFormatSql($dateField).' as month, count(*) as total')
             ->groupBy('month')
             ->orderBy('month')
@@ -97,7 +103,7 @@ class DashboardService
 
     public function getMonthlyArchiveTrend(int $months = 12): array
     {
-        return $this->monthlyCounts(Archive::class, $months);
+        return $this->monthlyCounts(Archive::class, $months, 'created_at', fn ($q) => $q->visibleForUser());
     }
 
     public function getMonthlyDigitizationTrend(int $months = 12): array
@@ -142,7 +148,7 @@ class DashboardService
 
     public function getStorageInfo(): array
     {
-        $totalArchives = Archive::count();
+        $totalArchives = Archive::visibleForUser()->count();
         $totalFiles = ArchiveFile::distinct('archive_id')->count('archive_id');
         $totalFileSize = ArchiveFile::sum('file_size') ?? 0;
         $digitalPercentage = $totalArchives > 0
@@ -167,7 +173,7 @@ class DashboardService
 
     public function getTopUnits(int $limit = 5): array
     {
-        return Archive::selectRaw('archives.kode_unit, units.nama_unit, count(*) as total')
+        return Archive::visibleForUser()->selectRaw('archives.kode_unit, units.nama_unit, count(*) as total')
             ->join('units', 'units.kode_unit', '=', 'archives.kode_unit')
             ->groupBy('archives.kode_unit', 'units.nama_unit')
             ->orderByDesc('total')
@@ -190,8 +196,11 @@ class DashboardService
 
     public function getTopClassifications(int $limit = 5): array
     {
+        $user = auth()->user();
+
         return ArchiveClassification::selectRaw('archive_classifications.nama_klasifikasi, count(*) as total')
             ->join('archives', 'archives.kode_klasifikasi', '=', 'archive_classifications.kode_klasifikasi')
+            ->when($user && ! $user->can('archives.view_all'), fn ($q) => $q->where('archives.kode_unit', $user->kode_unit))
             ->groupBy('archive_classifications.id', 'archive_classifications.nama_klasifikasi')
             ->orderByDesc('total')
             ->limit($limit)
@@ -201,8 +210,11 @@ class DashboardService
 
     public function getSecurityLevelDistribution(): array
     {
+        $user = auth()->user();
+
         $raw = SecurityLevel::selectRaw('security_levels.nama_tingkat, count(archives.id) as total')
             ->leftJoin('archives', 'archives.security_level_id', '=', 'security_levels.id')
+            ->when($user && ! $user->can('archives.view_all'), fn ($q) => $q->where('archives.kode_unit', $user->kode_unit))
             ->groupBy('security_levels.id', 'security_levels.nama_tingkat')
             ->orderByDesc('total')
             ->pluck('total', 'nama_tingkat');
@@ -238,7 +250,7 @@ class DashboardService
     {
         $now = Carbon::now()->year;
 
-        $archives = Archive::whereNotNull('retention_schedule_id')
+        $archives = Archive::visibleForUser()->whereNotNull('retention_schedule_id')
             ->whereNotNull('tahun')
             ->with('retentionSchedule')
             ->orderBy('tahun', 'desc')
@@ -306,10 +318,13 @@ class DashboardService
 
     public function getDigitalPerUnit(): array
     {
-        $units = Unit::whereHas('archives')->withCount('archives')->get();
+        $units = Unit::whereHas('archives', fn ($q) => $q->visibleForUser())->withCount(['archives' => fn ($q) => $q->visibleForUser()])->get();
+
+        $user = auth()->user();
 
         $digitalCounts = ArchiveFile::selectRaw('archives.kode_unit, count(distinct archive_files.archive_id) as total')
             ->join('archives', 'archive_files.archive_id', '=', 'archives.id')
+            ->when($user && ! $user->can('archives.view_all'), fn ($q) => $q->where('archives.kode_unit', $user->kode_unit))
             ->groupBy('archives.kode_unit')
             ->pluck('total', 'kode_unit');
 
@@ -335,8 +350,8 @@ class DashboardService
 
     public function getVerificationProgress(): array
     {
-        $total = Archive::count();
-        $verified = Archive::whereNotNull('verified_by')->count();
+        $total = Archive::visibleForUser()->count();
+        $verified = Archive::visibleForUser()->whereNotNull('verified_by')->count();
         $pending = $total - $verified;
 
         return [
@@ -352,13 +367,13 @@ class DashboardService
     public function getVitalArchiveStats(): array
     {
         return [
-            'total' => VitalArchiveRegister::count(),
-            'verified' => VitalArchiveRegister::whereNotNull('verified_by')->count(),
-            'pending' => VitalArchiveRegister::whereNull('verified_by')->count(),
-            'upcoming_evaluations' => VitalArchiveRegister::whereNotNull('tgl_evaluasi_berikutnya')
+            'total' => VitalArchiveRegister::visibleForUser()->count(),
+            'verified' => VitalArchiveRegister::visibleForUser()->whereNotNull('verified_by')->count(),
+            'pending' => VitalArchiveRegister::visibleForUser()->whereNull('verified_by')->count(),
+            'upcoming_evaluations' => VitalArchiveRegister::visibleForUser()->whereNotNull('tgl_evaluasi_berikutnya')
                 ->where('tgl_evaluasi_berikutnya', '<=', now()->addMonths(3))
                 ->count(),
-            'per_unit' => VitalArchiveRegister::selectRaw('unit_pengolah, count(*) as total')
+            'per_unit' => VitalArchiveRegister::visibleForUser()->selectRaw('unit_pengolah, count(*) as total')
                 ->groupBy('unit_pengolah')
                 ->pluck('total', 'unit_pengolah')
                 ->toArray(),
@@ -368,12 +383,12 @@ class DashboardService
     public function getGuardedArchiveStats(): array
     {
         return [
-            'total' => GuardedArchive::count(),
-            'by_status' => GuardedArchive::selectRaw('status, count(*) as total')
+            'total' => GuardedArchive::visibleForUser()->count(),
+            'by_status' => GuardedArchive::visibleForUser()->selectRaw('status, count(*) as total')
                 ->groupBy('status')
                 ->pluck('total', 'status')
                 ->toArray(),
-            'by_kategori' => GuardedArchive::selectRaw('kategori, count(*) as total')
+            'by_kategori' => GuardedArchive::visibleForUser()->selectRaw('kategori, count(*) as total')
                 ->groupBy('kategori')
                 ->pluck('total', 'kategori')
                 ->toArray(),
@@ -382,13 +397,13 @@ class DashboardService
 
     public function getKma609ComplianceRate(): array
     {
-        $totalVital = VitalArchiveRegister::count();
-        $totalVitalWithEval = VitalArchiveRegister::whereNotNull('tgl_evaluasi_terakhir')->count();
-        $totalVitalWithProtection = VitalArchiveRegister::whereNotNull('metode_pelindungan')->count();
+        $totalVital = VitalArchiveRegister::visibleForUser()->count();
+        $totalVitalWithEval = VitalArchiveRegister::visibleForUser()->whereNotNull('tgl_evaluasi_terakhir')->count();
+        $totalVitalWithProtection = VitalArchiveRegister::visibleForUser()->whereNotNull('metode_pelindungan')->count();
 
-        $totalGuarded = GuardedArchive::count();
-        $totalGuardedFiled = GuardedArchive::where('status', GuardedArchiveStatus::Filed)->count();
-        $totalGuardedReported = GuardedArchive::where('status', GuardedArchiveStatus::Reported)->count();
+        $totalGuarded = GuardedArchive::visibleForUser()->count();
+        $totalGuardedFiled = GuardedArchive::visibleForUser()->where('status', GuardedArchiveStatus::Filed)->count();
+        $totalGuardedReported = GuardedArchive::visibleForUser()->where('status', GuardedArchiveStatus::Reported)->count();
 
         $total = $totalVital + $totalGuarded;
         $completed = $totalVitalWithEval + $totalGuardedFiled;

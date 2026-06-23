@@ -76,7 +76,7 @@ class DisposalController extends Controller
 
     public function create()
     {
-        $archives = Archive::with('retentionSchedule')
+        $archives = Archive::visibleForUser()->with('retentionSchedule')
             ->where('status', ArchiveStatus::Inactive)
             ->whereDoesntHave('vitalRegister')
             ->get()

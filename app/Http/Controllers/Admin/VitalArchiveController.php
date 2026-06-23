@@ -31,7 +31,7 @@ class VitalArchiveController extends Controller
     {
         $this->authorize('viewAny', VitalArchiveRegister::class);
 
-        $query = VitalArchiveRegister::select(['id', 'archive_id', 'nomor_register', 'nomor_urut', 'jenis_item_series', 'unit_pengolah', 'status_hukum', 'media_simpan', 'verified_at', 'tgl_evaluasi_berikutnya', 'created_at', 'verified_by', 'created_by'])
+        $query = VitalArchiveRegister::visibleForUser()->select(['id', 'archive_id', 'nomor_register', 'nomor_urut', 'jenis_item_series', 'unit_pengolah', 'status_hukum', 'media_simpan', 'verified_at', 'tgl_evaluasi_berikutnya', 'created_at', 'verified_by', 'created_by'])
             ->with(['archive' => fn ($q) => $q->select(['id', 'judul_arsip', 'nomor_arsip', 'kode_klasifikasi', 'kode_unit', 'security_level_id']), 'archive.classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'archive.unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'archive.securityLevel' => fn ($q) => $q->select(['id', 'nama_tingkat']), 'verifier' => fn ($q) => $q->select(['id', 'name'])]);
 
         if ($search = $request->get('search')) {
@@ -54,7 +54,7 @@ class VitalArchiveController extends Controller
 
         $registers = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
-        $stats = VitalArchiveRegister::selectRaw('
+        $stats = VitalArchiveRegister::visibleForUser()->selectRaw('
             count(*) as total,
             sum(case when verified_at is not null then 1 else 0 end) as verified,
             sum(case when verified_at is null then 1 else 0 end) as pending,
@@ -72,7 +72,7 @@ class VitalArchiveController extends Controller
     {
         $this->authorize('create', VitalArchiveRegister::class);
 
-        $archives = Archive::select(['id', 'nomor_arsip', 'judul_arsip', 'kode_klasifikasi', 'kode_unit', 'lokasi_fisik', 'storage_location_id', 'retention_schedule_id', 'tahun', 'jumlah_berkas', 'satuan'])
+        $archives = Archive::visibleForUser()->select(['id', 'nomor_arsip', 'judul_arsip', 'kode_klasifikasi', 'kode_unit', 'lokasi_fisik', 'storage_location_id', 'retention_schedule_id', 'tahun', 'jumlah_berkas', 'satuan'])
             ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'storageLocation' => fn ($q) => $q->select(['id', 'ruang', 'rak', 'box', 'map'])])
             ->where('status', ArchiveStatus::Active)
             ->whereDoesntHave('vitalRegister')

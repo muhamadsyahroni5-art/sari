@@ -88,7 +88,7 @@ class ArchiveController extends Controller
             'filters' => request()->only(['search', 'status', 'unit', 'tahun']),
             'stats' => $this->archiveStats(),
             'unitsList' => Unit::where('status', 'aktif')->orderBy('nama_unit')->get(['kode_unit', 'nama_unit']),
-            'tahunList' => Archive::select('tahun')->distinct()->orderBy('tahun', 'desc')->pluck('tahun'),
+            'tahunList' => Archive::visibleForUser()->select('tahun')->distinct()->orderBy('tahun', 'desc')->pluck('tahun'),
         ]);
     }
 
@@ -122,7 +122,7 @@ class ArchiveController extends Controller
             'filters' => request()->only(['search', 'unit', 'tahun']),
             'stats' => $this->archiveStats(),
             'unitsList' => Unit::where('status', 'aktif')->orderBy('nama_unit')->get(['kode_unit', 'nama_unit']),
-            'tahunList' => Archive::select('tahun')->distinct()->orderBy('tahun', 'desc')->pluck('tahun'),
+            'tahunList' => Archive::visibleForUser()->select('tahun')->distinct()->orderBy('tahun', 'desc')->pluck('tahun'),
         ]);
     }
 
@@ -156,7 +156,7 @@ class ArchiveController extends Controller
             'filters' => request()->only(['search', 'unit', 'tahun']),
             'stats' => $this->archiveStats(),
             'unitsList' => Unit::where('status', 'aktif')->orderBy('nama_unit')->get(['kode_unit', 'nama_unit']),
-            'tahunList' => Archive::select('tahun')->distinct()->orderBy('tahun', 'desc')->pluck('tahun'),
+            'tahunList' => Archive::visibleForUser()->select('tahun')->distinct()->orderBy('tahun', 'desc')->pluck('tahun'),
         ]);
     }
 
@@ -449,14 +449,7 @@ class ArchiveController extends Controller
 
     private function applyArchiveVisibilityScope($query)
     {
-        $user = auth()->user();
-
-        if (! $user->can('archives.view_all')) {
-            $query->where(function ($q) use ($user) {
-                $q->where('kode_unit', $user->kode_unit)
-                    ->orWhere('created_by', $user->id);
-            });
-        }
+        $query->visibleForUser();
     }
 
     private function archiveStats(): array

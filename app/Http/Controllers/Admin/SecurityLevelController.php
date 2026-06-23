@@ -54,8 +54,8 @@ class SecurityLevelController extends Controller
     public function show(SecurityLevel $securityLevel)
     {
         $this->authorize('view', $securityLevel);
-        $archiveCount = $securityLevel->archives()->count();
-        $archives = $securityLevel->archives()->latest()->take(10)->get();
+        $archiveCount = $securityLevel->archives()->visibleForUser()->count();
+        $archives = $securityLevel->archives()->visibleForUser()->latest()->take(10)->get();
 
         return Inertia::render('admin/security-levels/show', [
             'securityLevel' => $securityLevel,

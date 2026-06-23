@@ -24,7 +24,7 @@ class ArchivePolicy
                 return true;
             }
 
-            return $user->kode_unit === $archive->kode_unit || $user->id === $archive->created_by;
+            return $user->kode_unit === $archive->kode_unit;
         }
 
         return false;

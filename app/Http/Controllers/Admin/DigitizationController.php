@@ -62,7 +62,7 @@ class DigitizationController extends Controller
     public function create()
     {
         return Inertia::render('admin/digitizations/create', [
-            'archives' => Archive::select('id', 'nomor_arsip', 'judul_arsip')->get(),
+            'archives' => Archive::visibleForUser()->select('id', 'nomor_arsip', 'judul_arsip')->get(),
         ]);
     }
 
@@ -94,7 +94,7 @@ class DigitizationController extends Controller
 
         return Inertia::render('admin/digitizations/edit', [
             'digitization' => $digitization,
-            'archives' => Archive::select('id', 'nomor_arsip', 'judul_arsip')->get(),
+            'archives' => Archive::visibleForUser()->select('id', 'nomor_arsip', 'judul_arsip')->get(),
         ]);
     }
 

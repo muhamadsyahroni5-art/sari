@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\GuardedArchiveCategory;
 use App\Enums\GuardedArchiveStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -49,6 +50,11 @@ class GuardedArchive extends Model
         return $this->belongsTo(Archive::class);
     }
 
+    public function unit()
+    {
+        return $this->belongsTo(Unit::class, 'unit_pengolah', 'kode_unit');
+    }
+
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -57,5 +63,16 @@ class GuardedArchive extends Model
     public function updatedBy()
     {
         return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function scopeVisibleForUser(Builder $query, ?User $user = null): Builder
+    {
+        $user = $user ?? auth()->user();
+
+        if ($user && ! $user->can('archives.view_all')) {
+            $query->where('unit_pengolah', $user->kode_unit);
+        }
+
+        return $query;
     }
 }

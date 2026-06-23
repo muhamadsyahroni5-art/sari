@@ -50,8 +50,8 @@ class StorageLocationController extends Controller
     public function show(StorageLocation $storageLocation)
     {
         $this->authorize('view', $storageLocation);
-        $archiveCount = $storageLocation->archives()->count();
-        $archives = $storageLocation->archives()->latest()->take(10)->get();
+        $archiveCount = $storageLocation->archives()->visibleForUser()->count();
+        $archives = $storageLocation->archives()->visibleForUser()->latest()->take(10)->get();
 
         return Inertia::render('admin/storage-locations/show', [
             'location' => $storageLocation,

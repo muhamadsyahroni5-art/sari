@@ -173,7 +173,7 @@ class ReportController extends Controller
         } : null;
 
         return match ($type) {
-            'archives' => Archive::select(['nomor_arsip', 'judul_arsip', 'kode_klasifikasi', 'kode_unit', 'status', 'tahun'])
+            'archives' => Archive::visibleForUser()->select(['nomor_arsip', 'judul_arsip', 'kode_klasifikasi', 'kode_unit', 'status', 'tahun'])
                 ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit'])])
                 ->when($archiveFilter, fn ($q) => $q->whereIn('status', $archiveFilter))
                 ->when($dateFrom, fn ($q) => $q->whereDate('created_at', '>=', $dateFrom))

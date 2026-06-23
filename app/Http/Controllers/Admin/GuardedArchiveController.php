@@ -72,7 +72,7 @@ class GuardedArchiveController extends Controller
     {
         $this->authorize('create', GuardedArchive::class);
 
-        $archives = Archive::select(['id', 'nomor_arsip', 'judul_arsip', 'kode_klasifikasi', 'kode_unit'])
+        $archives = Archive::visibleForUser()->select(['id', 'nomor_arsip', 'judul_arsip', 'kode_klasifikasi', 'kode_unit'])
             ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit'])])
             ->whereDoesntHave('guardedArchive')
             ->where('status', ArchiveStatus::Active)

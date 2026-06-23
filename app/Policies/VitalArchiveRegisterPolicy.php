@@ -14,7 +14,15 @@ class VitalArchiveRegisterPolicy
 
     public function view(User $user, VitalArchiveRegister $register): bool
     {
-        return $user->can('vital_archives.view');
+        if (! $user->can('vital_archives.view')) {
+            return false;
+        }
+
+        if ($user->can('archives.view_all')) {
+            return true;
+        }
+
+        return $user->kode_unit === $register->unit_pengolah;
     }
 
     public function create(User $user): bool

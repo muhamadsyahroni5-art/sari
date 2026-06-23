@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ArchiveStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -139,5 +140,16 @@ class Archive extends Model
     public function scopeByClassification($query, $kodeKlasifikasi)
     {
         return $query->where('kode_klasifikasi', $kodeKlasifikasi);
+    }
+
+    public function scopeVisibleForUser(Builder $query, ?User $user = null): Builder
+    {
+        $user = $user ?? auth()->user();
+
+        if ($user && ! $user->can('archives.view_all')) {
+            $query->where('kode_unit', $user->kode_unit);
+        }
+
+        return $query;
     }
 }

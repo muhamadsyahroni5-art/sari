@@ -44,8 +44,8 @@ class TagController extends Controller
     public function show(ArchiveTag $archiveTag)
     {
         $this->authorize('view', $archiveTag);
-        $archiveCount = $archiveTag->archives()->count();
-        $archives = $archiveTag->archives()->select(['archives.id', 'judul_arsip', 'nomor_arsip', 'kode_klasifikasi', 'kode_unit', 'tahun'])
+        $archiveCount = $archiveTag->archives()->visibleForUser()->count();
+        $archives = $archiveTag->archives()->visibleForUser()->select(['archives.id', 'judul_arsip', 'nomor_arsip', 'kode_klasifikasi', 'kode_unit', 'tahun'])
             ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit'])])
             ->latest('archives.created_at')->take(10)->get();
 
