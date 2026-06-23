@@ -163,7 +163,7 @@ class SettingController extends Controller
         Artisan::call('config:clear');
         Artisan::call('view:clear');
 
-        $this->activityLog->log('clear_cache', 'settings', new Setting, 'Application cache cleared');
+        $this->activityLog->log('clear_cache', 'settings', null, 'Application cache cleared');
 
         return back()->with('success', 'Cache berhasil dibersihkan');
     }
