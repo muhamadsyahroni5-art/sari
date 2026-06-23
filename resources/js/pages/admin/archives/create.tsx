@@ -530,13 +530,14 @@ export default function ArchivesCreate({
                         <div className="p-6">
                             <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-4">
                                 <div className="space-y-2 lg:col-span-2">
-                                    {label('Lokasi Penyimpanan')}
+                                    {label('Lokasi Penyimpanan', true)}
                                     <div className="flex items-start gap-2">
                                         <select
                                             id="storage_location_id"
                                             value={formData.storage_location_id}
                                             onChange={(e) => updateField('storage_location_id', e.target.value)}
                                             className={inputClass(errors.storage_location_id)}
+                                            required
                                         >
                                             <option value="">Pilih lokasi</option>
                                             {storageLocationOptions}
@@ -551,26 +552,29 @@ export default function ArchivesCreate({
                                     {errorMsg(errors.storage_location_id)}
                                 </div>
                                 <div className="space-y-2">
-                                    {label('Jml')}
+                                    {label('Jumlah', true)}
                                     <input
                                         id="jumlah_berkas"
                                         type="number"
-                                        min={0}
+                                        min={1}
                                         value={formData.jumlah_berkas}
                                         onChange={(e) => updateField('jumlah_berkas', e.target.value)}
                                         className={inputClass(errors.jumlah_berkas)}
-                                        placeholder="0"
+                                        placeholder="1"
+                                        required
                                     />
                                     {errorMsg(errors.jumlah_berkas)}
                                 </div>
                                 <div className="space-y-2">
-                                    {label('Satuan')}
+                                    {label('Satuan', true)}
                                     <select
                                         id="satuan"
                                         value={formData.satuan}
                                         onChange={(e) => updateField('satuan', e.target.value)}
                                         className={inputClass(errors.satuan)}
+                                        required
                                     >
+                                        <option value="">Pilih satuan</option>
                                         <option value="berkas">Berkas</option>
                                         <option value="dokumen">Dokumen</option>
                                         <option value="foto">Foto</option>

@@ -589,7 +589,7 @@ export default function ArchivesEdit({
                             <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-4">
                                 <div className="space-y-2 lg:col-span-2">
                                     <label htmlFor="storage_location_id" className="text-sm font-medium">
-                                        Lokasi Penyimpanan
+                                        Lokasi Penyimpanan <span className="text-error">*</span>
                                     </label>
                                     <div className="flex items-start gap-2">
                                         <select
@@ -597,6 +597,7 @@ export default function ArchivesEdit({
                                             value={data.storage_location_id}
                                             onChange={(e) => setData('storage_location_id', e.target.value)}
                                             className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                            required
                                         >
                                             <option value="">Pilih lokasi</option>
                                             {storageLocationOptions}
@@ -617,16 +618,17 @@ export default function ArchivesEdit({
                                 </div>
                                 <div className="space-y-2">
                                     <label htmlFor="jumlah_berkas" className="text-sm font-medium">
-                                        Jml
+                                        Jumlah <span className="text-error">*</span>
                                     </label>
                                     <input
                                         id="jumlah_berkas"
                                         type="number"
-                                        min={0}
+                                        min={1}
                                         value={data.jumlah_berkas}
                                         onChange={(e) => setData('jumlah_berkas', e.target.value)}
                                         className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-                                        placeholder="0"
+                                        placeholder="1"
+                                        required
                                     />
                                     {errors.jumlah_berkas && (
                                         <p className="flex items-center gap-1 text-xs text-red-500">
@@ -637,14 +639,16 @@ export default function ArchivesEdit({
                                 </div>
                                 <div className="space-y-2">
                                     <label htmlFor="satuan" className="text-sm font-medium">
-                                        Satuan
+                                        Satuan <span className="text-error">*</span>
                                     </label>
                                     <select
                                         id="satuan"
                                         value={data.satuan}
                                         onChange={(e) => setData('satuan', e.target.value)}
                                         className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                        required
                                     >
+                                        <option value="">Pilih satuan</option>
                                         <option value="berkas">Berkas</option>
                                         <option value="dokumen">Dokumen</option>
                                         <option value="foto">Foto</option>

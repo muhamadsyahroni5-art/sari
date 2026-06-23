@@ -25,10 +25,10 @@ class UpdateArchiveRequest extends FormRequest
             'kode_unit' => ['required', 'string', 'exists:units,kode_unit'],
             'security_level_id' => ['required', 'exists:security_levels,id'],
             'status' => ['required', 'string', 'in:draft,active,inactive'],
-            'storage_location_id' => ['nullable', 'exists:storage_locations,id'],
+            'storage_location_id' => ['required', 'exists:storage_locations,id'],
             'retention_schedule_id' => ['nullable', 'exists:retention_schedules,id'],
-            'jumlah_berkas' => ['nullable', 'integer', 'min:0'],
-            'satuan' => ['nullable', 'string', 'max:50'],
+            'jumlah_berkas' => ['required', 'integer', 'min:1'],
+            'satuan' => ['required', 'string', 'max:50'],
             'keterangan' => ['nullable', 'string'],
         ];
     }

@@ -2,6 +2,7 @@
 
 use App\Models\Archive;
 use App\Models\SecurityLevel;
+use App\Models\StorageLocation;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -31,6 +32,7 @@ test('create form accessible', function () {
 test('archive can be stored', function () {
     $user = User::where('email', 'superadmin@siadi.test')->first();
     $securityLevel = SecurityLevel::first();
+    $location = StorageLocation::factory()->create();
 
     $response = $this->actingAs($user)->post(route('admin.archives.store'), [
         'nomor_arsip' => 'BA/2026/001',
@@ -40,7 +42,9 @@ test('archive can be stored', function () {
         'tahun' => 2026,
         'kode_unit' => 'UK-001',
         'security_level_id' => $securityLevel->id,
+        'storage_location_id' => $location->id,
         'jumlah_berkas' => 1,
+        'satuan' => 'berkas',
     ]);
 
     $response->assertRedirect(route('admin.archives.index'));
