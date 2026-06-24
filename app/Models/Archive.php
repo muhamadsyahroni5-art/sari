@@ -147,7 +147,7 @@ class Archive extends Model
         $user = $user ?? auth()->user();
 
         if ($user && ! $user->can('archives.view_all')) {
-            $query->where('kode_unit', $user->kode_unit);
+            $query->where('archives.kode_unit', $user->kode_unit);
         }
 
         return $query;
