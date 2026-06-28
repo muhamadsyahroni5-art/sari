@@ -28,8 +28,8 @@ class StoreArchiveRequest extends FormRequest
             'satuan' => ['required', 'string', 'max:50'],
             'keterangan' => ['nullable', 'string'],
             'status' => ['nullable', 'string', 'in:draft,active,aktif,inactive,inaktif'],
-            'files' => ['nullable', 'array'],
-            'files.*' => ['file', 'max:102400'],
+            'files' => ['required', 'array', 'min:1'],
+            'files.*' => ['required', 'file', 'max:102400'],
             'register_as_vital' => ['nullable', 'boolean'],
         ];
     }

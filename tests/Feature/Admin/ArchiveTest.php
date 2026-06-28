@@ -5,6 +5,7 @@ use App\Models\SecurityLevel;
 use App\Models\StorageLocation;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Http\UploadedFile;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(fn () => $this->seed(DatabaseSeeder::class));
@@ -45,6 +46,7 @@ test('archive can be stored', function () {
         'storage_location_id' => $location->id,
         'jumlah_berkas' => 1,
         'satuan' => 'berkas',
+        'files' => [UploadedFile::fake()->create('dokumen.pdf', 100)],
     ]);
 
     $response->assertRedirect(route('admin.archives.index'));

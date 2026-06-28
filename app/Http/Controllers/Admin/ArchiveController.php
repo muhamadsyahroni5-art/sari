@@ -63,13 +63,7 @@ class ArchiveController extends Controller
         $this->applyArchiveVisibilityScope($query);
 
         if ($search = request('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('nomor_arsip', 'like', "%{$search}%")
-                    ->orWhere('judul_arsip', 'like', "%{$search}%")
-                    ->orWhere('tahun', 'like', "%{$search}%")
-                    ->orWhereHas('classification', fn ($cq) => $cq->where('nama_klasifikasi', 'like', "%{$search}%"))
-                    ->orWhereHas('unit', fn ($uq) => $uq->where('nama_unit', 'like', "%{$search}%"));
-            });
+            $query->search($search);
         }
 
         if ($status = request('status')) {
@@ -104,13 +98,7 @@ class ArchiveController extends Controller
         $this->applyArchiveVisibilityScope($query);
 
         if ($search = request('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('nomor_arsip', 'like', "%{$search}%")
-                    ->orWhere('judul_arsip', 'like', "%{$search}%")
-                    ->orWhere('tahun', 'like', "%{$search}%")
-                    ->orWhereHas('classification', fn ($cq) => $cq->where('nama_klasifikasi', 'like', "%{$search}%"))
-                    ->orWhereHas('unit', fn ($uq) => $uq->where('nama_unit', 'like', "%{$search}%"));
-            });
+            $query->search($search);
         }
 
         if ($unit = request('unit')) {
@@ -141,13 +129,7 @@ class ArchiveController extends Controller
         $this->applyArchiveVisibilityScope($query);
 
         if ($search = request('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('nomor_arsip', 'like', "%{$search}%")
-                    ->orWhere('judul_arsip', 'like', "%{$search}%")
-                    ->orWhere('tahun', 'like', "%{$search}%")
-                    ->orWhereHas('classification', fn ($cq) => $cq->where('nama_klasifikasi', 'like', "%{$search}%"))
-                    ->orWhereHas('unit', fn ($uq) => $uq->where('nama_unit', 'like', "%{$search}%"));
-            });
+            $query->search($search);
         }
 
         if ($unit = request('unit')) {

@@ -333,7 +333,9 @@ class OutgoingLetterController extends Controller
         $filename = 'buku-agenda-surat-keluar-'.now()->format('Y-m-d').'.xlsx';
         $tempPath = storage_path('app/temp/'.$filename);
 
-        Storage::makeDirectory('temp');
+        if (! is_dir(storage_path('app/temp'))) {
+            mkdir(storage_path('app/temp'), 0755, true);
+        }
 
         $writer = new Writer;
         $writer->openToFile($tempPath);

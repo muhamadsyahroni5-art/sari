@@ -55,6 +55,8 @@ class RolePermissionSeeder extends Seeder
             'guarded_archives.view', 'guarded_archives.create', 'guarded_archives.update', 'guarded_archives.delete',
             'guarded_archives.filed', 'guarded_archives.report', 'guarded_archives.submit',
             'guarded_archives.export',
+            'monitoring.view',
+            'login_history.view',
         ];
 
         $now = now();
@@ -115,6 +117,8 @@ class RolePermissionSeeder extends Seeder
                 'guarded_archives.export',
                 'tags.view', 'tags.create', 'tags.update', 'tags.delete',
                 'storage_locations.view', 'storage_locations.create', 'storage_locations.update', 'storage_locations.delete',
+                'monitoring.view',
+                'login_history.view',
             ],
             'pimpinan' => [
                 'units.view', 'positions.view',

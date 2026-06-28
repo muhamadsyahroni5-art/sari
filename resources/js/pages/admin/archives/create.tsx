@@ -591,40 +591,44 @@ export default function ArchivesCreate({
                         </div>
                     </CardBox>
 
-                    <CardBox title="File Terlampir" subtitle="Lampirkan file arsip (opsional)">
+                    <CardBox title="File Terlampir" subtitle="Lampirkan file arsip">
                         <div className="p-6">
                             <div className="space-y-3">
-                                {files.length > 0 && (
-                                    <div className="mb-4 space-y-2">
-                                        {files.map((file, i) => (
-                                            <div key={i} className="bg-muted flex items-center gap-3 rounded-lg px-4 py-2.5">
-                                                <FileText className="text-muted-foreground size-4 shrink-0" />
-                                                <div className="min-w-0 flex-1">
-                                                    <p className="truncate text-sm font-medium">{file.name}</p>
-                                                    <p className="text-muted-foreground text-xs">{formatFileSize(file.size)}</p>
+                                <div className="space-y-2">
+                                    {label('File Arsip', true)}
+                                    {files.length > 0 && (
+                                        <div className="mb-2 space-y-2">
+                                            {files.map((file, i) => (
+                                                <div key={i} className="bg-muted flex items-center gap-3 rounded-lg px-4 py-2.5">
+                                                    <FileText className="text-muted-foreground size-4 shrink-0" />
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="truncate text-sm font-medium">{file.name}</p>
+                                                        <p className="text-muted-foreground text-xs">{formatFileSize(file.size)}</p>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => removeFile(i)}
+                                                        className="text-muted-foreground hover:text-error shrink-0 transition-colors"
+                                                    >
+                                                        <X className="size-4" />
+                                                    </button>
                                                 </div>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => removeFile(i)}
-                                                    className="text-muted-foreground hover:text-error shrink-0 transition-colors"
-                                                >
-                                                    <X className="size-4" />
-                                                </button>
-                                            </div>
-                                        ))}
+                                            ))}
+                                        </div>
+                                    )}
+                                    <div className="flex items-center gap-3">
+                                        <input
+                                            ref={fileInputRef}
+                                            type="file"
+                                            multiple
+                                            onChange={handleFileChange}
+                                            className="text-muted-foreground file:bg-lightprimary file:text-primary hover:file:bg-primary hover:file:text-primary-foreground block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-1.5 file:text-sm file:font-medium"
+                                        />
+                                        <Upload className="text-muted-foreground size-4 shrink-0" />
                                     </div>
-                                )}
-                                <div className="flex items-center gap-3">
-                                    <input
-                                        ref={fileInputRef}
-                                        type="file"
-                                        multiple
-                                        onChange={handleFileChange}
-                                        className="text-muted-foreground file:bg-lightprimary file:text-primary hover:file:bg-primary hover:file:text-primary-foreground block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-1.5 file:text-sm file:font-medium"
-                                    />
-                                    <Upload className="text-muted-foreground size-4 shrink-0" />
                                 </div>
                                 {errorMsg(errors.files) || errorMsg(errors['files.0'])}
+                                {!files.length && <p className="text-muted-foreground mt-1 text-xs">Wajib melampirkan minimal 1 file</p>}
                             </div>
                         </div>
                     </CardBox>

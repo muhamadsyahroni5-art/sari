@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\BackupDatabaseJob;
 use App\Models\Setting;
 use App\Services\ActivityLogService;
 use Illuminate\Http\RedirectResponse;
@@ -94,6 +95,16 @@ class SettingController extends Controller
 
     public function backup(): RedirectResponse
     {
+        $queueConnection = config('queue.default');
+
+        if ($queueConnection !== 'sync') {
+            BackupDatabaseJob::dispatch(auth()->id());
+
+            $this->activityLog->log('backup', 'settings', null, 'Database backup queued');
+
+            return back()->with('success', 'Backup sedang diproses di latar belakang. Anda akan mendapat notifikasi setelah selesai.');
+        }
+
         $filename = 'backup-'.now()->format('Y-m-d-H-i-s').'.sql';
         $path = 'backups/'.$filename;
 
@@ -177,13 +188,20 @@ class SettingController extends Controller
     {
         $config = config("database.connections.$connection");
 
+        $backupPath = $this->getBackupPath($path);
+        $backupDir = dirname($backupPath);
+
+        if (! is_dir($backupDir)) {
+            mkdir($backupDir, 0755, true);
+        }
+
         if ($config['driver'] === 'sqlite') {
             $dbPath = $config['database'];
             if ($dbPath === ':memory:') {
                 return 'SQLite in-memory database cannot be backed up via file copy';
             }
             if (file_exists($dbPath)) {
-                copy($dbPath, $this->getBackupPath($path));
+                copy($dbPath, $backupPath);
 
                 return true;
             }
@@ -192,22 +210,34 @@ class SettingController extends Controller
         }
 
         if ($config['driver'] === 'mysql') {
+            $executable = $this->findExecutable('mysqldump');
+
             $cmd = sprintf(
-                '"%s" --host=%s --port=%s --user=%s %s %s > %s',
-                $this->findExecutable('mysqldump'),
+                '%s --host=%s --port=%s --user=%s %s %s > %s 2>&1',
+                escapeshellcmd($executable),
                 escapeshellarg($config['host']),
                 escapeshellarg((string) $config['port']),
                 escapeshellarg((string) $config['username']),
                 ! empty($config['password']) ? '--password='.escapeshellarg($config['password']) : '',
                 escapeshellarg($config['database']),
-                escapeshellarg($this->getBackupPath($path))
+                escapeshellarg($backupPath)
             );
 
             $output = null;
             $resultCode = null;
             exec($cmd, $output, $resultCode);
 
-            return $resultCode === 0 ? true : implode("\n", $output);
+            if ($resultCode !== 0) {
+                return implode("\n", $output) ?: 'mysqldump command failed (exit code: '.$resultCode.')';
+            }
+
+            if (! file_exists($backupPath) || filesize($backupPath) === 0) {
+                @unlink($backupPath);
+
+                return 'Backup file was not created or is empty';
+            }
+
+            return true;
         }
 
         return 'Unsupported database driver: '.$config['driver'];
@@ -229,8 +259,8 @@ class SettingController extends Controller
 
         if ($config['driver'] === 'mysql') {
             $cmd = sprintf(
-                '"%s" --host=%s --port=%s --user=%s %s %s < %s',
-                $this->findExecutable('mysql'),
+                '%s --host=%s --port=%s --user=%s %s %s < %s 2>&1',
+                escapeshellcmd($this->findExecutable('mysql')),
                 escapeshellarg($config['host']),
                 escapeshellarg((string) $config['port']),
                 escapeshellarg((string) $config['username']),
@@ -243,7 +273,11 @@ class SettingController extends Controller
             $resultCode = null;
             exec($cmd, $output, $resultCode);
 
-            return $resultCode === 0 ? true : implode("\n", $output);
+            if ($resultCode !== 0) {
+                return implode("\n", $output) ?: 'mysql command failed (exit code: '.$resultCode.')';
+            }
+
+            return true;
         }
 
         return 'Unsupported database driver: '.$config['driver'];
@@ -266,7 +300,7 @@ class SettingController extends Controller
         }
 
         $result = null;
-        exec("where $name 2> NUL", $result, $code);
+        exec("which $name 2>/dev/null", $result, $code);
         if ($code === 0 && ! empty($result[0])) {
             return $result[0];
         }

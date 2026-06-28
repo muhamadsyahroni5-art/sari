@@ -11,6 +11,8 @@ use App\Http\Controllers\Admin\DisposalController;
 use App\Http\Controllers\Admin\DispositionController;
 use App\Http\Controllers\Admin\GuardedArchiveController;
 use App\Http\Controllers\Admin\IncomingLetterController;
+use App\Http\Controllers\Admin\LoginHistoryController;
+use App\Http\Controllers\Admin\MonitoringController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OcrResultController;
 use App\Http\Controllers\Admin\OutgoingLetterController;
@@ -40,7 +42,7 @@ Route::middleware(['auth'])->group(function () {
     Route::redirect('dashboard', '/admin/dashboard')->name('dashboard');
 });
 
-Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:super_admin|admin_arsip|pimpinan|petugas_pengolah|dashboard.view|archives.view|digitizations.view|incoming_letters.view|outgoing_letters.view|dispositions.view|borrows.view|disposals.view|audit_logs.view|reports.view|units.view|positions.view|classifications.view|retentions.view|security_levels.view|storage_locations.view|tags.view|vital_archives.view|guarded_archives.view|notifications.view|users.view|roles.view|settings.view|archive_files.view|ocr.view|qc.view'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:super_admin|admin_arsip|pimpinan|petugas_pengolah|dashboard.view|archives.view|digitizations.view|incoming_letters.view|outgoing_letters.view|dispositions.view|borrows.view|disposals.view|audit_logs.view|reports.view|units.view|positions.view|classifications.view|retentions.view|security_levels.view|storage_locations.view|tags.view|vital_archives.view|guarded_archives.view|notifications.view|users.view|roles.view|settings.view|archive_files.view|ocr.view|qc.view|monitoring.view|login_history.view'])->group(function () {
 
     // Dashboard — all roles
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
@@ -362,6 +364,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     Route::delete('storage-locations/{storageLocation}', [StorageLocationController::class, 'destroy'])->name('storage-locations.destroy');
 
     // Monitoring
+    Route::middleware('role_or_permission:super_admin|admin_arsip|monitoring.view')->group(function () {
+        Route::get('monitoring/activities', [MonitoringController::class, 'activities'])->name('monitoring.activities');
+    });
+
+    Route::middleware('role_or_permission:super_admin|admin_arsip|login_history.view')->group(function () {
+        Route::get('monitoring/login-history', [LoginHistoryController::class, 'index'])->name('monitoring.login-history');
+    });
 });
 
 require __DIR__.'/settings.php';

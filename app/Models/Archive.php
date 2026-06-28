@@ -142,6 +142,37 @@ class Archive extends Model
         return $query->where('kode_klasifikasi', $kodeKlasifikasi);
     }
 
+    public function scopeSearch(Builder $query, ?string $search): Builder
+    {
+        if (! $search) {
+            return $query;
+        }
+
+        $driver = $query->getConnection()->getDriverName();
+
+        if ($driver === 'mysql') {
+            $mode = preg_match('/^[\w\s]+$/u', $search)
+                ? 'IN BOOLEAN MODE'
+                : '';
+
+            $terms = explode(' ', $search);
+            $searchStr = $mode ? implode('* ', $terms).'*' : $search;
+
+            return $query->whereRaw(
+                "MATCH(nomor_arsip, judul_arsip, uraian, keterangan) AGAINST(? {$mode})",
+                [$searchStr]
+            );
+        }
+
+        return $query->where(function ($q) use ($search) {
+            $q->where('nomor_arsip', 'like', "%{$search}%")
+                ->orWhere('judul_arsip', 'like', "%{$search}%")
+                ->orWhere('tahun', 'like', "%{$search}%")
+                ->orWhereHas('classification', fn ($cq) => $cq->where('nama_klasifikasi', 'like', "%{$search}%"))
+                ->orWhereHas('unit', fn ($uq) => $uq->where('nama_unit', 'like', "%{$search}%"));
+        });
+    }
+
     public function scopeVisibleForUser(Builder $query, ?User $user = null): Builder
     {
         $user = $user ?? auth()->user();

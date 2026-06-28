@@ -105,7 +105,7 @@ class GuardedArchiveController extends Controller
             $data['unit_pengolah'] = $unit->kode_unit;
         }
 
-        $data['nomor_register'] = 'GA-'.date('Y').'-'.str_pad((string) GuardedArchive::max('id') + 1, 5, '0', STR_PAD_LEFT);
+        $data['nomor_register'] = 'GA-'.date('Y').'-'.str_pad((string) ((int) GuardedArchive::max('id') + 1), 5, '0', STR_PAD_LEFT);
         $data['status'] = GuardedArchiveStatus::Identified->value;
         $data['tgl_identifikasi'] = $data['tgl_identifikasi'] ?? now()->toDateString();
         $data['created_by'] = auth()->id();

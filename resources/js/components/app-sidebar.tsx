@@ -61,10 +61,14 @@ const menuData: SidebarItem[] = [
     { title: 'Tag Arsip', url: '/admin/tags', icon: 'solar:tag-linear', perm: 'tags.view' },
     { title: 'Lokasi Penyimpanan', url: '/admin/storage-locations', icon: 'solar:map-point-linear', perm: 'storage_locations.view' },
 
+    { heading: 'MONITORING' },
+    { title: 'Aktivitas User', url: '/admin/monitoring/activities', icon: 'solar:clipboard-list-linear', perm: 'monitoring.view' },
+    { title: 'Riwayat Login', url: '/admin/monitoring/login-history', icon: 'solar:login-3-linear', perm: 'login_history.view' },
+    { title: 'Audit Trail', url: '/admin/audit-logs', icon: 'solar:clock-circle-linear', perm: 'audit_logs.view' },
+
     { heading: 'SISTEM' },
     { title: 'User', url: '/admin/users', icon: 'solar:users-group-rounded-linear', perm: 'users.view' },
     { title: 'Role', url: '/admin/roles', icon: 'solar:shield-check-linear', perm: 'roles.view' },
-    { title: 'Audit Trail', url: '/admin/audit-logs', icon: 'solar:clock-circle-linear', perm: 'audit_logs.view' },
 
     { title: 'Pengaturan', url: '/admin/settings', icon: 'solar:settings-linear', perm: 'settings.view' },
 ];
