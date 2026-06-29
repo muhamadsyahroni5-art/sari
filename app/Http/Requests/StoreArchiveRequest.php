@@ -27,7 +27,7 @@ class StoreArchiveRequest extends FormRequest
             'jumlah_berkas' => ['required', 'integer', 'min:1'],
             'satuan' => ['required', 'string', 'max:50'],
             'keterangan' => ['nullable', 'string'],
-            'status' => ['nullable', 'string', 'in:draft,active,aktif,inactive,inaktif'],
+            'status' => ['nullable', 'string', 'in:active,inactive'],
             'files' => ['required', 'array', 'min:1'],
             'files.*' => ['required', 'file', 'max:102400'],
             'register_as_vital' => ['nullable', 'boolean'],
@@ -41,13 +41,6 @@ class StoreArchiveRequest extends FormRequest
         }
         if ($this->has('status') && in_array($this->status, ['inaktif', 'inactive'])) {
             $this->merge(['status' => 'inactive']);
-        }
-
-        if (! $this->user()->can('archives.verify')) {
-            $this->merge([
-                'kode_unit' => $this->user()->kode_unit,
-                'status' => 'active',
-            ]);
         }
     }
 }

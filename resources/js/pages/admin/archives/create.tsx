@@ -68,7 +68,6 @@ export default function ArchivesCreate({
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
     const permissions = (props.auth as { permissions?: string[] } | undefined)?.permissions ?? [];
-    const canSetStatus = permissions.includes('archives.verify');
     const canCreateVital = permissions.includes('vital_archives.create');
 
     const [formData, setFormData] = useState({
@@ -430,59 +429,46 @@ export default function ArchivesCreate({
                             </div>
                         </CardBox>
                     )}
-
                     <CardBox title="Tipe Arsip" subtitle="Kategori arsip dinamis berdasarkan frekuensi penggunaan">
                         <div className="p-6">
-                            {canSetStatus ? (
-                                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                                    <label
-                                        className={`flex cursor-pointer items-start gap-3 rounded-lg border p-5 transition-all ${formData.status === 'active' ? 'border-success bg-lightsuccess' : 'border-input hover:border-success'}`}
-                                    >
-                                        <input
-                                            type="radio"
-                                            name="status"
-                                            value="active"
-                                            checked={formData.status === 'active'}
-                                            onChange={(e) => updateField('status', e.target.value)}
-                                            className="accent-success mt-1 size-4"
-                                        />
-                                        <div>
-                                            <p className="text-success-emphasis text-sm font-semibold">Arsip Aktif</p>
-                                            <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
-                                                Arsip yang masih sering digunakan dalam kegiatan sehari-hari.
-                                            </p>
-                                        </div>
-                                    </label>
-                                    <label
-                                        className={`flex cursor-pointer items-start gap-3 rounded-lg border p-5 transition-all ${formData.status === 'inactive' ? 'border-warning bg-lightwarning' : 'border-input hover:border-warning'}`}
-                                    >
-                                        <input
-                                            type="radio"
-                                            name="status"
-                                            value="inactive"
-                                            checked={formData.status === 'inactive'}
-                                            onChange={(e) => updateField('status', e.target.value)}
-                                            className="accent-warning mt-1 size-4"
-                                        />
-                                        <div>
-                                            <p className="text-warning-emphasis text-sm font-semibold">Arsip Inaktif</p>
-                                            <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
-                                                Arsip yang sudah jarang digunakan tetapi masih memiliki nilai guna.
-                                            </p>
-                                        </div>
-                                    </label>
-                                </div>
-                            ) : (
-                                <div className="border-muted-foreground/20 flex items-center gap-3 rounded-lg border border-dashed p-4">
-                                    <FileText className="text-muted-foreground/40 size-5" />
+                            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                                <label
+                                    className={`flex cursor-pointer items-start gap-3 rounded-lg border p-5 transition-all ${formData.status === 'active' ? 'border-success bg-lightsuccess' : 'border-input hover:border-success'}`}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="status"
+                                        value="active"
+                                        checked={formData.status === 'active'}
+                                        onChange={(e) => updateField('status', e.target.value)}
+                                        className="accent-success mt-1 size-4"
+                                    />
                                     <div>
-                                        <p className="text-sm font-medium">Arsip akan langsung tersimpan sebagai Aktif</p>
-                                        <p className="text-muted-foreground mt-0.5 text-xs">
-                                            Arsip akan langsung aktif tanpa perlu verifikasi.
+                                        <p className="text-success-emphasis text-sm font-semibold">Arsip Aktif</p>
+                                        <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+                                            Arsip yang masih sering digunakan dalam kegiatan sehari-hari.
                                         </p>
                                     </div>
-                                </div>
-                            )}
+                                </label>
+                                <label
+                                    className={`flex cursor-pointer items-start gap-3 rounded-lg border p-5 transition-all ${formData.status === 'inactive' ? 'border-warning bg-lightwarning' : 'border-input hover:border-warning'}`}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="status"
+                                        value="inactive"
+                                        checked={formData.status === 'inactive'}
+                                        onChange={(e) => updateField('status', e.target.value)}
+                                        className="accent-warning mt-1 size-4"
+                                    />
+                                    <div>
+                                        <p className="text-warning-emphasis text-sm font-semibold">Arsip Inaktif</p>
+                                        <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+                                            Arsip yang sudah jarang digunakan tetapi masih memiliki nilai guna.
+                                        </p>
+                                    </div>
+                                </label>
+                            </div>
                             {errorMsg(errors.status)}
                         </div>
                     </CardBox>
