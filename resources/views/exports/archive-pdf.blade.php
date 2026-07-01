@@ -212,7 +212,7 @@
 
     <div class="kop">
         <div class="instansi">Kantor Kementerian Agama Kabupaten Lebak</div>
-        <div class="sub">Jl. Siliwangi No. 10, Lebak, Banten</div>
+        <div class="sub">{{ $sharedInstitutionAddress }}</div>
         <div class="title">KARTU ARSIP</div>
     </div>
 
