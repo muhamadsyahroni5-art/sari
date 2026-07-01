@@ -73,11 +73,11 @@ class SettingController extends Controller
                 $ext = $file->getClientOriginalExtension();
                 $filename = $key.'.'.$ext;
                 $path = $file->storeAs('uploads/settings', $filename, 'public');
-                $value = Storage::disk('public')->url($path);
+                $value = '/storage/'.$path;
             } elseif ($value === '' || $value === null) {
                 $setting = Setting::where('key', $key)->first();
                 if ($setting?->value) {
-                    $oldPath = str_replace(Storage::disk('public')->url(''), '', $setting->value);
+                    $oldPath = str_replace('/storage/', '', $setting->value);
                     if (Storage::disk('public')->exists($oldPath)) {
                         Storage::disk('public')->delete($oldPath);
                     }

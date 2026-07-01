@@ -44,7 +44,8 @@ class AppServiceProvider extends ServiceProvider
 
             $get = fn (string $key, string $fallback = '') => $settings->get($key)?->value ?: $fallback;
 
-            $view->with('sharedFavicon', $get('app_favicon'));
+            $favicon = $get('app_favicon');
+            $view->with('sharedFavicon', $favicon ? asset($favicon) : '');
             $view->with('sharedAppName', $get('app_name', config('app.name')));
             $view->with('sharedAppDescription', $get('app_description'));
             $view->with('sharedInstitutionName', $get('institution_name'));

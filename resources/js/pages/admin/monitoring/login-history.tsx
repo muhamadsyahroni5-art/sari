@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import ConfirmDialog from '@/components/confirm-dialog';
 import EmptyState from '@/components/empty-state';
 import FlashMessages from '@/components/flash-messages';
 import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
+import { type Auth, type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { LogIn } from 'lucide-react';
+import { LogIn, Trash2 } from 'lucide-react';
 import { formatDateTime } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -33,6 +34,11 @@ interface PaginatedData {
     to: number;
 }
 
+type DeleteAction =
+    | { type: 'single'; id: number }
+    | { type: 'bulk'; count: number }
+    | { type: 'all' };
+
 export default function LoginHistory({
     loginHistory,
     filters,
@@ -41,7 +47,40 @@ export default function LoginHistory({
     filters: Record<string, string | undefined>;
 }) {
     const flash = usePage().props.flash as Record<string, string> | undefined;
+    const { auth } = usePage().props as unknown as { auth: Auth };
+    const isSuperAdmin = useMemo(() => auth.user?.roles?.some((r) => r.name === 'super_admin'), [auth]);
     const [search, setSearch] = useState(filters.search ?? '');
+    const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+    const [confirmAction, setConfirmAction] = useState<DeleteAction | null>(null);
+
+    const allIdsOnPage = useMemo(() => loginHistory.data.map((item) => item.id), [loginHistory.data]);
+
+    const isAllSelected = useMemo(
+        () => allIdsOnPage.length > 0 && allIdsOnPage.every((id) => selectedIds.has(id)),
+        [allIdsOnPage, selectedIds],
+    );
+
+    const toggleSelect = useCallback((id: number) => {
+        setSelectedIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
+    }, []);
+
+    const toggleSelectAll = useCallback(() => {
+        setSelectedIds((prev) => {
+            if (allIdsOnPage.every((id) => prev.has(id))) {
+                const next = new Set(prev);
+                for (const id of allIdsOnPage) next.delete(id);
+                return next;
+            }
+            const next = new Set(prev);
+            for (const id of allIdsOnPage) next.add(id);
+            return next;
+        });
+    }, [allIdsOnPage]);
 
     const applyFilter = (key: string, value: string) => {
         router.get(route('admin.monitoring.login-history'), { ...filters, [key]: value || undefined, page: undefined }, {
@@ -49,6 +88,52 @@ export default function LoginHistory({
             preserveScroll: true,
         });
     };
+
+    const executeDelete = useCallback(() => {
+        if (!confirmAction) return;
+        const action = confirmAction;
+        setConfirmAction(null);
+        if (action.type === 'single') {
+            router.delete(route('admin.monitoring.login-history.destroy', action.id), {
+                preserveState: true,
+                preserveScroll: true,
+                onSuccess: () => setSelectedIds((prev) => { const n = new Set(prev); n.delete(action.id); return n; }),
+            });
+        } else if (action.type === 'bulk') {
+            router.post(route('admin.monitoring.login-history.bulk-destroy'), { ids: Array.from(selectedIds) }, {
+                preserveState: true,
+                preserveScroll: true,
+                onSuccess: () => setSelectedIds(new Set()),
+            });
+        } else if (action.type === 'all') {
+            router.post(route('admin.monitoring.login-history.destroy-all'), {}, {
+                preserveState: true,
+                preserveScroll: true,
+                onSuccess: () => setSelectedIds(new Set()),
+            });
+        }
+    }, [confirmAction, selectedIds]);
+
+    const confirmLabel = useMemo(() => {
+        if (!confirmAction) return '';
+        if (confirmAction.type === 'single') return 'Ya, hapus';
+        if (confirmAction.type === 'bulk') return 'Ya, hapus semua';
+        return 'Ya, hapus semua';
+    }, [confirmAction]);
+
+    const confirmTitle = useMemo(() => {
+        if (!confirmAction) return '';
+        if (confirmAction.type === 'single') return 'Hapus Riwayat Login';
+        if (confirmAction.type === 'bulk') return 'Hapus Riwayat Dipilih';
+        return 'Hapus Semua Riwayat Login';
+    }, [confirmAction]);
+
+    const confirmMessage = useMemo(() => {
+        if (!confirmAction) return '';
+        if (confirmAction.type === 'single') return 'Hapus riwayat login ini? Tindakan ini tidak dapat dibatalkan.';
+        if (confirmAction.type === 'bulk') return `Hapus ${confirmAction.count} riwayat yang dipilih? Tindakan ini tidak dapat dibatalkan.`;
+        return 'Hapus SEMUA riwayat login? Tindakan ini tidak dapat dibatalkan.';
+    }, [confirmAction]);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -107,22 +192,74 @@ export default function LoginHistory({
                     )}
                 </div>
 
+                {isSuperAdmin && (
+                    <div className="flex items-center gap-2">
+                        {selectedIds.size > 0 && (
+                            <span className="text-muted-foreground text-sm">{selectedIds.size} dipilih</span>
+                        )}
+                        <div className="ml-auto flex gap-2">
+                            {selectedIds.size > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => setConfirmAction({ type: 'bulk', count: selectedIds.size })}
+                                    className="bg-lighterror text-error-emphasis hover:bg-red-200 inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors dark:hover:bg-red-800"
+                                >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    Hapus Dipilih ({selectedIds.size})
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => setConfirmAction({ type: 'all' })}
+                                className="bg-lighterror text-error-emphasis hover:bg-red-200 inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors dark:hover:bg-red-800"
+                            >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                Hapus Semua
+                            </button>
+                        </div>
+                    </div>
+                )}
+
                 {loginHistory.data.length > 0 ? (
                     <CardBox>
                         <table className="w-full text-left text-sm">
                             <thead>
                                 <tr className="border-ld border-b">
+                                    {isSuperAdmin && (
+                                        <th className="w-10 px-6 py-3.5">
+                                            <input
+                                                type="checkbox"
+                                                checked={isAllSelected}
+                                                onChange={toggleSelectAll}
+                                                className="h-4 w-4 rounded border-gray-300"
+                                            />
+                                        </th>
+                                    )}
                                     <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">User</th>
                                     <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Aksi</th>
                                     <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Deskripsi</th>
                                     <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Waktu</th>
                                     <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">IP Address</th>
                                     <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">User Agent</th>
+                                    {isSuperAdmin && <th className="w-16 px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Aksi</th>}
                                 </tr>
                             </thead>
                             <tbody className="divide-ld divide-y">
                                 {loginHistory.data.map((item) => (
-                                    <tr key={item.id} className="hover:bg-muted/20 transition-colors">
+                                    <tr
+                                        key={item.id}
+                                        className={`transition-colors ${isSuperAdmin && selectedIds.has(item.id) ? 'bg-primary/5' : 'hover:bg-muted/20'}`}
+                                    >
+                                        {isSuperAdmin && (
+                                            <td className="px-6 py-3.5">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={selectedIds.has(item.id)}
+                                                    onChange={() => toggleSelect(item.id)}
+                                                    className="h-4 w-4 rounded border-gray-300"
+                                                />
+                                            </td>
+                                        )}
                                         <td className="px-6 py-3.5">{item.user?.name ?? '-'}</td>
                                         <td className="px-6 py-3.5">
                                             <span
@@ -139,6 +276,18 @@ export default function LoginHistory({
                                         <td className="text-muted-foreground px-6 py-3.5 text-xs">{formatDateTime(item.created_at)}</td>
                                         <td className="text-muted-foreground px-6 py-3.5 font-mono text-xs">{item.ip_address ?? '-'}</td>
                                         <td className="text-muted-foreground max-w-xs truncate px-6 py-3.5 text-xs">{item.user_agent ?? '-'}</td>
+                                        {isSuperAdmin && (
+                                            <td className="px-6 py-3.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setConfirmAction({ type: 'single', id: item.id })}
+                                                    className="text-muted-foreground hover:text-error-emphasis transition-colors"
+                                                    title="Hapus"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </button>
+                                            </td>
+                                        )}
                                     </tr>
                                 ))}
                             </tbody>
@@ -171,6 +320,16 @@ export default function LoginHistory({
                         </div>
                     </div>
                 )}
+
+                <ConfirmDialog
+                    open={confirmAction !== null}
+                    onClose={() => setConfirmAction(null)}
+                    onConfirm={executeDelete}
+                    title={confirmTitle}
+                    message={confirmMessage}
+                    confirmLabel={confirmLabel}
+                    variant="danger"
+                />
             </div>
         </AppLayout>
     );

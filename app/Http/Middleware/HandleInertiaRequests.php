@@ -32,7 +32,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => $settings['app_name'] ?? config('app.name'),
             'appLogo' => $settings['app_logo'] ?? null,
-            'appFavicon' => $settings['app_favicon'] ?? null,
+            'appFavicon' => isset($settings['app_favicon']) && $settings['app_favicon'] ? asset($settings['app_favicon']) : null,
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'flash' => [
                 'success' => $request->session()->get('success'),

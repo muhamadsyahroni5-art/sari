@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -43,5 +44,35 @@ class LoginHistoryController extends Controller
             'loginHistory' => $loginHistory,
             'filters' => $request->only(['search', 'action', 'date_from', 'date_to']),
         ]);
+    }
+
+    public function destroy(int $id): RedirectResponse
+    {
+        $log = ActivityLog::findOrFail($id);
+        $log->delete();
+
+        return redirect()->back()->with('success', 'Riwayat login berhasil dihapus.');
+    }
+
+    public function bulkDestroy(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'ids' => ['required', 'array'],
+            'ids.*' => ['integer', 'exists:activity_logs,id'],
+        ]);
+
+        $count = ActivityLog::whereIn('id', $request->ids)
+            ->whereIn('action', ['login', 'logout'])
+            ->delete();
+
+        return redirect()->back()->with('success', $count.' riwayat login berhasil dihapus.');
+    }
+
+    public function destroyAll(): RedirectResponse
+    {
+        $count = ActivityLog::whereIn('action', ['login', 'logout'])->count();
+        ActivityLog::whereIn('action', ['login', 'logout'])->delete();
+
+        return redirect()->back()->with('success', 'Semua '.$count.' riwayat login berhasil dihapus.');
     }
 }

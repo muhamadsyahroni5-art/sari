@@ -371,6 +371,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     Route::middleware('role_or_permission:super_admin|admin_arsip|login_history.view')->group(function () {
         Route::get('monitoring/login-history', [LoginHistoryController::class, 'index'])->name('monitoring.login-history');
     });
+
+    // Monitoring - Super Admin only
+    Route::middleware('role_or_permission:super_admin')->group(function () {
+        Route::delete('monitoring/activities/{id}', [MonitoringController::class, 'destroy'])->name('monitoring.activities.destroy');
+        Route::post('monitoring/activities/bulk-destroy', [MonitoringController::class, 'bulkDestroy'])->name('monitoring.activities.bulk-destroy');
+        Route::post('monitoring/activities/destroy-all', [MonitoringController::class, 'destroyAll'])->name('monitoring.activities.destroy-all');
+
+        Route::delete('monitoring/login-history/{id}', [LoginHistoryController::class, 'destroy'])->name('monitoring.login-history.destroy');
+        Route::post('monitoring/login-history/bulk-destroy', [LoginHistoryController::class, 'bulkDestroy'])->name('monitoring.login-history.bulk-destroy');
+        Route::post('monitoring/login-history/destroy-all', [LoginHistoryController::class, 'destroyAll'])->name('monitoring.login-history.destroy-all');
+    });
 });
 
 require __DIR__.'/settings.php';
