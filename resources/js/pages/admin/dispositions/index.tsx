@@ -159,23 +159,23 @@ export default function DispositionsIndex({ dispositions, stats, filters, units 
                                         type="text" placeholder="Cari perihal / nomor disposisi..."
                                         defaultValue={filters?.search ?? ''}
                                         onKeyDown={(e) => { if (e.key === 'Enter') applyFilter('search', (e.target as HTMLInputElement).value); }}
-                                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-9 w-full rounded-lg border py-2 pr-3 pl-9 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-lg border py-2 pr-3 pl-9 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                     />
                                 </div>
                                 <input
                                     type="date" value={filters?.dari_tanggal ?? ''}
                                     onChange={(e) => applyFilter('dari_tanggal', e.target.value)}
-                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-9 w-full max-w-[150px] rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full max-w-[150px] rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                 />
                                 <input
                                     type="date" value={filters?.sampai_tanggal ?? ''}
                                     onChange={(e) => applyFilter('sampai_tanggal', e.target.value)}
-                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-9 w-full max-w-[150px] rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full max-w-[150px] rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                 />
                                 <select
                                     value={filters?.status ?? ''}
                                     onChange={(e) => applyFilter('status', e.target.value)}
-                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-9 w-full max-w-[140px] rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full max-w-[140px] rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                 >
                                     <option value="">Semua Status</option>
                                     <option value="new">Baru</option>
@@ -187,7 +187,7 @@ export default function DispositionsIndex({ dispositions, stats, filters, units 
                                 <select
                                     value={filters?.kepada_kode_unit ?? ''}
                                     onChange={(e) => applyFilter('kepada_kode_unit', e.target.value)}
-                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-9 w-full max-w-[160px] rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full max-w-[160px] rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                 >
                                     <option value="">Semua Unit</option>
                                     {units.map((u) => (

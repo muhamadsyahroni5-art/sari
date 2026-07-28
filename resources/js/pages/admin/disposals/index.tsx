@@ -249,13 +249,13 @@ export default function DisposalsIndex({ disposals, filters, stats }: { disposal
                                     value={searchVal}
                                     onChange={(e) => setSearchVal(e.target.value)}
                                     onKeyDown={handleSearchKeyDown}
-                                    className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring focus-visible:ring-offset-2 flex h-9 w-full rounded-lg border py-2 pr-3 pl-9 text-sm transition-all focus-visible:ring-2 focus-visible:outline-none"
+                                    className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring focus-visible:ring-offset-2 flex h-10 w-full rounded-lg border py-2 pr-3 pl-9 text-base transition-all focus-visible:ring-2 focus-visible:outline-none"
                                 />
                             </div>
                             <select
                                 value={filters?.status ?? ''}
                                 onChange={(e) => applyFilter('status', e.target.value)}
-                                className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-9 w-40 rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-40 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                             >
                                 {STATUS_OPTIONS.map((opt) => (
                                     <option key={opt.value} value={opt.value}>
@@ -266,7 +266,7 @@ export default function DisposalsIndex({ disposals, filters, stats }: { disposal
                             <select
                                 value={filters?.jenis ?? ''}
                                 onChange={(e) => applyFilter('jenis', e.target.value)}
-                                className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-9 w-36 rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-36 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                             >
                                 <option value="">Semua Jenis</option>
                                 <option value="musnah">Musnah</option>

@@ -126,7 +126,7 @@ export default function SearchableSelect({
                     placeholder={placeholder}
                     disabled={disabled}
                     readOnly={!isOpen}
-                    className={`${inputClassName || 'border-input bg-background flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all outline-hidden'} cursor-pointer pr-8 ${!isOpen ? 'select-none' : ''}`}
+                    className={`${inputClassName || 'border-input bg-background flex h-10 w-full rounded-lg border px-3 py-2 text-base transition-all outline-hidden'} cursor-pointer pr-8 ${!isOpen ? 'select-none' : ''}`}
                     role="combobox"
                     aria-expanded={isOpen}
                     aria-autocomplete="list"

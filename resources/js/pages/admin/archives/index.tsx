@@ -263,13 +263,13 @@ export default function ArchivesIndex({
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter') applyFilter('search', (e.target as HTMLInputElement).value);
                                     }}
-                                    className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-9 w-full rounded-lg border py-2 pr-3 pl-9 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                    className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-lg border py-2 pr-3 pl-9 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                 />
                             </div>
                             <select
                                 value={filters?.status ?? ''}
                                 onChange={(e) => applyFilter('status', e.target.value)}
-                                className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-9 w-40 rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-40 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                             >
                                 {STATUS_OPTIONS.map((opt) => (
                                     <option key={opt.value} value={opt.value}>
@@ -280,7 +280,7 @@ export default function ArchivesIndex({
                             <select
                                 value={filters?.unit ?? ''}
                                 onChange={(e) => applyFilter('unit', e.target.value)}
-                                className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-9 w-48 rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-48 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                             >
                                 <option value="">Semua Unit</option>
                                 {unitsList.map((u) => (
@@ -292,7 +292,7 @@ export default function ArchivesIndex({
                             <select
                                 value={filters?.tahun ?? ''}
                                 onChange={(e) => applyFilter('tahun', e.target.value)}
-                                className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-9 w-32 rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-32 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                             >
                                 <option value="">Semua Tahun</option>
                                 {tahunList.map((t) => (

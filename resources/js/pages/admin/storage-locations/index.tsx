@@ -114,7 +114,7 @@ export default function StorageLocationsIndex({
                                         onKeyDown={(e) => {
                                             if (e.key === 'Enter') applyFilter('search', (e.target as HTMLInputElement).value);
                                         }}
-                                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-9 w-full rounded-lg border py-2 pr-3 pl-9 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-lg border py-2 pr-3 pl-9 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                     />
                                 </div>
                             </div>

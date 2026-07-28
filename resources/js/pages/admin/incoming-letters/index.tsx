@@ -151,27 +151,27 @@ export default function IncomingLettersIndex({ letters, stats, filters, units }:
                                         type="text" placeholder="Cari no surat / perihal / pengirim..."
                                         defaultValue={filters?.search ?? ''}
                                         onKeyDown={(e) => { if (e.key === 'Enter') applyFilter('search', (e.target as HTMLInputElement).value); }}
-                                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-9 w-full rounded-lg border py-2 pr-3 pl-9 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-lg border py-2 pr-3 pl-9 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                     />
                                 </div>
                                 <input
                                     type="date" value={filters?.dari_tanggal ?? ''}
                                     onChange={(e) => applyFilter('dari_tanggal', e.target.value)}
-                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-9 w-36 rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-36 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                     placeholder="Dari tgl"
                                     title="Dari tanggal"
                                 />
                                 <input
                                     type="date" value={filters?.sampai_tanggal ?? ''}
                                     onChange={(e) => applyFilter('sampai_tanggal', e.target.value)}
-                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-9 w-36 rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-36 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                     placeholder="Sampai tgl"
                                     title="Sampai tanggal"
                                 />
                                 <select
                                     value={filters?.status ?? ''}
                                     onChange={(e) => applyFilter('status', e.target.value)}
-                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-9 w-32 rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-32 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                 >
                                     <option value="">Semua status</option>
                                     {Object.entries(statusConfig).map(([key, val]) => (
@@ -181,7 +181,7 @@ export default function IncomingLettersIndex({ letters, stats, filters, units }:
                                 <select
                                     value={filters?.kode_unit_tujuan ?? ''}
                                     onChange={(e) => applyFilter('kode_unit_tujuan', e.target.value)}
-                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-9 w-40 rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-40 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                 >
                                     <option value="">Semua unit</option>
                                     {units.map((u) => (
