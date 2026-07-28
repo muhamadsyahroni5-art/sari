@@ -42,8 +42,8 @@ export default function RetentionsIndex({
     filters,
 }: {
     retentions: PaginatedData;
-    stats: { total_retentions: number; active_retentions: number; inactive_retentions: number; total_classifications: number };
-    filters: { search?: string; is_active?: string; duplicates?: string };
+    stats: { total_retentions: number; active_retentions: number; inactive_retentions: number; musnah_retentions: number; permanen_retentions: number; dinilai_kembali_retentions: number; total_classifications: number };
+    filters: { search?: string; is_active?: string; duplicates?: string; nasib_akhir?: string };
 }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
@@ -131,8 +131,8 @@ export default function RetentionsIndex({
                 <CardBox>
                     <div className="p-6">
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-                            <div className="flex max-w-md min-w-[200px] flex-1 items-center gap-3">
-                                <div className="relative flex-1">
+                            <div className="flex flex-1 flex-wrap items-center gap-3">
+                                <div className="relative min-w-[250px] flex-1">
                                     <Icon
                                         icon="solar:search-linear"
                                         className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
@@ -150,11 +150,21 @@ export default function RetentionsIndex({
                                 <select
                                     value={filters?.is_active ?? ''}
                                     onChange={(e) => applyFilter('is_active', e.target.value)}
-                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-32 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-40 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                 >
-                                    <option value="">Semua</option>
+                                    <option value="">Semua Status</option>
                                     <option value="1">Aktif</option>
                                     <option value="0">Nonaktif</option>
+                                </select>
+                                <select
+                                    value={filters?.nasib_akhir ?? ''}
+                                    onChange={(e) => applyFilter('nasib_akhir', e.target.value)}
+                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-48 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                >
+                                    <option value="">Semua Nasib Akhir</option>
+                                    <option value="musnah">Musnah</option>
+                                    <option value="permanen">Permanen</option>
+                                    <option value="dinilai_kembali">Dinilai Kembali</option>
                                 </select>
                                 <button
                                     onClick={() => applyFilter('duplicates', filters?.duplicates ? '' : '1')}
@@ -328,6 +338,7 @@ export default function RetentionsIndex({
                                         params.set('page', String(page));
                                         if (filters?.search) params.set('search', filters.search);
                                         if (filters?.is_active !== undefined && filters?.is_active !== '') params.set('is_active', filters.is_active!);
+                                        if (filters?.nasib_akhir) params.set('nasib_akhir', filters.nasib_akhir);
                                         if (filters?.duplicates) params.set('duplicates', '1');
                                         return (
                                             <Link

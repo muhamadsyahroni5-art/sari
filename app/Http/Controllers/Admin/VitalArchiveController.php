@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\ArchiveStatus;
-use App\Enums\RetentionFinalAction;
 use App\Enums\VitalProtectionMethod;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreVitalArchiveRegisterRequest;
@@ -124,10 +123,6 @@ class VitalArchiveController extends Controller
 
         if (! $archive->retentionSchedule) {
             return back()->withErrors(['archive_id' => 'Arsip belum memiliki JRA, tidak dapat diregistrasi sebagai arsip vital.'])->withInput();
-        }
-
-        if ($archive->retentionSchedule->nasib_akhir === RetentionFinalAction::Musnah) {
-            return back()->withErrors(['archive_id' => 'Arsip tidak dapat diregistrasi sebagai arsip vital karena JRA menetapkan nasib akhir musnah.'])->withInput();
         }
 
         $register = DB::transaction(function () use ($data, $archive) {

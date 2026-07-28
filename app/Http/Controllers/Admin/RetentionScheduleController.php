@@ -39,6 +39,10 @@ class RetentionScheduleController extends Controller
             $query->where('is_active', request('is_active'));
         }
 
+        if (request()->has('nasib_akhir') && request('nasib_akhir') !== '') {
+            $query->where('nasib_akhir', request('nasib_akhir'));
+        }
+
         if (request()->boolean('duplicates')) {
             $duplicates = RetentionSchedule::select('kode_klasifikasi', 'jenis_arsip')
                 ->groupBy('kode_klasifikasi', 'jenis_arsip')
@@ -57,6 +61,9 @@ class RetentionScheduleController extends Controller
         $totalRetentions = RetentionSchedule::count();
         $activeRetentions = RetentionSchedule::where('is_active', true)->count();
         $inactiveRetentions = RetentionSchedule::where('is_active', false)->count();
+        $musnahRetentions = RetentionSchedule::where('nasib_akhir', 'musnah')->count();
+        $permanenRetentions = RetentionSchedule::where('nasib_akhir', 'permanen')->count();
+        $dinilaiKembaliRetentions = RetentionSchedule::where('nasib_akhir', 'dinilai_kembali')->count();
         $totalClassifications = ArchiveClassification::count();
 
         return Inertia::render('admin/retentions/index', [
@@ -65,9 +72,12 @@ class RetentionScheduleController extends Controller
                 'total_retentions' => $totalRetentions,
                 'active_retentions' => $activeRetentions,
                 'inactive_retentions' => $inactiveRetentions,
+                'musnah_retentions' => $musnahRetentions,
+                'permanen_retentions' => $permanenRetentions,
+                'dinilai_kembali_retentions' => $dinilaiKembaliRetentions,
                 'total_classifications' => $totalClassifications,
             ],
-            'filters' => request()->only(['search', 'is_active', 'duplicates']),
+            'filters' => request()->only(['search', 'is_active', 'duplicates', 'nasib_akhir']),
         ]);
     }
 

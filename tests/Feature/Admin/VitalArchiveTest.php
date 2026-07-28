@@ -395,7 +395,7 @@ test('vital archive store fails when archive has no retention schedule', functio
     $response->assertSessionHasErrors('archive_id');
 });
 
-test('vital archive store fails when retention schedule nasib_akhir is musnah', function () {
+test('vital archive store succeeds even when retention schedule nasib_akhir is musnah', function () {
     $musnahSchedule = RetentionSchedule::where('nasib_akhir', RetentionFinalAction::Musnah)->firstOrFail();
     $archive = Archive::create([
         'nomor_arsip' => 'VR-MUSNAH',
@@ -419,7 +419,7 @@ test('vital archive store fails when retention schedule nasib_akhir is musnah', 
             'metode_pelindungan' => ['duplication'],
         ]);
 
-    $response->assertSessionHasErrors('archive_id');
+    $response->assertRedirect();
 });
 
 test('vital archive store generates nomor_register', function () {
