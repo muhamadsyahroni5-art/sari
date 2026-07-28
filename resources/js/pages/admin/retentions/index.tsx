@@ -43,7 +43,7 @@ export default function RetentionsIndex({
 }: {
     retentions: PaginatedData;
     stats: { total_retentions: number; active_retentions: number; inactive_retentions: number; total_classifications: number };
-    filters: { search?: string; is_active?: string };
+    filters: { search?: string; is_active?: string; duplicates?: string };
 }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
@@ -156,6 +156,17 @@ export default function RetentionsIndex({
                                     <option value="1">Aktif</option>
                                     <option value="0">Nonaktif</option>
                                 </select>
+                                <button
+                                    onClick={() => applyFilter('duplicates', filters?.duplicates ? '' : '1')}
+                                    className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                                        filters?.duplicates
+                                            ? 'bg-warning/10 text-warning border-warning/30 border'
+                                            : 'hover:bg-muted border border-transparent'
+                                    }`}
+                                >
+                                    <Icon icon="solar:copy-linear" className="size-4" />
+                                    Duplikat
+                                </button>
                             </div>
                             <Link
                                 href="/admin/retentions/import"
@@ -317,6 +328,7 @@ export default function RetentionsIndex({
                                         params.set('page', String(page));
                                         if (filters?.search) params.set('search', filters.search);
                                         if (filters?.is_active !== undefined && filters?.is_active !== '') params.set('is_active', filters.is_active!);
+                                        if (filters?.duplicates) params.set('duplicates', '1');
                                         return (
                                             <Link
                                                 key={page}

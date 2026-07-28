@@ -206,7 +206,12 @@
         ];
         $creator = $archive->creator;
         $lokasi = $archive->storageLocation
-            ? ($archive->storageLocation->ruang ?: '') . ($archive->storageLocation->rak ? ' Rak '.$archive->storageLocation->rak : '') . ($archive->storageLocation->box ? ' Box '.$archive->storageLocation->box : '') . ($archive->storageLocation->map ? ' Map '.$archive->storageLocation->map : '')
+            ? collect([
+                $archive->storageLocation->ruang,
+                $archive->storageLocation->rak,
+                $archive->storageLocation->box,
+                $archive->storageLocation->map,
+            ])->filter()->values()->implode(' / ')
             : ($archive->lokasi_fisik ?? '-');
     @endphp
 

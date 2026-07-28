@@ -39,6 +39,19 @@ class RetentionScheduleController extends Controller
             $query->where('is_active', request('is_active'));
         }
 
+        if (request()->boolean('duplicates')) {
+            $duplicates = RetentionSchedule::select('kode_klasifikasi', 'jenis_arsip')
+                ->groupBy('kode_klasifikasi', 'jenis_arsip')
+                ->havingRaw('COUNT(*) > 1')
+                ->get()
+                ->map(fn ($r) => $r->kode_klasifikasi.'::'.$r->jenis_arsip);
+
+            $query->whereIn(
+                \DB::raw("CONCAT(kode_klasifikasi, '::', jenis_arsip)"),
+                $duplicates
+            );
+        }
+
         $retentions = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
         $totalRetentions = RetentionSchedule::count();
@@ -54,7 +67,7 @@ class RetentionScheduleController extends Controller
                 'inactive_retentions' => $inactiveRetentions,
                 'total_classifications' => $totalClassifications,
             ],
-            'filters' => request()->only(['search', 'is_active']),
+            'filters' => request()->only(['search', 'is_active', 'duplicates']),
         ]);
     }
 
@@ -271,6 +284,10 @@ class RetentionScheduleController extends Controller
     {
         $this->authorize('create', RetentionSchedule::class);
 
+        if (is_string($request->input('mapping'))) {
+            $request->merge(['mapping' => json_decode($request->input('mapping'), true)]);
+        }
+
         $validValues = implode(',', array_map(fn ($case) => $case->value, RetentionFinalAction::cases()));
 
         $request->validate([
@@ -382,7 +399,7 @@ class RetentionScheduleController extends Controller
         $reader->close();
         @unlink($tempPath);
 
-        $this->activityLog->logCustom('import', 'retentions', null, [
+        $this->activityLog->log('import', 'retentions', null, 'Import JRA from Excel', null, [
             'imported' => $imported,
             'skipped' => $skipped,
             'errors_count' => count($errors),

@@ -80,12 +80,15 @@ export default function RetentionsImport({ classifications }: { classifications:
         formData.append('file', selectedFile);
 
         try {
+            const xsrf = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+            const headers: Record<string, string> = {
+                'X-Requested-With': 'XMLHttpRequest',
+            };
+            if (xsrf) headers['X-XSRF-TOKEN'] = decodeURIComponent(xsrf[1]);
+
             const response = await fetch('/admin/retentions/import/preview', {
                 method: 'POST',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-XSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                },
+                headers,
                 body: formData,
             });
 
@@ -145,12 +148,15 @@ export default function RetentionsImport({ classifications }: { classifications:
         formData.append('mapping', JSON.stringify(mapping.filter((m) => m.mapped_field !== null)));
 
         try {
+            const xsrf = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+            const headers: Record<string, string> = {
+                'X-Requested-With': 'XMLHttpRequest',
+            };
+            if (xsrf) headers['X-XSRF-TOKEN'] = decodeURIComponent(xsrf[1]);
+
             const response = await fetch('/admin/retentions/import/process', {
                 method: 'POST',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-XSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                },
+                headers,
                 body: formData,
             });
 
