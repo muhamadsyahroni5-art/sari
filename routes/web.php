@@ -87,6 +87,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     Route::get('retentions', [RetentionScheduleController::class, 'index'])->name('retentions.index');
     Route::get('retentions/create', [RetentionScheduleController::class, 'create'])->name('retentions.create');
     Route::post('retentions', [RetentionScheduleController::class, 'store'])->name('retentions.store');
+    Route::get('retentions/import', [RetentionScheduleController::class, 'import'])->name('retentions.import');
+    Route::post('retentions/import/preview', [RetentionScheduleController::class, 'previewImport'])->name('retentions.import.preview');
+    Route::post('retentions/import/process', [RetentionScheduleController::class, 'processImport'])->name('retentions.import.process');
+    Route::get('retentions/template/download', [RetentionScheduleController::class, 'downloadTemplate'])->name('retentions.template.download');
     Route::get('retentions/{retention}', [RetentionScheduleController::class, 'show'])->name('retentions.show');
     Route::get('retentions/{retention}/edit', [RetentionScheduleController::class, 'edit'])->name('retentions.edit');
     Route::put('retentions/{retention}', [RetentionScheduleController::class, 'update'])->name('retentions.update');

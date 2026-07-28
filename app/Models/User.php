@@ -60,6 +60,14 @@ class User extends Authenticatable
 
     public function getPhotoUrlAttribute(): ?string
     {
-        return $this->photo ? Storage::disk('public')->url($this->photo) : null;
+        if (! $this->photo) {
+            return null;
+        }
+
+        try {
+            return Storage::disk('public')->url($this->photo);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 }

@@ -158,6 +158,13 @@ export default function RetentionsIndex({
                                 </select>
                             </div>
                             <Link
+                                href="/admin/retentions/import"
+                                className="hover:bg-muted inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors"
+                            >
+                                <Icon icon="solar:upload-linear" className="size-4" />
+                                Import Excel
+                            </Link>
+                            <Link
                                 href="/admin/retentions/create"
                                 className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all"
                             >

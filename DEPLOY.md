@@ -287,6 +287,12 @@ sudo supervisorctl reread && sudo supervisorctl update && sudo supervisorctl sta
 ```bash
 sudo crontab -u www-data -e
 ```
+atau
+
+```bash
+sudo crontab -e
+```
+
 
 Tambah baris ini:
 

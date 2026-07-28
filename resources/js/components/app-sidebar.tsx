@@ -57,6 +57,7 @@ const menuData: SidebarItem[] = [
     { title: 'Jabatan', url: '/admin/positions', icon: 'solar:users-group-rounded-linear', perm: 'positions.view' },
     { title: 'Klasifikasi Arsip', url: '/admin/classifications', icon: 'solar:book-bookmark-linear', perm: 'classifications.view' },
     { title: 'JRA', url: '/admin/retentions', icon: 'solar:document-text-linear', perm: 'retentions.view' },
+    { title: 'Import JRA', url: '/admin/retentions/import', icon: 'solar:upload-linear', perm: 'retentions.create' },
     { title: 'SKKA', url: '/admin/security-levels', icon: 'solar:shield-linear', perm: 'security_levels.view' },
     { title: 'Tag Arsip', url: '/admin/tags', icon: 'solar:tag-linear', perm: 'tags.view' },
     { title: 'Lokasi Penyimpanan', url: '/admin/storage-locations', icon: 'solar:map-point-linear', perm: 'storage_locations.view' },

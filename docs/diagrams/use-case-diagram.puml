@@ -1,0 +1,54 @@
+@startuml
+skinparam actorStyle awesome
+title Use Case Diagram SIADI
+
+actor "Super Admin" as sa
+actor "Admin Arsip" as aa
+actor "Pimpinan" as pi
+actor "Petugas" as pe
+
+rectangle SIADI {
+  usecase "Manajemen Arsip" as UC1
+  usecase "Alih Media" as UC2
+  usecase "Surat & Disposisi" as UC3
+  usecase "Peminjaman" as UC4
+  usecase "Penyusutan" as UC5
+  usecase "Arsip KMA 609" as UC6
+  usecase "Laporan" as UC7
+  usecase "Administrasi" as UC8
+}
+
+sa --> UC1
+sa --> UC2
+sa --> UC3
+sa --> UC4
+sa --> UC5
+sa --> UC6
+sa --> UC7
+sa --> UC8
+
+aa --> UC1
+aa --> UC2
+aa --> UC3
+aa --> UC4
+aa --> UC5
+aa --> UC6
+aa --> UC7
+aa --> UC8
+
+pi --> UC1
+pi --> UC3
+pi --> UC4
+pi --> UC5
+pi --> UC6
+pi --> UC7
+
+pe --> UC1
+pe --> UC2
+pe --> UC3
+pe --> UC4
+pe --> UC5
+pe --> UC6
+pe --> UC7
+
+@enduml

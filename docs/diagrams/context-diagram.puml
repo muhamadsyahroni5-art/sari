@@ -1,0 +1,25 @@
+@startuml
+title Diagram Konteks SARI
+left to right direction
+
+actor "Super Admin" as sa
+actor "Admin Arsip" as aa
+actor "Pimpinan" as pi
+actor "Petugas" as pe
+actor "Publik" as pub
+rectangle "Email" as email
+rectangle "Storage" as store
+database "Database" as db
+
+rectangle "SISTEM INFORMASI ARSIP DINAMIS\n(SARI)" as siadi
+
+sa --> siadi : Kelola data, user,\nkonfigurasi, backup
+aa --> siadi : CRUD arsip, verifikasi,\napprove, digitasi, surat
+pi --> siadi : Dashboard, approve,\nreview laporan
+pe --> siadi : Input arsip, upload\nberkas, digitasi
+pub -.-> siadi : Lihat arsip publik
+siadi --> email : Kirim notifikasi
+siadi <--> store : Simpan/ambil berkas
+siadi <--> db : Baca/tulis data
+
+@enduml
