@@ -6,8 +6,9 @@
     body { font-family: 'DejaVu Sans', sans-serif; font-size: 9pt; color: #000; line-height: 1.4; }
 
     .kop { text-align: center; margin-bottom: 16px; }
-    .kop .logo-text { font-size: 13pt; font-weight: 700; text-transform: uppercase; letter-spacing: 3px; margin: 0 0 2px; }
-    .kop .address { font-size: 8pt; margin: 2px 0; }
+    .kop .logo-text { font-size: 12pt; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 2px; }
+    .kop .logo-sub { font-size: 10.5pt; font-weight: 700; text-transform: uppercase; margin: 0 0 2px; }
+    .kop .address { font-size: 8pt; margin: 1px 0; }
     .kop .border-line { border-bottom: 3px solid #000; margin-top: 8px; }
     .kop .border-line-thin { border-bottom: 1px solid #000; margin-bottom: 10px; }
 
@@ -37,9 +38,10 @@
 <body>
 
     <div class="kop">
-        <p class="logo-text">{{ strtoupper($sharedInstitutionName) }}</p>
-        <p class="address">{{ $sharedInstitutionAddress }}</p>
-        <p class="address">Telp: {{ $sharedInstitutionPhone }} | Email: {{ $sharedInstitutionEmail }}</p>
+        <p class="logo-text">KEMENTERIAN AGAMA REPUBLIK INDONESIA</p>
+        <p class="logo-sub">KANTOR KEMENTERIAN AGAMA KABUPATEN LEBAK</p>
+        <p class="address">Jl. Siliwangi No. 2 Rangkasbitung Telp/fax. 0252 201319</p>
+        <p class="address">Email: Sekjen_416610@kemenag.go.id</p>
         <div class="border-line"></div>
         <div class="border-line-thin"></div>
     </div>
@@ -111,7 +113,7 @@
     </table>
 
     <p class="body-text">
-        Telah diterima oleh {{ $sharedInstitutionName }} pada hari
+        Telah diterima oleh Kantor Kementerian Agama Kabupaten Lebak pada hari
         {{ now()->format('l, d F Y') }} pukul {{ now()->format('H:i') }} WIB
         dalam keadaan baik dan lengkap untuk ditindaklanjuti sebagaimana mestinya.
     </p>

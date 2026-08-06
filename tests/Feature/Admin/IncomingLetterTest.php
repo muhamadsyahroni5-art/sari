@@ -5,6 +5,8 @@ use App\Models\IncomingLetter;
 use App\Models\Unit;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -257,7 +259,32 @@ test('incoming letter auto-generates nomor_agenda on store', function () {
 
     $letter = IncomingLetter::where('nomor_surat', 'AGENDA/AUTO/001')->first();
     expect($letter)->not->toBeNull();
-    expect($letter->nomor_agenda)->toMatch('/^SM\/\d{4}\/\d{4}$/');
+    expect($letter->nomor_agenda)->toMatch('/^SM\/\d{4}\/\d{3}$/');
+});
+
+test('incoming letter stored file name follows nomor_agenda pattern', function () {
+    Storage::fake('local');
+
+    $this->actingAs($this->superAdmin)->post(route('admin.incoming-letters.store'), [
+        'nomor_surat' => 'FILE/NAME/001',
+        'tanggal_surat' => now()->format('Y-m-d'),
+        'tanggal_diterima' => now()->format('Y-m-d'),
+        'pengirim' => 'PT File Nama',
+        'perihal' => 'File Nama Test',
+        'kode_klasifikasi' => 'BA',
+        'kode_unit_tujuan' => 'UK-001',
+        'tingkat_keamanan' => 'terbuka',
+        'sifat' => 'biasa',
+        'files' => [UploadedFile::fake()->create('scan.pdf', 100)],
+    ])->assertSessionHas('success');
+
+    $letter = IncomingLetter::where('nomor_surat', 'FILE/NAME/001')->first();
+    $nomor = preg_replace('/^SM\/\d{4}\//', '', $letter->nomor_agenda);
+    $expected = 'incoming-letters/'.$letter->id.'/'.now()->format('Y').'-M-'.$nomor.'.pdf';
+
+    $file = $letter->files()->first();
+    expect($file->file_path)->toBe($expected);
+    expect($file->nama_file)->toBe(now()->format('Y').'-M-'.$nomor.'.pdf');
 });
 
 test('incoming letter can be stored with optional fields', function () {
@@ -283,6 +310,45 @@ test('incoming letter can be stored with optional fields', function () {
         'isi_ringkas' => 'Isi ringkas test optional',
         'nomor_berkas' => 'BK-001',
         'lampiran' => '3 lembar',
+    ]);
+});
+
+test('incoming letter stores legacy form fields', function () {
+    $this->actingAs($this->superAdmin)->post(route('admin.incoming-letters.store'), [
+        'nomor_surat' => 'LEGACY/FORM/001',
+        'tanggal_surat' => now()->format('Y-m-d'),
+        'pengirim' => 'PT Asal Surat',
+        'kode_klasifikasi' => 'BA',
+        'indeks' => 'IN-2026/001',
+        'isi_ringkas' => 'Isi ringkas dari form lama',
+        'keterangan' => 'Keterangan tambahan',
+        'penerima' => 'Kepala Sub Bagian Tata Usaha',
+    ]);
+
+    $this->assertDatabaseHas('incoming_letters', [
+        'nomor_surat' => 'LEGACY/FORM/001',
+        'pengirim' => 'PT Asal Surat',
+        'indeks' => 'IN-2026/001',
+        'keterangan' => 'Keterangan tambahan',
+        'penerima' => 'Kepala Sub Bagian Tata Usaha',
+    ]);
+});
+
+test('store derives perihal and tanggal_diterima when not provided', function () {
+    $this->actingAs($this->superAdmin)->post(route('admin.incoming-letters.store'), [
+        'nomor_surat' => 'DEFAULT/FIELDS/001',
+        'tanggal_surat' => now()->format('Y-m-d'),
+        'pengirim' => 'PT Default',
+        'kode_klasifikasi' => 'BA',
+        'isi_ringkas' => 'Perihal otomatis dari isi ringkas',
+    ]);
+
+    $this->assertDatabaseHas('incoming_letters', [
+        'nomor_surat' => 'DEFAULT/FIELDS/001',
+        'perihal' => 'Perihal otomatis dari isi ringkas',
+        'tanggal_diterima' => now()->startOfDay(),
+        'tingkat_keamanan' => 'terbuka',
+        'sifat' => 'biasa',
     ]);
 });
 
@@ -364,6 +430,9 @@ test('incoming letter can be updated by super_admin', function () {
         'kode_unit_tujuan' => $letter->kode_unit_tujuan,
         'tingkat_keamanan' => 'terbatas',
         'sifat' => 'segera',
+        'indeks' => 'IN-UPDATED/001',
+        'keterangan' => 'Keterangan updated',
+        'penerima' => 'Penerima updated',
     ]);
 
     $response->assertRedirect(route('admin.incoming-letters.index'));
@@ -372,6 +441,9 @@ test('incoming letter can be updated by super_admin', function () {
         'nomor_surat' => 'UPDATED/SURAT/001',
         'perihal' => 'Perihal Updated',
         'pengirim' => 'PT Updated',
+        'indeks' => 'IN-UPDATED/001',
+        'keterangan' => 'Keterangan updated',
+        'penerima' => 'Penerima updated',
     ]);
 });
 
@@ -530,4 +602,31 @@ test('verify creates activity log entry', function () {
         'action' => 'verify',
         'module' => 'incoming_letters',
     ]);
+});
+
+// ==================== CETAK DISPOSISI ====================
+
+test('guest is redirected to login for cetak disposisi', function () {
+    $this->get(route('admin.incoming-letters.disposisi.cetak', 1))->assertRedirect(route('login'));
+});
+
+test('lembar disposisi export returns pdf', function () {
+    $letter = makeIncomingLetter();
+
+    $response = $this->actingAs($this->superAdmin)
+        ->get(route('admin.incoming-letters.disposisi.cetak', $letter));
+
+    $response->assertOk();
+    $response->assertHeader('Content-Type', 'application/pdf');
+    $response->assertHeader('Content-Disposition', 'inline; filename="lembar-disposisi-'.$letter->nomor_agenda.'.pdf"');
+});
+
+test('lembar disposisi export by pimpinan', function () {
+    $letter = makeIncomingLetter();
+
+    $response = $this->actingAs($this->pimpinan)
+        ->get(route('admin.incoming-letters.disposisi.cetak', $letter));
+
+    $response->assertOk();
+    $response->assertHeader('Content-Type', 'application/pdf');
 });

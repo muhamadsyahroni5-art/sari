@@ -19,6 +19,9 @@ class IncomingLetter extends Model
         'pengirim',
         'perihal',
         'isi_ringkas',
+        'indeks',
+        'keterangan',
+        'penerima',
         'kode_klasifikasi',
         'kode_unit_tujuan',
         'tingkat_keamanan',
@@ -47,20 +50,26 @@ class IncomingLetter extends Model
     {
         static::creating(function (self $letter) {
             if (! $letter->nomor_agenda) {
-                $tahun = now()->format('Y');
-                $last = self::whereYear('created_at', $tahun)
-                    ->where('nomor_agenda', 'like', "SM/{$tahun}/%")
-                    ->orderBy('id', 'desc')
-                    ->value('nomor_agenda');
-
-                $urut = 1;
-                if ($last && preg_match('/\/(\d+)$/', $last, $m)) {
-                    $urut = (int) $m[1] + 1;
-                }
-
-                $letter->nomor_agenda = sprintf('SM/%s/%04d', $tahun, $urut);
+                $letter->nomor_agenda = self::nextAgendaNumber();
             }
         });
+    }
+
+    public static function nextAgendaNumber(?int $tahun = null): string
+    {
+        $tahun = $tahun ?? (int) now()->format('Y');
+        $last = self::withTrashed()
+            ->whereYear('created_at', $tahun)
+            ->where('nomor_agenda', 'like', "SM/{$tahun}/%")
+            ->orderBy('id', 'desc')
+            ->value('nomor_agenda');
+
+        $urut = 1;
+        if ($last && preg_match('/\/(\d+)$/', $last, $m)) {
+            $urut = (int) $m[1] + 1;
+        }
+
+        return sprintf('SM/%s/%03d', $tahun, $urut);
     }
 
     public function classification()

@@ -1,13 +1,13 @@
+import FlashMessages from '@/components/flash-messages';
+import CardBox from '@/components/shared/CardBox';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import CardBox from '@/components/shared/CardBox';
-import FlashMessages from '@/components/flash-messages';
 import AppLayout from '@/layouts/app-layout';
+import { formatDate, formatDateTime } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Icon } from '@iconify/react';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useRef, useState } from 'react';
-import { formatDateTime } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Surat Menyurat', href: '/admin/incoming-letters' },
@@ -15,29 +15,66 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Detail', href: '' },
 ];
 
-interface Classification { nama_klasifikasi: string }
-interface Unit { nama_unit: string; kode_unit: string }
-interface User { name: string }
-interface FileItem { id: number; nama_file: string; original_name: string; mime_type: string; file_size: number }
+interface Classification {
+    nama_klasifikasi: string;
+}
+interface Unit {
+    nama_unit: string;
+    kode_unit: string;
+}
+interface User {
+    name: string;
+}
+interface FileItem {
+    id: number;
+    nama_file: string;
+    original_name: string;
+    mime_type: string;
+    file_size: number;
+}
 interface Disposition {
-    id: number; status: string; catatan_instruksi: string | null;
+    id: number;
+    status: string;
+    catatan_instruksi: string | null;
     deadline_tindak_lanjut: string | null;
     kepada_unit: { nama_unit: string } | null;
     dari_user: { name: string } | null;
 }
 interface ActivityLog {
-    id: number; action: string; module: string; description: string | null; created_at: string;
+    id: number;
+    action: string;
+    module: string;
+    description: string | null;
+    created_at: string;
     user: { name: string } | null;
 }
 
 interface IncomingLetter {
-    id: number; nomor_agenda: string; perihal: string; pengirim: string; nomor_surat: string;
-    tanggal_surat: string; tanggal_diterima: string; status: string; isi_ringkas: string | null;
-    tingkat_keamanan: string; sifat: string; nomor_berkas: string | null; tembusan: string | null;
-    lampiran: string | null; catatan: string | null;
-    classification: Classification | null; unit_tujuan: Unit | null;
-    creator: User | null; verifier: User | null;
-    files: FileItem[]; dispositions: Disposition[]; activity_logs: ActivityLog[];
+    id: number;
+    nomor_agenda: string;
+    perihal: string;
+    pengirim: string;
+    nomor_surat: string;
+    tanggal_surat: string;
+    tanggal_diterima: string;
+    status: string;
+    isi_ringkas: string | null;
+    indeks: string | null;
+    keterangan: string | null;
+    penerima: string | null;
+    tingkat_keamanan: string;
+    sifat: string;
+    nomor_berkas: string | null;
+    tembusan: string | null;
+    lampiran: string | null;
+    catatan: string | null;
+    classification: Classification | null;
+    unit_tujuan: Unit | null;
+    creator: User | null;
+    verifier: User | null;
+    files: FileItem[];
+    dispositions: Disposition[];
+    activity_logs: ActivityLog[];
 }
 
 const statusConfig: Record<string, { label: string; classes: string }> = {
@@ -68,13 +105,21 @@ export default function IncomingLettersShow({ letter, units }: { letter: Incomin
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
 
-    const { data, setData, post: postDisposisi, processing: disposisiLoading, reset } = useForm({
+    const {
+        data,
+        setData,
+        post: postDisposisi,
+        processing: disposisiLoading,
+        reset,
+    } = useForm({
         kepada_kode_unit: '',
         catatan_instruksi: '',
         deadline_tindak_lanjut: '',
     });
 
-    function handleVerify() { router.post(`/admin/incoming-letters/${letter.id}/verify`); }
+    function handleVerify() {
+        router.post(`/admin/incoming-letters/${letter.id}/verify`);
+    }
 
     function handleDisposisi(e: React.FormEvent) {
         e.preventDefault();
@@ -87,9 +132,16 @@ export default function IncomingLettersShow({ letter, units }: { letter: Incomin
         const file = e.target.files?.[0];
         if (!file) return;
         setUploading(true);
-        router.post(`/admin/incoming-letters/${letter.id}/files`, { file }, {
-            onFinish: () => { setUploading(false); if (fileInputRef.current) fileInputRef.current.value = ''; },
-        });
+        router.post(
+            `/admin/incoming-letters/${letter.id}/files`,
+            { file },
+            {
+                onFinish: () => {
+                    setUploading(false);
+                    if (fileInputRef.current) fileInputRef.current.value = '';
+                },
+            },
+        );
     }
 
     const formatBytes = (bytes: number) => {
@@ -118,7 +170,7 @@ export default function IncomingLettersShow({ letter, units }: { letter: Incomin
                                 <p className="text-muted-foreground mt-0.5 text-xs">Informasi lengkap surat masuk</p>
                             </div>
                             <div className="ml-auto">
-                                <Badge className={`border-0 text-sm px-3 py-1 ${status.classes}`}>{status.label}</Badge>
+                                <Badge className={`border-0 px-3 py-1 text-sm ${status.classes}`}>{status.label}</Badge>
                             </div>
                         </div>
                     </div>
@@ -131,22 +183,35 @@ export default function IncomingLettersShow({ letter, units }: { letter: Incomin
                         <CardBox title="Informasi Surat">
                             <div className="divide-ld divide-y p-6">
                                 {[
-                                    ['Nomor Agenda', <code key="agenda" className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">{letter.nomor_agenda}</code>],
-                                    ['Nomor Surat', <code key="surat" className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">{letter.nomor_surat}</code>],
-                                    ['Tanggal Surat', letter.tanggal_surat],
-                                    ['Tanggal Diterima', letter.tanggal_diterima],
-                                    ['Pengirim', letter.pengirim],
-                                    ['Klasifikasi', letter.classification?.nama_klasifikasi ?? '-'],
-                                    ['Unit Tujuan', letter.unit_tujuan?.nama_unit ?? '-'],
-                                    ['Sifat', <Badge key="sifat" className={`border-0 ${letter.sifat === 'amat_segera' ? 'bg-lighterror text-error' : letter.sifat === 'segera' ? 'bg-lightwarning text-warning' : 'bg-muted text-muted-foreground'}`}>{letter.sifat}</Badge>],
-                                    ['Tingkat Keamanan', <span key="keamanan" className="capitalize">{letter.tingkat_keamanan}</span>],
-                                    ['Lampiran', letter.lampiran ?? '-'],
-                                    ['Nomor Berkas', letter.nomor_berkas ?? '-'],
-                                    ['Tembusan', letter.tembusan ?? '-'],
-                                ].map(([label, value]) => (
-                                    <div key={String(label)} className="flex items-center justify-between py-3 first:pt-0">
-                                        <span className="text-muted-foreground text-xs">{String(label)}</span>
-                                        <span className="text-sm font-medium text-right max-w-[160px] truncate">{value}</span>
+                                    [
+                                        'Nomor Agenda',
+                                        <code key="agenda" className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">
+                                            {letter.nomor_agenda}
+                                        </code>,
+                                    ],
+                                    ['Kode Klasifikasi', letter.classification?.nama_klasifikasi ?? '-'],
+                                    ['Asal Surat', letter.pengirim],
+                                    ['Indeks Berkas', letter.indeks ?? '-'],
+                                    [
+                                        'Nomor Surat',
+                                        <code key="surat" className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">
+                                            {letter.nomor_surat}
+                                        </code>,
+                                    ],
+                                    ['Tanggal Surat', formatDate(letter.tanggal_surat)],
+                                    ['Isi Ringkas', letter.isi_ringkas ?? '-', 'wrap'],
+                                    ['Keterangan', letter.keterangan ?? '-'],
+                                    ['Penerima', letter.penerima ?? '-'],
+                                ].map(([label, value, wrap]) => (
+                                    <div key={String(label)} className="flex items-start justify-between gap-3 py-3 first:pt-0">
+                                        <span className="text-muted-foreground shrink-0 text-xs">{String(label)}</span>
+                                        <span
+                                            className={`text-right text-sm font-medium ${
+                                                wrap ? 'max-w-[240px] break-words whitespace-pre-wrap' : 'max-w-[160px] truncate'
+                                            }`}
+                                        >
+                                            {value}
+                                        </span>
                                     </div>
                                 ))}
                             </div>
@@ -186,11 +251,8 @@ export default function IncomingLettersShow({ letter, units }: { letter: Incomin
                         <CardBox title="Perihal & Isi">
                             <div className="p-6">
                                 <h3 className="text-lg font-semibold">{letter.perihal}</h3>
-                                {letter.isi_ringkas && (
-                                    <p className="text-muted-foreground mt-3 text-sm leading-relaxed">{letter.isi_ringkas}</p>
-                                )}
                                 {letter.catatan && (
-                                    <div className="mt-4 rounded-lg bg-muted/50 p-3">
+                                    <div className="bg-muted/50 mt-4 rounded-lg p-3">
                                         <span className="text-muted-foreground text-xs font-medium">Catatan: </span>
                                         <span className="text-muted-foreground text-sm">{letter.catatan}</span>
                                     </div>
@@ -207,9 +269,11 @@ export default function IncomingLettersShow({ letter, units }: { letter: Incomin
                                                 <span className="from-info/20 to-info/5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br">
                                                     <Icon icon="solar:file-linear" className="text-info size-5" />
                                                 </span>
-                                                <div className="flex-1 min-w-0">
-                                                    <p className="text-sm font-medium truncate">{file.original_name}</p>
-                                                    <p className="text-muted-foreground text-xs">{file.mime_type} &middot; {formatBytes(file.file_size)}</p>
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="truncate text-sm font-medium">{file.nama_file}</p>
+                                                    <p className="text-muted-foreground text-xs">
+                                                        {file.mime_type} &middot; {formatBytes(file.file_size)}
+                                                    </p>
                                                 </div>
                                                 <Button variant="ghost" size="icon" className="size-8 shrink-0 rounded-full" asChild>
                                                     <Link href={`/admin/incoming-letters/${letter.id}/files/${file.id}/download`}>
@@ -221,18 +285,8 @@ export default function IncomingLettersShow({ letter, units }: { letter: Incomin
                                     </div>
                                 )}
                                 <div className="flex items-center gap-3">
-                                    <input
-                                        ref={fileInputRef}
-                                        type="file"
-                                        className="hidden"
-                                        onChange={handleFileUpload}
-                                    />
-                                    <Button
-                                        variant="outline"
-                                        type="button"
-                                        disabled={uploading}
-                                        onClick={() => fileInputRef.current?.click()}
-                                    >
+                                    <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileUpload} />
+                                    <Button variant="outline" type="button" disabled={uploading} onClick={() => fileInputRef.current?.click()}>
                                         <Icon icon="solar:upload-linear" className="size-4" />
                                         {uploading ? 'Mengupload...' : 'Upload File'}
                                     </Button>
@@ -248,29 +302,33 @@ export default function IncomingLettersShow({ letter, units }: { letter: Incomin
                                         <select
                                             value={data.kepada_kode_unit}
                                             onChange={(e) => setData('kepada_kode_unit', e.target.value)}
-                                            className="rounded-lg border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full border px-3 py-2 text-sm"
+                                            className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm"
                                         >
                                             <option value="">Pilih unit</option>
                                             {units.map((u) => (
-                                                <option key={u.kode_unit} value={u.kode_unit}>{u.nama_unit}</option>
+                                                <option key={u.kode_unit} value={u.kode_unit}>
+                                                    {u.nama_unit}
+                                                </option>
                                             ))}
                                         </select>
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-sm font-medium">Catatan Instruksi</label>
                                         <input
-                                            type="text" value={data.catatan_instruksi}
+                                            type="text"
+                                            value={data.catatan_instruksi}
                                             onChange={(e) => setData('catatan_instruksi', e.target.value)}
-                                            className="rounded-lg border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full border px-3 py-2 text-sm"
+                                            className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm"
                                             placeholder="Instruksi (opsional)"
                                         />
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-sm font-medium">Deadline</label>
                                         <input
-                                            type="date" value={data.deadline_tindak_lanjut}
+                                            type="date"
+                                            value={data.deadline_tindak_lanjut}
                                             onChange={(e) => setData('deadline_tindak_lanjut', e.target.value)}
-                                            className="rounded-lg border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full border px-3 py-2 text-sm"
+                                            className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm"
                                         />
                                     </div>
                                 </div>
@@ -289,19 +347,24 @@ export default function IncomingLettersShow({ letter, units }: { letter: Incomin
                                     {letter.dispositions.map((d) => (
                                         <div key={d.id} className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
                                             <div className="flex items-center gap-3">
-                                                <span className={`flex size-8 items-center justify-center rounded-full text-xs font-medium ${d.status === 'completed' ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'}`}>
-                                                    <Icon icon={d.status === 'completed' ? 'solar:check-circle-linear' : 'solar:notes-linear'} className="size-4" />
+                                                <span
+                                                    className={`flex size-8 items-center justify-center rounded-full text-xs font-medium ${d.status === 'completed' ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'}`}
+                                                >
+                                                    <Icon
+                                                        icon={d.status === 'completed' ? 'solar:check-circle-linear' : 'solar:notes-linear'}
+                                                        className="size-4"
+                                                    />
                                                 </span>
                                                 <div>
                                                     <p className="text-sm font-medium">
                                                         {d.dari_user?.name ?? '-'} &rarr; {d.kepada_unit?.nama_unit ?? '-'}
                                                     </p>
-                                                    {d.catatan_instruksi && (
-                                                        <p className="text-muted-foreground text-xs">{d.catatan_instruksi}</p>
-                                                    )}
+                                                    {d.catatan_instruksi && <p className="text-muted-foreground text-xs">{d.catatan_instruksi}</p>}
                                                 </div>
                                             </div>
-                                            <Badge className={`border-0 ${d.status === 'completed' ? 'bg-lightsuccess text-success' : 'bg-lightwarning text-warning'}`}>
+                                            <Badge
+                                                className={`border-0 ${d.status === 'completed' ? 'bg-lightsuccess text-success' : 'bg-lightwarning text-warning'}`}
+                                            >
                                                 {d.status}
                                             </Badge>
                                         </div>
@@ -316,10 +379,10 @@ export default function IncomingLettersShow({ letter, units }: { letter: Incomin
                                     <div className="relative space-y-0">
                                         {letter.activity_logs.map((log, i) => (
                                             <div key={log.id} className="relative flex gap-4 pb-6 last:pb-0">
-                                                {i < letter.activity_logs.length - 1 && (
-                                                    <div className="bg-ld absolute top-5 left-4 h-full w-px" />
-                                                )}
-                                                <span className={`flex size-8 shrink-0 items-center justify-center rounded-full ${log.action === 'create' ? 'bg-primary/10 text-primary' : log.action === 'verify' ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground'}`}>
+                                                {i < letter.activity_logs.length - 1 && <div className="bg-ld absolute top-5 left-4 h-full w-px" />}
+                                                <span
+                                                    className={`flex size-8 shrink-0 items-center justify-center rounded-full ${log.action === 'create' ? 'bg-primary/10 text-primary' : log.action === 'verify' ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground'}`}
+                                                >
                                                     <Icon icon={actionIcons[log.action] ?? 'solar:history-linear'} className="size-4" />
                                                 </span>
                                                 <div className="min-w-0 flex-1 pt-0.5">
@@ -347,6 +410,12 @@ export default function IncomingLettersShow({ letter, units }: { letter: Incomin
                                     <a href={`/admin/incoming-letters/${letter.id}/receipt`} target="_blank">
                                         <Icon icon="solar:printer-linear" className="size-4" />
                                         Cetak Tanda Terima
+                                    </a>
+                                </Button>
+                                <Button variant="lightprimary" asChild>
+                                    <a href={`/admin/incoming-letters/${letter.id}/disposisi/cetak`} target="_blank">
+                                        <Icon icon="solar:notes-linear" className="size-4" />
+                                        Cetak Disposisi
                                     </a>
                                 </Button>
                                 <Button variant="lightprimary" asChild>

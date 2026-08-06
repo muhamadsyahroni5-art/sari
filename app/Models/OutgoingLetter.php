@@ -12,11 +12,13 @@ class OutgoingLetter extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
+        'nomor_agenda',
         'nomor_surat',
         'tanggal_surat',
         'perihal',
         'tujuan',
         'isi_surat',
+        'keterangan',
         'kode_klasifikasi',
         'kode_unit_pengirim',
         'tingkat_keamanan',
@@ -44,6 +46,32 @@ class OutgoingLetter extends Model
             'signed_at' => 'datetime',
             'sent_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $letter) {
+            if (! $letter->nomor_agenda) {
+                $letter->nomor_agenda = self::nextAgendaNumber();
+            }
+        });
+    }
+
+    public static function nextAgendaNumber(?int $tahun = null): string
+    {
+        $tahun = $tahun ?? (int) now()->format('Y');
+        $last = self::withTrashed()
+            ->whereYear('created_at', $tahun)
+            ->where('nomor_agenda', 'like', "SK/{$tahun}/%")
+            ->orderBy('id', 'desc')
+            ->value('nomor_agenda');
+
+        $urut = 1;
+        if ($last && preg_match('/\/(\d+)$/', $last, $m)) {
+            $urut = (int) $m[1] + 1;
+        }
+
+        return sprintf('SK/%s/%03d', $tahun, $urut);
     }
 
     public function classification()

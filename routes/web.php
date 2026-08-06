@@ -155,6 +155,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     Route::delete('incoming-letters/{incomingLetter}', [IncomingLetterController::class, 'destroy'])->name('incoming-letters.destroy');
     Route::post('incoming-letters/{incomingLetter}/verify', [IncomingLetterController::class, 'verify'])->name('incoming-letters.verify');
     Route::get('incoming-letters/{incomingLetter}/receipt', [IncomingLetterController::class, 'exportReceipt'])->name('incoming-letters.receipt');
+    Route::get('incoming-letters/{incomingLetter}/disposisi/cetak', [IncomingLetterController::class, 'exportDisposisi'])->name('incoming-letters.disposisi.cetak');
     Route::post('incoming-letters/{incomingLetter}/dispositions', [IncomingLetterController::class, 'storeDisposition'])->name('incoming-letters.dispositions.store');
     Route::post('incoming-letters/{incomingLetter}/files', [IncomingLetterController::class, 'storeFile'])->name('incoming-letters.files.store');
     Route::get('incoming-letters/{incomingLetter}/files/{file}/download', [IncomingLetterController::class, 'downloadFile'])->name('incoming-letters.files.download');

@@ -16,7 +16,9 @@ use App\Services\NotificationService;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
@@ -28,6 +30,36 @@ class IncomingLetterController extends Controller
         private readonly ActivityLogService $activityLog,
         private readonly NotificationService $notification,
     ) {}
+
+    private function defaultPerihal(?string $isiRingkas): string
+    {
+        if (filled($isiRingkas)) {
+            return mb_substr($isiRingkas, 0, 255);
+        }
+
+        return 'Surat Masuk';
+    }
+
+    private function storedFileName(UploadedFile $file, IncomingLetter $letter): string
+    {
+        $extension = $file->getClientOriginalExtension();
+        $base = 'incoming-'.now()->format('Ymd_His');
+
+        if (preg_match('/^SM\/(\d{4})\/(\d+)$/', $letter->nomor_agenda ?? '', $m)) {
+            $base = $m[1].'-M-'.$m[2];
+        }
+
+        $directory = 'incoming-letters/'.$letter->id;
+        $name = $base.($extension ? '.'.$extension : '');
+        $counter = 1;
+
+        while (Storage::disk('local')->exists($directory.'/'.$name)) {
+            $name = $base.'-'.$counter.($extension ? '.'.$extension : '');
+            $counter++;
+        }
+
+        return $name;
+    }
 
     public function index()
     {
@@ -87,13 +119,18 @@ class IncomingLetterController extends Controller
         return Inertia::render('admin/incoming-letters/create', [
             'classifications' => ArchiveClassification::where('is_active', true)->get(),
             'units' => Unit::where('status', 'aktif')->get(),
+            'nomor_agenda' => IncomingLetter::nextAgendaNumber(),
         ]);
     }
 
     public function store(StoreIncomingLetterRequest $request)
     {
+        $data = $request->validated();
+        $data['perihal'] = $data['perihal'] ?? $this->defaultPerihal($data['isi_ringkas'] ?? null);
+        $data['tanggal_diterima'] = $data['tanggal_diterima'] ?? now()->toDateString();
+
         $letter = IncomingLetter::create(array_merge(
-            $request->validated(),
+            $data,
             ['created_by' => auth()->id()]
         ));
 
@@ -103,13 +140,11 @@ class IncomingLetterController extends Controller
                 'files.*' => 'file|mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png|max:20480',
             ]);
             foreach ($request->file('files') as $uploadedFile) {
-                $originalName = pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME);
-                $extension = $uploadedFile->getClientOriginalExtension();
-                $storedName = now()->format('Ymd_His').'_'.$originalName.($extension ? '.'.$extension : '');
+                $storedName = $this->storedFileName($uploadedFile, $letter);
                 $filePath = $uploadedFile->storeAs('incoming-letters/'.$letter->id, $storedName);
 
                 $letter->files()->create([
-                    'nama_file' => $uploadedFile->getClientOriginalName(),
+                    'nama_file' => $storedName,
                     'file_path' => $filePath,
                     'mime_type' => $uploadedFile->getMimeType(),
                     'file_size' => $uploadedFile->getSize(),
@@ -154,7 +189,11 @@ class IncomingLetterController extends Controller
     public function update(UpdateIncomingLetterRequest $request, IncomingLetter $incomingLetter)
     {
         $this->authorize('update', $incomingLetter);
-        $incomingLetter->update($request->validated());
+
+        $data = $request->validated();
+        $data['perihal'] = $data['perihal'] ?? $this->defaultPerihal($data['isi_ringkas'] ?? null);
+
+        $incomingLetter->update($data);
 
         if ($request->hasFile('files')) {
             $request->validate([
@@ -162,13 +201,11 @@ class IncomingLetterController extends Controller
                 'files.*' => 'file|mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png|max:20480',
             ]);
             foreach ($request->file('files') as $uploadedFile) {
-                $originalName = pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME);
-                $extension = $uploadedFile->getClientOriginalExtension();
-                $storedName = now()->format('Ymd_His').'_'.$originalName.($extension ? '.'.$extension : '');
+                $storedName = $this->storedFileName($uploadedFile, $incomingLetter);
                 $filePath = $uploadedFile->storeAs('incoming-letters/'.$incomingLetter->id, $storedName);
 
                 $incomingLetter->files()->create([
-                    'nama_file' => $uploadedFile->getClientOriginalName(),
+                    'nama_file' => $storedName,
                     'file_path' => $filePath,
                     'mime_type' => $uploadedFile->getMimeType(),
                     'file_size' => $uploadedFile->getSize(),
@@ -249,7 +286,7 @@ class IncomingLetterController extends Controller
 
         $file = $incomingLetter->files()->findOrFail($fileId);
 
-        return response()->download(storage_path('app/private/'.$file->file_path), $file->original_name);
+        return response()->download(storage_path('app/private/'.$file->file_path), $file->nama_file);
     }
 
     public function storeFile(Request $request, IncomingLetter $incomingLetter)
@@ -261,9 +298,7 @@ class IncomingLetterController extends Controller
         ]);
 
         $uploadedFile = $request->file('file');
-        $originalName = $uploadedFile->getClientOriginalName();
-        $extension = $uploadedFile->getClientOriginalExtension();
-        $storedName = now()->format('Ymd_His').'_'.pathinfo($originalName, PATHINFO_FILENAME).($extension ? '.'.$extension : '');
+        $storedName = $this->storedFileName($uploadedFile, $incomingLetter);
         $filePath = $uploadedFile->storeAs('incoming-letters/'.$incomingLetter->id, $storedName);
 
         $incomingLetter->files()->create([
@@ -332,6 +367,37 @@ class IncomingLetterController extends Controller
         $dompdf->render();
 
         $filename = 'tanda-terima-'.$incomingLetter->nomor_agenda.'.pdf';
+
+        return response($dompdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$filename.'"',
+        ]);
+    }
+
+    public function exportDisposisi(IncomingLetter $incomingLetter)
+    {
+        $this->authorize('view', $incomingLetter);
+
+        $incomingLetter->load([
+            'classification',
+            'unitTujuan',
+            'dispositions' => fn ($q) => $q->with(['kepadaUnit', 'units']),
+        ]);
+
+        $html = view('exports.lembar-disposisi', [
+            'letter' => $incomingLetter,
+            'units' => Unit::where('status', 'aktif')->orderBy('kode_unit')->get(),
+        ])->render();
+
+        $options = new Options;
+        $options->set('isHtml5ParserEnabled', true);
+
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        $filename = 'lembar-disposisi-'.$incomingLetter->nomor_agenda.'.pdf';
 
         return response($dompdf->output(), 200, [
             'Content-Type' => 'application/pdf',

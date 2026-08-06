@@ -5,6 +5,8 @@ use App\Models\OutgoingLetter;
 use App\Models\Unit;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(fn () => $this->seed(DatabaseSeeder::class));
@@ -364,7 +366,7 @@ test('outgoing-letter store validates required fields', function () {
     $response = $this->actingAs($this->superAdmin)
         ->post(route('admin.outgoing-letters.store'), []);
 
-    $response->assertSessionHasErrors(['tanggal_surat', 'perihal', 'tujuan', 'isi_surat', 'kode_klasifikasi', 'kode_unit_pengirim', 'tingkat_keamanan', 'sifat', 'jenis_naskah']);
+    $response->assertSessionHasErrors(['tanggal_surat', 'tujuan', 'isi_surat', 'kode_klasifikasi']);
 });
 
 test('outgoing-letter store validates jenis_naskah value', function () {
@@ -447,6 +449,96 @@ test('outgoing-letter store validates kode_unit_pengirim exists', function () {
     $response->assertSessionHasErrors('kode_unit_pengirim');
 });
 
+test('outgoing-letter store auto-generates nomor_agenda', function () {
+    $this->actingAs($this->superAdmin)->post(route('admin.outgoing-letters.store'), [
+        'tanggal_surat' => now()->format('Y-m-d'),
+        'tujuan' => 'Test Agenda',
+        'isi_surat' => 'Isi surat untuk test agenda.',
+        'kode_klasifikasi' => 'BA',
+    ])->assertSessionHas('success');
+
+    $letter = OutgoingLetter::where('tujuan', 'Test Agenda')->first();
+
+    expect($letter->nomor_agenda)->toMatch('/^SK\/\d{4}\/\d{3}$/');
+    expect($letter->nomor_agenda)->toContain(now()->format('Y'));
+});
+
+test('outgoing-letter stored file name follows nomor_agenda pattern', function () {
+    Storage::fake('local');
+
+    $this->actingAs($this->superAdmin)->post(route('admin.outgoing-letters.store'), [
+        'tanggal_surat' => now()->format('Y-m-d'),
+        'tujuan' => 'Kementerian File',
+        'isi_surat' => 'Isi surat untuk file name test.',
+        'kode_klasifikasi' => 'BA',
+        'files' => [UploadedFile::fake()->create('draft.pdf', 100)],
+    ])->assertSessionHas('success');
+
+    $letter = OutgoingLetter::where('tujuan', 'Kementerian File')->first();
+    $nomor = preg_replace('/^SK\/\d{4}\//', '', $letter->nomor_agenda);
+    $expected = 'outgoing-letters/'.$letter->id.'/'.now()->format('Y').'-B-'.$nomor.'.pdf';
+
+    $file = $letter->files()->first();
+    expect($file->file_path)->toBe($expected);
+    expect($file->nama_file)->toBe(now()->format('Y').'-B-'.$nomor.'.pdf');
+});
+
+test('outgoing-letter store applies default perihal from isi surat', function () {
+    $this->actingAs($this->superAdmin)->post(route('admin.outgoing-letters.store'), [
+        'tanggal_surat' => now()->format('Y-m-d'),
+        'tujuan' => 'Test Default Perihal',
+        'isi_surat' => 'Ringkasan isi surat untuk perihal default.',
+        'kode_klasifikasi' => 'BA',
+    ])->assertSessionHas('success');
+
+    $this->assertDatabaseHas('outgoing_letters', [
+        'tujuan' => 'Test Default Perihal',
+        'perihal' => 'Ringkasan isi surat untuk perihal default.',
+    ]);
+});
+
+test('outgoing-letter store applies default classification fields', function () {
+    $this->actingAs($this->superAdmin)->post(route('admin.outgoing-letters.store'), [
+        'tanggal_surat' => now()->format('Y-m-d'),
+        'tujuan' => 'Test Default Fields',
+        'isi_surat' => 'Isi surat default fields.',
+        'kode_klasifikasi' => 'BA',
+    ])->assertSessionHas('success');
+
+    $this->assertDatabaseHas('outgoing_letters', [
+        'tujuan' => 'Test Default Fields',
+        'tingkat_keamanan' => 'terbuka',
+        'sifat' => 'biasa',
+        'jenis_naskah' => 'surat',
+    ]);
+});
+
+test('outgoing-letter stored with legacy form fields', function () {
+    $this->actingAs($this->superAdmin)->post(route('admin.outgoing-letters.store'), [
+        'tanggal_surat' => now()->format('Y-m-d'),
+        'tujuan' => 'Legacy Tujuan',
+        'isi_surat' => 'Isi surat legacy.',
+        'kode_klasifikasi' => 'BA',
+        'nomor_surat' => 'SK/2026/0001',
+        'keterangan' => 'Keterangan dari form lama.',
+    ])->assertSessionHas('success');
+
+    $this->assertDatabaseHas('outgoing_letters', [
+        'tujuan' => 'Legacy Tujuan',
+        'nomor_surat' => 'SK/2026/0001',
+        'keterangan' => 'Keterangan dari form lama.',
+    ]);
+});
+
+test('outgoing-letter create page provides next nomor_agenda', function () {
+    $response = $this->actingAs($this->superAdmin)
+        ->get(route('admin.outgoing-letters.create'));
+
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/outgoing-letters/create')
+        ->where('nomor_agenda', OutgoingLetter::nextAgendaNumber())
+    );
+});
+
 // ==================== SHOW ====================
 
 test('outgoing-letter show page displayed', function () {
@@ -522,7 +614,7 @@ test('outgoing-letter update validates required fields', function () {
     $response = $this->actingAs($this->superAdmin)
         ->put(route('admin.outgoing-letters.update', $letter), []);
 
-    $response->assertSessionHasErrors(['tanggal_surat', 'perihal', 'tujuan', 'isi_surat', 'kode_klasifikasi', 'kode_unit_pengirim', 'tingkat_keamanan', 'sifat', 'jenis_naskah']);
+    $response->assertSessionHasErrors(['tanggal_surat', 'tujuan', 'isi_surat', 'kode_klasifikasi']);
 });
 
 test('outgoing-letter update via post method', function () {
@@ -702,6 +794,15 @@ test('outgoing-letter sign generates nomor_surat format', function () {
 
     $nomorSurat = $letter->fresh()->nomor_surat;
     expect($nomorSurat)->toMatch('/^SK\/\d{4}\//');
+});
+
+test('outgoing-letter sign keeps manually entered nomor_surat', function () {
+    $letter = makeOutgoingLetter(['status' => 'approval', 'nomor_surat' => 'SK/2026/1234']);
+
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.outgoing-letters.sign', $letter));
+
+    expect($letter->fresh()->nomor_surat)->toBe('SK/2026/1234');
 });
 
 // ==================== SEND ====================

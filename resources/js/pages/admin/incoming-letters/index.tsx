@@ -1,18 +1,14 @@
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import ConfirmDialog from '@/components/confirm-dialog';
 import EmptyState from '@/components/empty-state';
 import FlashMessages from '@/components/flash-messages';
 import CardBox from '@/components/shared/CardBox';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/app-layout';
+import { formatDate } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Icon } from '@iconify/react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
@@ -23,22 +19,45 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Surat Masuk', href: '/admin/incoming-letters' },
 ];
 
-interface Classification { nama_klasifikasi: string }
-interface Unit { nama_unit: string; kode_unit: string }
-interface User { name: string }
+interface Classification {
+    nama_klasifikasi: string;
+}
+interface Unit {
+    nama_unit: string;
+    kode_unit: string;
+}
+interface User {
+    name: string;
+}
 
 interface IncomingLetter {
-    id: number; perihal: string; pengirim: string;
-    nomor_surat: string; tanggal_surat: string; status: string;
-    classification: Classification | null; unitTujuan: Unit | null; creator: User | null;
+    id: number;
+    perihal: string;
+    pengirim: string;
+    nomor_surat: string;
+    tanggal_surat: string;
+    status: string;
+    classification: Classification | null;
+    unitTujuan: Unit | null;
+    creator: User | null;
 }
 
 interface PaginatedData {
-    data: IncomingLetter[]; current_page: number; last_page: number;
-    per_page: number; total: number; from: number; to: number;
+    data: IncomingLetter[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number;
+    to: number;
 }
 
-interface Stats { total: number; menunggu: number; diverifikasi: number; diproses: number }
+interface Stats {
+    total: number;
+    menunggu: number;
+    diverifikasi: number;
+    diproses: number;
+}
 
 const statusConfig: Record<string, { label: string; classes: string }> = {
     draft: { label: 'Draft', classes: 'bg-muted text-muted-foreground' },
@@ -53,9 +72,25 @@ const statusConfig: Record<string, { label: string; classes: string }> = {
     completed: { label: 'Selesai', classes: 'bg-lightsuccess text-success' },
 };
 
-interface Filters { search?: string; status?: string; dari_tanggal?: string; sampai_tanggal?: string; kode_unit_tujuan?: string }
+interface Filters {
+    search?: string;
+    status?: string;
+    dari_tanggal?: string;
+    sampai_tanggal?: string;
+    kode_unit_tujuan?: string;
+}
 
-export default function IncomingLettersIndex({ letters, stats, filters, units }: { letters: PaginatedData; stats: Stats; filters: Filters; units: Unit[] }) {
+export default function IncomingLettersIndex({
+    letters,
+    stats,
+    filters,
+    units,
+}: {
+    letters: PaginatedData;
+    stats: Stats;
+    filters: Filters;
+    units: Unit[];
+}) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
     const [deleteTarget, setDeleteTarget] = useState<{ id: number; label: string } | null>(null);
@@ -145,24 +180,32 @@ export default function IncomingLettersIndex({ letters, stats, filters, units }:
                     <div className="p-6">
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
                             <div className="flex max-w-xl min-w-[250px] flex-1 flex-wrap items-center gap-3">
-                                <div className="relative flex-1 min-w-[160px]">
-                                    <Icon icon="solar:search-linear" className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+                                <div className="relative min-w-[160px] flex-1">
+                                    <Icon
+                                        icon="solar:search-linear"
+                                        className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
+                                    />
                                     <input
-                                        type="text" placeholder="Cari no surat / perihal / pengirim..."
+                                        type="text"
+                                        placeholder="Cari no surat / perihal / pengirim..."
                                         defaultValue={filters?.search ?? ''}
-                                        onKeyDown={(e) => { if (e.key === 'Enter') applyFilter('search', (e.target as HTMLInputElement).value); }}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') applyFilter('search', (e.target as HTMLInputElement).value);
+                                        }}
                                         className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-lg border py-2 pr-3 pl-9 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                     />
                                 </div>
                                 <input
-                                    type="date" value={filters?.dari_tanggal ?? ''}
+                                    type="date"
+                                    value={filters?.dari_tanggal ?? ''}
                                     onChange={(e) => applyFilter('dari_tanggal', e.target.value)}
                                     className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-36 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                     placeholder="Dari tgl"
                                     title="Dari tanggal"
                                 />
                                 <input
-                                    type="date" value={filters?.sampai_tanggal ?? ''}
+                                    type="date"
+                                    value={filters?.sampai_tanggal ?? ''}
                                     onChange={(e) => applyFilter('sampai_tanggal', e.target.value)}
                                     className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-36 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                     placeholder="Sampai tgl"
@@ -175,7 +218,9 @@ export default function IncomingLettersIndex({ letters, stats, filters, units }:
                                 >
                                     <option value="">Semua status</option>
                                     {Object.entries(statusConfig).map(([key, val]) => (
-                                        <option key={key} value={key}>{val.label}</option>
+                                        <option key={key} value={key}>
+                                            {val.label}
+                                        </option>
                                     ))}
                                 </select>
                                 <select
@@ -185,11 +230,19 @@ export default function IncomingLettersIndex({ letters, stats, filters, units }:
                                 >
                                     <option value="">Semua unit</option>
                                     {units.map((u) => (
-                                        <option key={u.kode_unit} value={u.kode_unit}>{u.nama_unit}</option>
+                                        <option key={u.kode_unit} value={u.kode_unit}>
+                                            {u.nama_unit}
+                                        </option>
                                     ))}
                                 </select>
-                                {(filters?.search || filters?.status || filters?.dari_tanggal || filters?.sampai_tanggal || filters?.kode_unit_tujuan) && (
-                                    <button onClick={resetFilters} className="text-muted-foreground hover:text-foreground text-xs underline">Reset</button>
+                                {(filters?.search ||
+                                    filters?.status ||
+                                    filters?.dari_tanggal ||
+                                    filters?.sampai_tanggal ||
+                                    filters?.kode_unit_tujuan) && (
+                                    <button onClick={resetFilters} className="text-muted-foreground hover:text-foreground text-xs underline">
+                                        Reset
+                                    </button>
                                 )}
                             </div>
                             <div className="flex items-center gap-2">
@@ -235,67 +288,89 @@ export default function IncomingLettersIndex({ letters, stats, filters, units }:
                                             <TableHead>No. Surat</TableHead>
                                             <TableHead>Perihal</TableHead>
                                             <TableHead>Pengirim</TableHead>
-                                            <TableHead>Tanggal</TableHead>
+                                            <TableHead>Tanggal Surat</TableHead>
                                             <TableHead>Status</TableHead>
                                             <TableHead className="text-right">Aksi</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
                                         {letters.data.map((letter, i) => {
-                                            const status = statusConfig[letter.status] ?? { label: letter.status, classes: 'bg-muted text-muted-foreground' };
-                                            const from = ((letters.current_page - 1) * letters.per_page) + 1;
+                                            const status = statusConfig[letter.status] ?? {
+                                                label: letter.status,
+                                                classes: 'bg-muted text-muted-foreground',
+                                            };
+                                            const from = (letters.current_page - 1) * letters.per_page + 1;
 
                                             return (
                                                 <TableRow key={letter.id}>
                                                     <TableCell className="text-muted-foreground text-xs">{from + i}</TableCell>
                                                     <TableCell>
-                                                        <code className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">{letter.nomor_surat}</code>
+                                                        <code className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">
+                                                            {letter.nomor_surat}
+                                                        </code>
                                                     </TableCell>
                                                     <TableCell className="max-w-xs truncate font-medium">{letter.perihal}</TableCell>
                                                     <TableCell className="text-muted-foreground">{letter.pengirim}</TableCell>
-                                                    <TableCell className="text-muted-foreground">{letter.tanggal_surat}</TableCell>
+                                                    <TableCell className="text-muted-foreground">{formatDate(letter.tanggal_surat)}</TableCell>
                                                     <TableCell>
                                                         <Badge className={`border-0 ${status.classes}`}>{status.label}</Badge>
                                                     </TableCell>
                                                     <TableCell className="text-right">
                                                         <TooltipProvider>
-                                                        <div className="flex items-center justify-end gap-1">
-                                                            <Tooltip>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button variant="lightprimary" size="icon" className="size-8! rounded-full" asChild>
-                                                                        <Link href={`/admin/incoming-letters/${letter.id}`}>
-                                                                            <Icon icon="solar:eye-linear" className="size-4" />
-                                                                        </Link>
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>Lihat Detail</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                            <Tooltip>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button variant="lightprimary" size="icon" className="size-8! rounded-full" asChild>
-                                                                        <Link href={`/admin/incoming-letters/${letter.id}/edit`}>
-                                                                            <Icon icon="solar:pen-linear" className="size-4" />
-                                                                        </Link>
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>Edit</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                            <Tooltip>
-                                                                <TooltipTrigger asChild>
-                                                                    <Button variant="lighterror" size="icon" className="size-8! rounded-full" onClick={() => setDeleteTarget({ id: letter.id, label: letter.nomor_surat })}>
-                                                                        <Icon icon="solar:trash-bin-trash-linear" className="size-4" />
-                                                                    </Button>
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>Hapus</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        </div>
-                                                    </TooltipProvider>
+                                                            <div className="flex items-center justify-end gap-1">
+                                                                <Tooltip>
+                                                                    <TooltipTrigger asChild>
+                                                                        <Button
+                                                                            variant="lightprimary"
+                                                                            size="icon"
+                                                                            className="size-8! rounded-full"
+                                                                            asChild
+                                                                        >
+                                                                            <Link href={`/admin/incoming-letters/${letter.id}`}>
+                                                                                <Icon icon="solar:eye-linear" className="size-4" />
+                                                                            </Link>
+                                                                        </Button>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent>
+                                                                        <p>Lihat Detail</p>
+                                                                    </TooltipContent>
+                                                                </Tooltip>
+                                                                <Tooltip>
+                                                                    <TooltipTrigger asChild>
+                                                                        <Button
+                                                                            variant="lightprimary"
+                                                                            size="icon"
+                                                                            className="size-8! rounded-full"
+                                                                            asChild
+                                                                        >
+                                                                            <Link href={`/admin/incoming-letters/${letter.id}/edit`}>
+                                                                                <Icon icon="solar:pen-linear" className="size-4" />
+                                                                            </Link>
+                                                                        </Button>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent>
+                                                                        <p>Edit</p>
+                                                                    </TooltipContent>
+                                                                </Tooltip>
+                                                                <Tooltip>
+                                                                    <TooltipTrigger asChild>
+                                                                        <Button
+                                                                            variant="lighterror"
+                                                                            size="icon"
+                                                                            className="size-8! rounded-full"
+                                                                            onClick={() =>
+                                                                                setDeleteTarget({ id: letter.id, label: letter.nomor_surat })
+                                                                            }
+                                                                        >
+                                                                            <Icon icon="solar:trash-bin-trash-linear" className="size-4" />
+                                                                        </Button>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent>
+                                                                        <p>Hapus</p>
+                                                                    </TooltipContent>
+                                                                </Tooltip>
+                                                            </div>
+                                                        </TooltipProvider>
                                                     </TableCell>
                                                 </TableRow>
                                             );
@@ -353,7 +428,12 @@ export default function IncomingLettersIndex({ letters, stats, filters, units }:
                 <ConfirmDialog
                     open={deleteTarget !== null}
                     onClose={() => setDeleteTarget(null)}
-                    onConfirm={() => { if (deleteTarget) { router.delete(`/admin/incoming-letters/${deleteTarget.id}`); setDeleteTarget(null); } }}
+                    onConfirm={() => {
+                        if (deleteTarget) {
+                            router.delete(`/admin/incoming-letters/${deleteTarget.id}`);
+                            setDeleteTarget(null);
+                        }
+                    }}
                     title="Hapus Surat Masuk"
                     message={`Apakah Anda yakin ingin menghapus surat "${deleteTarget?.label}"?`}
                     confirmLabel="Ya, hapus"

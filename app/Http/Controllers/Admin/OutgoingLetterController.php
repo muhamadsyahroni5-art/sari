@@ -13,7 +13,9 @@ use App\Services\ActivityLogService;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
@@ -25,15 +27,46 @@ class OutgoingLetterController extends Controller
         private readonly ActivityLogService $activityLog,
     ) {}
 
+    private function defaultPerihal(?string $isiSurat): string
+    {
+        if (filled($isiSurat)) {
+            return mb_substr($isiSurat, 0, 255);
+        }
+
+        return 'Surat Keluar';
+    }
+
+    private function storedFileName(UploadedFile $file, OutgoingLetter $letter): string
+    {
+        $extension = $file->getClientOriginalExtension();
+        $base = 'outgoing-'.now()->format('Ymd_His');
+
+        if (preg_match('/^SK\/(\d{4})\/(\d+)$/', $letter->nomor_agenda ?? '', $m)) {
+            $base = $m[1].'-B-'.$m[2];
+        }
+
+        $directory = 'outgoing-letters/'.$letter->id;
+        $name = $base.($extension ? '.'.$extension : '');
+        $counter = 1;
+
+        while (Storage::disk('local')->exists($directory.'/'.$name)) {
+            $name = $base.'-'.$counter.($extension ? '.'.$extension : '');
+            $counter++;
+        }
+
+        return $name;
+    }
+
     public function index()
     {
-        $query = OutgoingLetter::select(['id', 'nomor_surat', 'tanggal_surat', 'perihal', 'tujuan', 'kode_klasifikasi', 'kode_unit_pengirim', 'status', 'created_by', 'created_at'])
+        $query = OutgoingLetter::select(['id', 'nomor_agenda', 'nomor_surat', 'tanggal_surat', 'perihal', 'tujuan', 'kode_klasifikasi', 'kode_unit_pengirim', 'status', 'created_by', 'created_at'])
             ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unitPengirim' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'creator' => fn ($q) => $q->select(['id', 'name'])]);
 
         if ($search = request('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('perihal', 'like', "%{$search}%")
                     ->orWhere('tujuan', 'like', "%{$search}%")
+                    ->orWhere('nomor_agenda', 'like', "%{$search}%")
                     ->orWhere('nomor_surat', 'like', "%{$search}%");
             });
         }
@@ -83,13 +116,20 @@ class OutgoingLetterController extends Controller
         return Inertia::render('admin/outgoing-letters/create', [
             'classifications' => ArchiveClassification::where('is_active', true)->get(),
             'units' => Unit::where('status', 'aktif')->get(),
+            'nomor_agenda' => OutgoingLetter::nextAgendaNumber(),
         ]);
     }
 
     public function store(StoreOutgoingLetterRequest $request)
     {
+        $data = $request->validated();
+        $data['perihal'] = $data['perihal'] ?? $this->defaultPerihal($data['isi_surat'] ?? null);
+        $data['tingkat_keamanan'] = $data['tingkat_keamanan'] ?? 'terbuka';
+        $data['sifat'] = $data['sifat'] ?? 'biasa';
+        $data['jenis_naskah'] = $data['jenis_naskah'] ?? 'surat';
+
         $letter = OutgoingLetter::create(array_merge(
-            $request->validated(),
+            $data,
             ['created_by' => auth()->id()]
         ));
 
@@ -99,12 +139,11 @@ class OutgoingLetterController extends Controller
                 'files.*' => 'file|mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png|max:20480',
             ]);
             foreach ($request->file('files') as $uploadedFile) {
-                $extension = $uploadedFile->getClientOriginalExtension();
-                $storedName = now()->format('Ymd_His').'_'.pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME).($extension ? '.'.$extension : '');
+                $storedName = $this->storedFileName($uploadedFile, $letter);
                 $filePath = $uploadedFile->storeAs('outgoing-letters/'.$letter->id, $storedName);
 
                 $letter->files()->create([
-                    'nama_file' => $uploadedFile->getClientOriginalName(),
+                    'nama_file' => $storedName,
                     'file_path' => $filePath,
                     'mime_type' => $uploadedFile->getMimeType(),
                     'file_size' => $uploadedFile->getSize(),
@@ -148,7 +187,10 @@ class OutgoingLetterController extends Controller
     public function update(UpdateOutgoingLetterRequest $request, OutgoingLetter $outgoingLetter)
     {
         $this->authorize('update', $outgoingLetter);
-        $outgoingLetter->update($request->validated());
+
+        $data = $request->validated();
+        $data['perihal'] = $data['perihal'] ?? $this->defaultPerihal($data['isi_surat'] ?? null);
+        $outgoingLetter->update($data);
 
         if ($request->hasFile('files')) {
             $request->validate([
@@ -156,12 +198,11 @@ class OutgoingLetterController extends Controller
                 'files.*' => 'file|mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png|max:20480',
             ]);
             foreach ($request->file('files') as $uploadedFile) {
-                $extension = $uploadedFile->getClientOriginalExtension();
-                $storedName = now()->format('Ymd_His').'_'.pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME).($extension ? '.'.$extension : '');
+                $storedName = $this->storedFileName($uploadedFile, $outgoingLetter);
                 $filePath = $uploadedFile->storeAs('outgoing-letters/'.$outgoingLetter->id, $storedName);
 
                 $outgoingLetter->files()->create([
-                    'nama_file' => $uploadedFile->getClientOriginalName(),
+                    'nama_file' => $storedName,
                     'file_path' => $filePath,
                     'mime_type' => $uploadedFile->getMimeType(),
                     'file_size' => $uploadedFile->getSize(),
@@ -218,18 +259,23 @@ class OutgoingLetterController extends Controller
     {
         $this->authorize('sign', $outgoingLetter);
 
-        $outgoingLetter->update([
+        $data = [
             'status' => LetterStatus::Signed->value,
             'signed_by' => auth()->id(),
             'signed_at' => now(),
-            'nomor_surat' => DB::transaction(function () {
+        ];
+
+        if (empty($outgoingLetter->nomor_surat)) {
+            $data['nomor_surat'] = DB::transaction(function () {
                 $last = OutgoingLetter::whereYear('created_at', now()->year)
                     ->lockForUpdate()
                     ->count();
 
                 return 'SK/'.now()->format('Y').'/'.str_pad($last + 1, 4, '0', STR_PAD_LEFT);
-            }),
-        ]);
+            });
+        }
+
+        $outgoingLetter->update($data);
         $this->activityLog->log('sign', 'outgoing_letters', $outgoingLetter);
 
         return back()->with('success', 'Surat telah ditandatangani');
@@ -254,7 +300,7 @@ class OutgoingLetterController extends Controller
 
         $file = $outgoingLetter->files()->findOrFail($fileId);
 
-        return response()->download(storage_path('app/private/'.$file->file_path), $file->original_name);
+        return response()->download(storage_path('app/private/'.$file->file_path), $file->nama_file);
     }
 
     public function storeFile(Request $request, OutgoingLetter $outgoingLetter)
@@ -266,8 +312,7 @@ class OutgoingLetterController extends Controller
         ]);
 
         $uploadedFile = $request->file('file');
-        $originalName = $uploadedFile->getClientOriginalName();
-        $storedName = now()->format('Ymd_His').'_'.pathinfo($originalName, PATHINFO_FILENAME);
+        $storedName = $this->storedFileName($uploadedFile, $outgoingLetter);
         $filePath = $uploadedFile->storeAs('outgoing-letters/'.$outgoingLetter->id, $storedName);
 
         $outgoingLetter->files()->create([
