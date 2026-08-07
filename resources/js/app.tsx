@@ -37,7 +37,7 @@ createInertiaApp({
         const root = createRoot(el);
 
         root.render(
-            <ThemeProvider defaultTheme="system" storageKey="appearance">
+            <ThemeProvider defaultTheme="light" storageKey="appearance">
                 <App {...props} />
             </ThemeProvider>,
         );

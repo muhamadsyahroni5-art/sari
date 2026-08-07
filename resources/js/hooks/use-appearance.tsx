@@ -5,7 +5,7 @@ export { type Appearance };
 
 export function initializeTheme() {
     const saved = localStorage.getItem('appearance') as Appearance | null;
-    const theme = saved || 'system';
+    const theme = saved || 'light';
     const root = document.documentElement;
     root.classList.remove('light', 'dark');
 
