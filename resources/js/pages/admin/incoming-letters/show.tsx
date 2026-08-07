@@ -275,11 +275,24 @@ export default function IncomingLettersShow({ letter, units }: { letter: Incomin
                                                         {file.mime_type} &middot; {formatBytes(file.file_size)}
                                                     </p>
                                                 </div>
-                                                <Button variant="ghost" size="icon" className="size-8 shrink-0 rounded-full" asChild>
-                                                    <Link href={`/admin/incoming-letters/${letter.id}/files/${file.id}/download`}>
+                                                <div className="flex items-center gap-1">
+                                                    <a
+                                                        href={`/admin/incoming-letters/${letter.id}/files/${file.id}/preview`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        title="Preview"
+                                                        className="hover:bg-muted flex size-8 items-center justify-center rounded-full transition-colors"
+                                                    >
+                                                        <Icon icon="solar:eye-linear" className="size-4" />
+                                                    </a>
+                                                    <a
+                                                        href={`/admin/incoming-letters/${letter.id}/files/${file.id}/download`}
+                                                        title="Download"
+                                                        className="hover:bg-muted flex size-8 items-center justify-center rounded-full transition-colors"
+                                                    >
                                                         <Icon icon="solar:download-linear" className="size-4" />
-                                                    </Link>
-                                                </Button>
+                                                    </a>
+                                                </div>
                                             </div>
                                         ))}
                                     </div>

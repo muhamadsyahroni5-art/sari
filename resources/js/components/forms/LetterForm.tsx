@@ -84,10 +84,13 @@ export default function LetterForm({
     }
 
     function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-        if (e.target.files) {
-            setFiles((prev) => [...prev, ...Array.from(e.target.files!)]);
+        const input = e.currentTarget;
+        if (input.files) {
+            setFiles((prev) => [...prev, ...Array.from(input.files!)]);
+            window.setTimeout(() => {
+                input.value = '';
+            }, 0);
         }
-        e.target.value = '';
     }
 
     function removeFile(index: number) {
@@ -269,13 +272,20 @@ export default function LetterForm({
                         </div>
                         <div className="space-y-2">
                             <FieldLabel icon="solar:calendar-linear">Tanggal Surat</FieldLabel>
-                            <input
-                                id="tanggal_surat"
-                                type="date"
-                                value={formData.tanggal_surat}
-                                onChange={(e) => updateField('tanggal_surat', e.target.value)}
-                                className={inputClass(errors.tanggal_surat)}
-                            />
+                            <div className="relative">
+                                <input
+                                    id="tanggal_surat"
+                                    type="date"
+                                    lang="id-ID"
+                                    value={formData.tanggal_surat}
+                                    onChange={(e) => updateField('tanggal_surat', e.target.value)}
+                                    className={`${inputClass(errors.tanggal_surat)} pr-9`}
+                                />
+                                <Icon
+                                    icon="solar:calendar-linear"
+                                    className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
+                                />
+                            </div>
                             {errMsg('tanggal_surat')}
                         </div>
                         {isMasuk ? (

@@ -21,7 +21,7 @@ const jenisInstruksiOptions = [
     { value: 'informasi', label: 'Informasi' },
 ];
 
-interface IncomingLetterOption { id: number; perihal: string }
+interface IncomingLetterOption { id: number; nomor_agenda: string; nomor_surat: string; perihal: string; status: string }
 interface UnitOption { kode_unit: string; nama_unit: string }
 
 export default function DispositionsCreate({ incomingLetters, units }: { incomingLetters: IncomingLetterOption[]; units: UnitOption[] }) {
@@ -149,7 +149,9 @@ export default function DispositionsCreate({ incomingLetters, units }: { incomin
                                     >
                                         <option value="">Pilih surat masuk</option>
                                         {incomingLetters.map((il) => (
-                                            <option key={il.id} value={il.id}>{il.perihal}</option>
+                                            <option key={il.id} value={il.id}>
+                                                {il.nomor_surat} — {il.perihal}
+                                            </option>
                                         ))}
                                     </select>
                                     {errMsg('incoming_letter_id')}

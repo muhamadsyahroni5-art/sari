@@ -300,7 +300,20 @@ class OutgoingLetterController extends Controller
 
         $file = $outgoingLetter->files()->findOrFail($fileId);
 
-        return response()->download(storage_path('app/private/'.$file->file_path), $file->nama_file);
+        return Storage::disk('local')->download($file->file_path, $file->nama_file);
+    }
+
+    public function previewFile(OutgoingLetter $outgoingLetter, $fileId)
+    {
+        $this->authorize('view', $outgoingLetter);
+
+        $file = $outgoingLetter->files()->findOrFail($fileId);
+
+        if (! $file->file_path || ! Storage::disk('local')->exists($file->file_path)) {
+            abort(404, 'File tidak ditemukan');
+        }
+
+        return Storage::disk('local')->response($file->file_path, $file->nama_file);
     }
 
     public function storeFile(Request $request, OutgoingLetter $outgoingLetter)
@@ -320,7 +333,7 @@ class OutgoingLetterController extends Controller
             'file_path' => $filePath,
             'mime_type' => $uploadedFile->getMimeType(),
             'file_size' => $uploadedFile->getSize(),
-            'original_name' => $originalName,
+            'original_name' => $uploadedFile->getClientOriginalName(),
             'uploaded_by' => auth()->id(),
         ]);
 

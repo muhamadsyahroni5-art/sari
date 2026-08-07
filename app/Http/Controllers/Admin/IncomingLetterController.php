@@ -26,6 +26,8 @@ use OpenSpout\Writer\XLSX\Writer;
 
 class IncomingLetterController extends Controller
 {
+    use Concerns\UsesInstitutionLogo;
+
     public function __construct(
         private readonly ActivityLogService $activityLog,
         private readonly NotificationService $notification,
@@ -286,7 +288,20 @@ class IncomingLetterController extends Controller
 
         $file = $incomingLetter->files()->findOrFail($fileId);
 
-        return response()->download(storage_path('app/private/'.$file->file_path), $file->nama_file);
+        return Storage::disk('local')->download($file->file_path, $file->nama_file);
+    }
+
+    public function previewFile(IncomingLetter $incomingLetter, $fileId)
+    {
+        $this->authorize('view', $incomingLetter);
+
+        $file = $incomingLetter->files()->findOrFail($fileId);
+
+        if (! $file->file_path || ! Storage::disk('local')->exists($file->file_path)) {
+            abort(404, 'File tidak ditemukan');
+        }
+
+        return Storage::disk('local')->response($file->file_path, $file->nama_file);
     }
 
     public function storeFile(Request $request, IncomingLetter $incomingLetter)
@@ -306,7 +321,7 @@ class IncomingLetterController extends Controller
             'file_path' => $filePath,
             'mime_type' => $uploadedFile->getMimeType(),
             'file_size' => $uploadedFile->getSize(),
-            'original_name' => $originalName,
+            'original_name' => $uploadedFile->getClientOriginalName(),
             'uploaded_by' => auth()->id(),
         ]);
 
@@ -356,6 +371,7 @@ class IncomingLetterController extends Controller
 
         $html = view('exports.incoming-letter-receipt', [
             'letter' => $incomingLetter,
+            'logoDataUri' => $this->logoDataUri(),
         ])->render();
 
         $options = new Options;
@@ -386,7 +402,11 @@ class IncomingLetterController extends Controller
 
         $html = view('exports.lembar-disposisi', [
             'letter' => $incomingLetter,
-            'units' => Unit::where('status', 'aktif')->orderBy('kode_unit')->get(),
+            'units' => Unit::where('status', 'aktif')
+                ->where('kode_unit', '!=', 'UK-010')
+                ->orderBy('kode_unit')
+                ->get(),
+            'logoDataUri' => $this->logoDataUri(),
         ])->render();
 
         $options = new Options;

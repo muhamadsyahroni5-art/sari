@@ -7,6 +7,7 @@ use App\Models\Digitization;
 use App\Models\Disposition;
 use App\Models\IncomingLetter;
 use App\Models\OcrResult;
+use App\Models\OutgoingLetter;
 use App\Models\SecurityLevel;
 use App\Models\Unit;
 use App\Models\User;
@@ -106,6 +107,33 @@ test('dashboard arsip page displayed', function () {
 
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page->component('admin/dashboard/arsip'));
+});
+
+test('dashboard surat page displayed with stats', function () {
+    IncomingLetter::create([
+        'nomor_agenda' => 'AGENDA-DS-001',
+        'nomor_surat' => 'SURAT-DS-001',
+        'tanggal_surat' => now(),
+        'tanggal_diterima' => now(),
+        'pengirim' => 'Pengirim Dashboard',
+        'perihal' => 'Perihal Dashboard',
+        'kode_klasifikasi' => '610',
+        'kode_unit_tujuan' => 'UK-001',
+        'status' => 'verified',
+        'created_by' => $this->superAdmin->id,
+    ]);
+
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.dashboard.surat'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/surat/dashboard')
+            ->where('stats.incoming_total', 1)
+            ->has('trend.labels'));
+});
+
+test('guest redirected for dashboard surat', function () {
+    $this->get(route('admin.dashboard.surat'))->assertRedirect(route('login'));
 });
 
 // ==================== ARCHIVES ====================
@@ -218,6 +246,34 @@ test('digitization report page displayed', function () {
 });
 
 // ==================== DISPOSITIONS ====================
+
+test('disposition create page shows eligible incoming letters and excludes UK-010', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->first();
+
+    $draftLetter = IncomingLetter::create([
+        'nomor_agenda' => 'AGENDA-TEST-'.Str::random(6),
+        'nomor_surat' => 'SURAT-TEST-'.Str::random(6),
+        'tanggal_surat' => now(),
+        'tanggal_diterima' => now(),
+        'pengirim' => 'Test Pengirim',
+        'perihal' => 'Perihal Draft',
+        'kode_klasifikasi' => '610',
+        'kode_unit_tujuan' => 'UK-001',
+        'status' => 'draft',
+        'created_by' => $user->id,
+    ]);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->get(route('admin.dispositions.create'));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('admin/dispositions/create')
+        ->where('incomingLetters', fn ($letters) => collect($letters)->contains(
+            fn ($l) => $l['nomor_agenda'] === $draftLetter->nomor_agenda && $l['status'] === 'draft'
+        ))
+        ->where('units', fn ($units) => collect($units)->every(fn ($u) => $u['kode_unit'] !== 'UK-010')));
+});
 
 test('disposition edit page displayed', function () {
     $disposition = makeDisposition();
@@ -663,4 +719,85 @@ test('guest redirected for tags', function () {
 
 test('guest redirected for notifications', function () {
     $this->get(route('admin.notifications.index'))->assertRedirect(route('login'));
+});
+
+// ==================== BUKU AGENDA ====================
+
+test('agenda surat masuk page displayed with letters', function () {
+    $letter = IncomingLetter::create([
+        'nomor_agenda' => 'AGENDA-MASUK-001',
+        'nomor_surat' => 'SURAT-MASUK-001',
+        'tanggal_surat' => now(),
+        'tanggal_diterima' => now(),
+        'pengirim' => 'Pengirim Test',
+        'perihal' => 'Perihal Test',
+        'isi_ringkas' => 'Ringkasan Test',
+        'kode_klasifikasi' => '610',
+        'kode_unit_tujuan' => 'UK-001',
+        'status' => 'verified',
+        'created_by' => $this->superAdmin->id,
+    ]);
+
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.agenda.incoming'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/agenda/index')
+            ->where('type', 'masuk')
+            ->has('letters', 1)
+            ->where('letters.0.nomor_agenda', 'AGENDA-MASUK-001')
+            ->where('letters.0.asal_surat', 'Pengirim Test')
+            ->where('letters.0.penerima', $this->superAdmin->name));
+});
+
+test('agenda surat masuk filters by tanggal diterima', function () {
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.agenda.incoming', ['dari_tanggal' => now()->startOfMonth()->format('Y-m-d'), 'sampai_tanggal' => now()->format('Y-m-d')]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/agenda/index')
+            ->has('letters'));
+});
+
+test('agenda surat keluar page displayed with letters', function () {
+    OutgoingLetter::create([
+        'nomor_agenda' => 'AGENDA-KELUAR-001',
+        'nomor_surat' => 'SURAT-KELUAR-001',
+        'tanggal_surat' => now(),
+        'perihal' => 'Perihal Keluar',
+        'isi_surat' => 'Isi surat keluar test',
+        'tujuan' => 'Tujuan Test',
+        'kode_klasifikasi' => '610',
+        'kode_unit_pengirim' => 'UK-001',
+        'status' => 'sent',
+        'created_by' => $this->superAdmin->id,
+    ]);
+
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.agenda.outgoing'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/agenda/index')
+            ->where('type', 'keluar')
+            ->has('letters', 1)
+            ->where('letters.0.tujuan', 'Tujuan Test'));
+});
+
+test('agenda surat masuk export pdf generates pdf', function () {
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.agenda.incoming.export.pdf', ['dari_tanggal' => now()->startOfMonth()->format('Y-m-d')]))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+});
+
+test('agenda surat keluar export pdf generates pdf', function () {
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.agenda.outgoing.export.pdf'))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+});
+
+test('guest redirected for agenda pages', function () {
+    $this->get(route('admin.agenda.incoming'))->assertRedirect(route('login'));
+    $this->get(route('admin.agenda.outgoing'))->assertRedirect(route('login'));
 });

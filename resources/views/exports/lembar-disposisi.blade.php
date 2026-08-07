@@ -10,9 +10,32 @@
         line-height: 1.3;
     }
     .disp {
-        text-align: center;
         padding: .3rem 0;
         margin-bottom: .2rem;
+    }
+    table.kop {
+        width: 100%;
+        border: none;
+        border-collapse: collapse;
+        margin-bottom: 0;
+    }
+    table.kop tr {
+        border: none;
+    }
+    table.kop td {
+        border: none;
+        padding: 0;
+        vertical-align: middle;
+    }
+    .kop-logo {
+        width: 22mm;
+        text-align: center;
+    }
+    .kop-logo img {
+        width: 20mm;
+    }
+    .kop-text {
+        text-align: center;
     }
     .up {
         text-transform: uppercase;
@@ -81,10 +104,21 @@
 <body>
 
 <div class="disp">
-    <h6 class="up">KEMENTERIAN AGAMA REPUBLIK INDONESIA</h6>
-    <h5 class="up" id="nama">{{ $sharedInstitutionName ?: 'KANTOR KEMENTERIAN AGAMA KABUPATEN LEBAK' }}</h5>
-    <h6 class="status">{{ $sharedInstitutionAddress ?: 'Jl. Siliwangi No. 2 Rangkasbitung Telp/fax. 0252 201319' }}</h6>
-    <span id="alamat">Email: {{ $sharedInstitutionEmail ?: 'Sekjen_416610@kemenag.go.id' }}</span>
+    <table class="kop">
+        <tr>
+            <td class="kop-logo">
+                @if (!empty($logoDataUri))
+                    <img src="{{ $logoDataUri }}" alt="Logo" />
+                @endif
+            </td>
+            <td class="kop-text">
+                <h6 class="up">KEMENTERIAN AGAMA REPUBLIK INDONESIA</h6>
+                <h5 class="up" id="nama">{{ $sharedInstitutionName ?: 'KANTOR KEMENTERIAN AGAMA KABUPATEN LEBAK' }}</h5>
+                <h6 class="status">{{ $sharedInstitutionAddress ?: 'Jl. Siliwangi No.2, Muara Ciujung Timur, Kec. Rangkasbitung, Kabupaten Lebak, Banten 42314' }}</h6>
+                <span id="alamat">Email: {{ $sharedInstitutionEmail ?: 'Sekjen_416610@kemenag.go.id' }}</span>
+            </td>
+        </tr>
+    </table>
 </div>
 <div class="separator"></div>
 
@@ -99,14 +133,14 @@
         <tr>
             <td width="15%"><strong>Nomor Surat</strong></td>
             <td width="50%">: {{ $letter->nomor_surat }}</td>
-            <td width="5%">Status:</td>
+            <td width="5%"><strong>Status</strong></td>
             <td width="10%">:1. Asli</td>
             <td width="20%">2. Tembusan</td>
         </tr>
         <tr>
             <td><strong>Tanggal Surat</strong></td>
             <td>: {{ $letter->tanggal_surat?->format('d-m-Y') }}</td>
-            <td>Sifat</td>
+            <td><strong>Sifat</strong></td>
             <td colspan="2">: 1. Sangat Segera<br/>
                 : 2. Segera<br/>
                 : 3. Biasa<br/>
@@ -119,8 +153,10 @@
             <td colspan="2">: {{ $letter->indeks }}</td>
         </tr>
         <tr>
-            <td colspan="2"><strong>No. Agenda</strong> : {{ $letter->nomor_agenda }}</td>
-            <td colspan="3"><strong>Kode</strong> : {{ $letter->kode_klasifikasi }}</td>
+            <td><strong>No. Agenda</strong></td>
+            <td>: {{ $letter->nomor_agenda }}</td>
+            <td><strong>Kode</strong></td>
+            <td colspan="2">: {{ $letter->kode_klasifikasi }}</td>
         </tr>
         <tr>
             <td><strong>Dari</strong></td>

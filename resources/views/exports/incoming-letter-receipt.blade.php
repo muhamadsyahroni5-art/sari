@@ -5,14 +5,60 @@
     @page { margin: 15mm 20mm; }
     body { font-family: 'DejaVu Sans', sans-serif; font-size: 9pt; color: #000; line-height: 1.4; }
 
-    .kop { text-align: center; margin-bottom: 16px; }
-    .kop .logo-text { font-size: 12pt; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 2px; }
-    .kop .logo-sub { font-size: 10.5pt; font-weight: 700; text-transform: uppercase; margin: 0 0 2px; }
-    .kop .address { font-size: 8pt; margin: 1px 0; }
-    .kop .border-line { border-bottom: 3px solid #000; margin-top: 8px; }
-    .kop .border-line-thin { border-bottom: 1px solid #000; margin-bottom: 10px; }
+    table.kop {
+        width: 100%;
+        border: none;
+        border-collapse: collapse;
+        margin-bottom: 0;
+    }
+    table.kop tr, table.kop td {
+        border: none;
+    }
+    table.kop td {
+        padding: 0;
+        vertical-align: middle;
+    }
+    .kop-logo {
+        width: 22mm;
+        text-align: center;
+    }
+    .kop-logo img {
+        width: 20mm;
+    }
+    .kop-text {
+        text-align: center;
+    }
+    .up {
+        text-transform: uppercase;
+        margin: 0;
+        line-height: 1.1;
+        font-size: 13px;
+        font-weight: normal;
+    }
+    #nama {
+        font-size: 16px;
+        font-weight: bold;
+        text-transform: uppercase;
+        margin: 0;
+        line-height: 1.1;
+    }
+    .status {
+        margin: 0;
+        font-size: 8px;
+        font-weight: normal;
+        line-height: 1.1;
+    }
+    #alamat {
+        margin: 0;
+        font-size: 8px;
+        line-height: 1.1;
+    }
+    .separator {
+        border-bottom: 2px solid #616161;
+        margin: 2px 0 8px;
+    }
 
-    .title { text-align: center; margin: 16px 0; }
+    .title { text-align: center; margin: 10px 0; }
     .title h2 { font-size: 11pt; font-weight: 700; text-transform: uppercase; text-decoration: underline; margin: 0; letter-spacing: 1px; }
 
     table.data { width: 100%; border-collapse: collapse; margin: 16px 0; }
@@ -37,14 +83,22 @@
 </head>
 <body>
 
-    <div class="kop">
-        <p class="logo-text">KEMENTERIAN AGAMA REPUBLIK INDONESIA</p>
-        <p class="logo-sub">KANTOR KEMENTERIAN AGAMA KABUPATEN LEBAK</p>
-        <p class="address">Jl. Siliwangi No. 2 Rangkasbitung Telp/fax. 0252 201319</p>
-        <p class="address">Email: Sekjen_416610@kemenag.go.id</p>
-        <div class="border-line"></div>
-        <div class="border-line-thin"></div>
-    </div>
+    <table class="kop">
+        <tr>
+            <td class="kop-logo">
+                @if (!empty($logoDataUri))
+                    <img src="{{ $logoDataUri }}" alt="Logo" />
+                @endif
+            </td>
+            <td class="kop-text">
+                <p class="up">KEMENTERIAN AGAMA REPUBLIK INDONESIA</p>
+                <p class="up" id="nama">{{ $sharedInstitutionName ?: 'KANTOR KEMENTERIAN AGAMA KABUPATEN LEBAK' }}</p>
+                <p class="status">{{ $sharedInstitutionAddress ?: 'Jl. Siliwangi No.2, Muara Ciujung Timur, Kec. Rangkasbitung, Kabupaten Lebak, Banten 42314' }}</p>
+                <p class="status" id="alamat">Email: {{ $sharedInstitutionEmail ?: 'Sekjen_416610@kemenag.go.id' }}</p>
+            </td>
+        </tr>
+    </table>
+    <div class="separator"></div>
 
     <div class="title">
         <h2>Tanda Terima Surat Masuk</h2>

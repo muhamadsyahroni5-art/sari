@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\DispositionStatus;
+use App\Enums\LetterStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreDispositionRequest;
 use App\Models\Disposition;
@@ -80,7 +81,10 @@ class DispositionController extends Controller
             'dispositions' => $dispositions,
             'stats' => $stats,
             'filters' => request()->only(['search', 'status', 'kepada_kode_unit', 'dari_tanggal', 'sampai_tanggal']),
-            'units' => Unit::where('status', 'aktif')->get(),
+            'units' => Unit::where('status', 'aktif')
+                ->where('kode_unit', '!=', 'UK-010')
+                ->orderBy('kode_unit')
+                ->get(),
         ]);
     }
 
@@ -89,8 +93,21 @@ class DispositionController extends Controller
         $this->authorize('create', Disposition::class);
 
         return Inertia::render('admin/dispositions/create', [
-            'incomingLetters' => IncomingLetter::where('status', 'verified')->get(),
-            'units' => Unit::where('status', 'aktif')->get(),
+            'incomingLetters' => IncomingLetter::select(['id', 'nomor_agenda', 'nomor_surat', 'perihal', 'status'])
+                ->whereIn('status', [
+                    LetterStatus::Draft->value,
+                    LetterStatus::Registered->value,
+                    LetterStatus::Verified->value,
+                    LetterStatus::Disposition->value,
+                    LetterStatus::Review->value,
+                    LetterStatus::Approval->value,
+                ])
+                ->orderByDesc('tanggal_diterima')
+                ->get(),
+            'units' => Unit::where('status', 'aktif')
+                ->where('kode_unit', '!=', 'UK-010')
+                ->orderBy('kode_unit')
+                ->get(),
         ]);
     }
 
@@ -165,7 +182,10 @@ class DispositionController extends Controller
 
         return Inertia::render('admin/dispositions/edit', [
             'disposition' => $disposition->load(['dariUser', 'kepadaUnit', 'units', 'incomingLetter']),
-            'units' => Unit::where('status', 'aktif')->get(),
+            'units' => Unit::where('status', 'aktif')
+                ->where('kode_unit', '!=', 'UK-010')
+                ->orderBy('kode_unit')
+                ->get(),
         ]);
     }
 

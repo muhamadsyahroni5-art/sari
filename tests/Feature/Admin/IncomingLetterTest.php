@@ -630,3 +630,64 @@ test('lembar disposisi export by pimpinan', function () {
     $response->assertOk();
     $response->assertHeader('Content-Type', 'application/pdf');
 });
+
+// ==================== FILE LAMPIRAN ====================
+
+test('incoming letter file upload stores attachment', function () {
+    Storage::fake('local');
+
+    $letter = makeIncomingLetter();
+
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.incoming-letters.files.store', $letter), [
+            'file' => UploadedFile::fake()->create('lampiran.pdf', 100),
+        ])
+        ->assertSessionHas('success');
+
+    $file = $letter->files()->first();
+    expect($file)->not->toBeNull();
+    expect($file->original_name)->toBe('lampiran.pdf');
+    Storage::disk('local')->assertExists($file->file_path);
+});
+
+test('incoming letter file download returns attachment', function () {
+    Storage::fake('local');
+
+    $letter = makeIncomingLetter();
+    $file = $letter->files()->create([
+        'nama_file' => 'lampiran.pdf',
+        'file_path' => 'incoming-letters/'.$letter->id.'/lampiran.pdf',
+        'mime_type' => 'application/pdf',
+        'file_size' => 100,
+        'original_name' => 'lampiran.pdf',
+        'uploaded_by' => $this->superAdmin->id,
+    ]);
+    Storage::disk('local')->put($file->file_path, 'dummy');
+
+    $response = $this->actingAs($this->superAdmin)
+        ->get(route('admin.incoming-letters.files.download', [$letter, $file]));
+
+    $response->assertOk();
+    $response->assertHeader('Content-Disposition', 'attachment; filename=lampiran.pdf');
+});
+
+test('incoming letter file preview streams inline', function () {
+    Storage::fake('local');
+
+    $letter = makeIncomingLetter();
+    $file = $letter->files()->create([
+        'nama_file' => 'lampiran.pdf',
+        'file_path' => 'incoming-letters/'.$letter->id.'/lampiran.pdf',
+        'mime_type' => 'application/pdf',
+        'file_size' => 100,
+        'original_name' => 'lampiran.pdf',
+        'uploaded_by' => $this->superAdmin->id,
+    ]);
+    Storage::disk('local')->put($file->file_path, 'dummy');
+
+    $response = $this->actingAs($this->superAdmin)
+        ->get(route('admin.incoming-letters.files.preview', [$letter, $file]));
+
+    $response->assertOk();
+    $response->assertHeader('Content-Disposition', 'inline; filename=lampiran.pdf');
+});

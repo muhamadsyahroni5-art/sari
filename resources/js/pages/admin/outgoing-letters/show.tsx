@@ -57,13 +57,13 @@ interface OutgoingLetter {
     lampiran: string | null;
     catatan: string | null;
     classification: Classification | null;
-    unitPengirim: Unit | null;
+    unit_pengirim: Unit | null;
     creator: User | null;
     reviewer: User | null;
     approver: User | null;
     signer: User | null;
     files: FileItem[];
-    activityLogs: ActivityLog[];
+    activity_logs: ActivityLog[];
 }
 
 const statusConfig: Record<string, { label: string; classes: string }> = {
@@ -279,11 +279,24 @@ export default function OutgoingLettersShow({ letter }: { letter: OutgoingLetter
                                                         {file.mime_type} &middot; {formatBytes(file.file_size)}
                                                     </p>
                                                 </div>
-                                                <Button variant="ghost" size="icon" className="size-8 shrink-0 rounded-full" asChild>
-                                                    <Link href={`/admin/outgoing-letters/${letter.id}/files/${file.id}/download`}>
+                                                <div className="flex items-center gap-1">
+                                                    <a
+                                                        href={`/admin/outgoing-letters/${letter.id}/files/${file.id}/preview`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        title="Preview"
+                                                        className="hover:bg-muted flex size-8 items-center justify-center rounded-full transition-colors"
+                                                    >
+                                                        <Icon icon="solar:eye-linear" className="size-4" />
+                                                    </a>
+                                                    <a
+                                                        href={`/admin/outgoing-letters/${letter.id}/files/${file.id}/download`}
+                                                        title="Download"
+                                                        className="hover:bg-muted flex size-8 items-center justify-center rounded-full transition-colors"
+                                                    >
                                                         <Icon icon="solar:download-linear" className="size-4" />
-                                                    </Link>
-                                                </Button>
+                                                    </a>
+                                                </div>
                                             </div>
                                         ))}
                                     </div>
@@ -298,13 +311,13 @@ export default function OutgoingLettersShow({ letter }: { letter: OutgoingLetter
                             </div>
                         </CardBox>
 
-                        {letter.activityLogs.length > 0 && (
+                        {letter.activity_logs.length > 0 && (
                             <CardBox title="Riwayat Aktivitas">
                                 <div className="p-6">
                                     <div className="relative space-y-0">
-                                        {letter.activityLogs.map((log, i) => (
+                                        {letter.activity_logs.map((log, i) => (
                                             <div key={log.id} className="relative flex gap-4 pb-6 last:pb-0">
-                                                {i < letter.activityLogs.length - 1 && <div className="bg-ld absolute top-5 left-4 h-full w-px" />}
+                                                {i < letter.activity_logs.length - 1 && <div className="bg-ld absolute top-5 left-4 h-full w-px" />}
                                                 <span
                                                     className={`flex size-8 shrink-0 items-center justify-center rounded-full ${log.action === 'create' ? 'bg-primary/10 text-primary' : log.action === 'sign' ? 'bg-info/10 text-info' : log.action === 'approve' ? 'bg-success/10 text-success' : log.action === 'review' ? 'bg-warning/10 text-warning' : log.action === 'send' ? 'bg-lightsuccess text-success' : 'bg-muted text-muted-foreground'}`}
                                                 >

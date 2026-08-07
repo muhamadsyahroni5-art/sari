@@ -1,8 +1,8 @@
-import { memo, useCallback } from 'react';
 import { useTheme } from '@/components/theme-provider';
 import { type SharedData } from '@/types';
 import { Icon } from '@iconify/react';
 import { Link, usePage } from '@inertiajs/react';
+import { memo, useCallback } from 'react';
 import SimpleBar from 'simplebar-react';
 import 'simplebar-react/dist/simplebar.min.css';
 import { AMMenu, AMMenuItem, AMSidebar, AMSubmenu } from 'tailwind-sidebar';
@@ -40,9 +40,12 @@ const menuData: SidebarItem[] = [
     { title: 'OCR Results', url: '/admin/ocr-results', icon: 'solar:scanner-linear', perm: 'ocr.view' },
 
     { heading: 'SURAT MENYURAT' },
+    { title: 'Dashboard Surat', url: '/admin/dashboard/surat', icon: 'solar:chart-square-linear', perm: 'incoming_letters.view', exact: true },
     { title: 'Surat Masuk', url: '/admin/incoming-letters', icon: 'solar:letter-linear', perm: 'incoming_letters.view' },
     { title: 'Surat Keluar', url: '/admin/outgoing-letters', icon: 'solar:send-square-linear', perm: 'outgoing_letters.view' },
     { title: 'Disposisi', url: '/admin/dispositions', icon: 'solar:notes-linear', perm: 'dispositions.view' },
+    { title: 'Agenda Surat Masuk', url: '/admin/agenda/surat-masuk', icon: 'solar:book-bookmark-linear', perm: 'incoming_letters.view' },
+    { title: 'Agenda Surat Keluar', url: '/admin/agenda/surat-keluar', icon: 'solar:notebook-linear', perm: 'outgoing_letters.view' },
 
     { heading: 'PEMINJAMAN & PENYUSUTAN' },
     { title: 'Peminjaman Arsip', url: '/admin/borrows', icon: 'solar:book-linear', perm: 'borrows.view' },
@@ -89,70 +92,76 @@ export const AppSidebar = memo(function AppSidebar({ onClose }: { onClose?: () =
     const { theme } = useTheme();
     const sidebarMode = theme === 'light' || theme === 'dark' ? theme : undefined;
 
-    const isActive = useCallback((url: string, exact?: boolean): boolean => {
-        if (page.url === url) return true;
-        if (exact) return false;
-        if (page.url.startsWith(url + '/')) {
-            return !menuData.some(item => item.url && item.url !== url && page.url === item.url);
-        }
-        return false;
-    }, [page.url]);
-
-    const renderItems = useCallback((items: SidebarItem[]) => {
-        const visible = items.filter((item) => hasPermission(permissions, item));
-        const visibleHeadings = new Set<string>();
-        let currentHeading: string | null = null;
-
-        for (const item of items) {
-            if (item.heading) {
-                currentHeading = item.heading;
-            } else if (currentHeading && hasPermission(permissions, item)) {
-                visibleHeadings.add(currentHeading);
+    const isActive = useCallback(
+        (url: string, exact?: boolean): boolean => {
+            if (page.url === url) return true;
+            if (exact) return false;
+            if (page.url.startsWith(url + '/')) {
+                return !menuData.some((item) => item.url && item.url !== url && page.url === item.url);
             }
-        }
+            return false;
+        },
+        [page.url],
+    );
 
-        return visible
-            .map((item) => {
+    const renderItems = useCallback(
+        (items: SidebarItem[]) => {
+            const visible = items.filter((item) => hasPermission(permissions, item));
+            const visibleHeadings = new Set<string>();
+            let currentHeading: string | null = null;
+
+            for (const item of items) {
                 if (item.heading) {
-                    if (!visibleHeadings.has(item.heading)) return null;
+                    currentHeading = item.heading;
+                } else if (currentHeading && hasPermission(permissions, item)) {
+                    visibleHeadings.add(currentHeading);
+                }
+            }
+
+            return visible
+                .map((item) => {
+                    if (item.heading) {
+                        if (!visibleHeadings.has(item.heading)) return null;
+                        return (
+                            <div className="mb-1" key={item.heading}>
+                                <AMMenu
+                                    subHeading={item.heading}
+                                    ClassName="hide-menu leading-21 text-sidebar-foreground font-bold uppercase text-xs dark:text-sidebar-foreground"
+                                />
+                            </div>
+                        );
+                    }
+
+                    if (item.children?.length) {
+                        return (
+                            <AMSubmenu
+                                key={item.title}
+                                icon={<Icon icon={item.icon} height={21} width={21} />}
+                                title={item.title}
+                                ClassName="mt-0.5 text-sidebar-foreground dark:text-sidebar-foreground"
+                            >
+                                {renderItems(item.children)}
+                            </AMSubmenu>
+                        );
+                    }
+
                     return (
-                        <div className="mb-1" key={item.heading}>
-                            <AMMenu
-                                subHeading={item.heading}
-                                ClassName="hide-menu leading-21 text-sidebar-foreground font-bold uppercase text-xs dark:text-sidebar-foreground"
-                            />
+                        <div className="mt-0.5" key={item.title} onClick={onClose}>
+                            <AMMenuItem
+                                icon={<Icon icon={item.icon} height={21} width={21} />}
+                                link={item.url}
+                                isSelected={isActive(item.url!, item.exact)}
+                                component={Link}
+                            >
+                                <span className="flex-1 truncate">{item.title}</span>
+                            </AMMenuItem>
                         </div>
                     );
-                }
-
-                if (item.children?.length) {
-                    return (
-                        <AMSubmenu
-                            key={item.title}
-                            icon={<Icon icon={item.icon} height={21} width={21} />}
-                            title={item.title}
-                            ClassName="mt-0.5 text-sidebar-foreground dark:text-sidebar-foreground"
-                        >
-                            {renderItems(item.children)}
-                        </AMSubmenu>
-                    );
-                }
-
-                return (
-                    <div className="mt-0.5" key={item.title} onClick={onClose}>
-                        <AMMenuItem
-                            icon={<Icon icon={item.icon} height={21} width={21} />}
-                            link={item.url}
-                            isSelected={isActive(item.url!, item.exact)}
-                            component={Link}
-                        >
-                            <span className="flex-1 truncate">{item.title}</span>
-                        </AMMenuItem>
-                    </div>
-                );
-            })
-            .filter(Boolean);
-    }, [permissions, onClose]);
+                })
+                .filter(Boolean);
+        },
+        [permissions, onClose],
+    );
 
     return (
         <AMSidebar

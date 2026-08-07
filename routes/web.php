@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AgendaController;
 use App\Http\Controllers\Admin\ArchiveController;
 use App\Http\Controllers\Admin\ArchiveFileController;
 use App\Http\Controllers\Admin\AuditLogController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SecurityLevelController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\StorageLocationController;
+use App\Http\Controllers\Admin\SuratDashboardController;
 use App\Http\Controllers\Admin\TagController;
 use App\Http\Controllers\Admin\UnitController;
 use App\Http\Controllers\Admin\UserController;
@@ -48,6 +50,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
     Route::get('dashboard/pimpinan', [DashboardController::class, 'pimpinan'])->name('dashboard.pimpinan');
     Route::get('dashboard/arsip', [DashboardController::class, 'arsip'])->name('dashboard.arsip');
+    Route::get('dashboard/surat', [SuratDashboardController::class, 'index'])->name('dashboard.surat');
 
     // Profile — all roles
     Route::get('profile', [AdminProfileController::class, 'index'])->name('profile.index');
@@ -143,6 +146,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     Route::get('digitizations/{digitization}/report', [DigitizationController::class, 'generateReport'])->name('digitizations.report');
     Route::delete('digitizations/{digitization}', [DigitizationController::class, 'destroy'])->name('digitizations.destroy');
 
+    // Buku Agenda Surat Masuk / Keluar — all roles
+    Route::get('agenda/surat-masuk', [AgendaController::class, 'incoming'])->name('agenda.incoming');
+    Route::get('agenda/surat-keluar', [AgendaController::class, 'outgoing'])->name('agenda.outgoing');
+    Route::get('agenda/surat-masuk/export/pdf', [AgendaController::class, 'exportPdfIncoming'])->name('agenda.incoming.export.pdf');
+    Route::get('agenda/surat-keluar/export/pdf', [AgendaController::class, 'exportPdfOutgoing'])->name('agenda.outgoing.export.pdf');
+
     // Surat Masuk — all roles
     Route::get('incoming-letters', [IncomingLetterController::class, 'index'])->name('incoming-letters.index');
     Route::get('incoming-letters/create', [IncomingLetterController::class, 'create'])->name('incoming-letters.create');
@@ -159,6 +168,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     Route::post('incoming-letters/{incomingLetter}/dispositions', [IncomingLetterController::class, 'storeDisposition'])->name('incoming-letters.dispositions.store');
     Route::post('incoming-letters/{incomingLetter}/files', [IncomingLetterController::class, 'storeFile'])->name('incoming-letters.files.store');
     Route::get('incoming-letters/{incomingLetter}/files/{file}/download', [IncomingLetterController::class, 'downloadFile'])->name('incoming-letters.files.download');
+    Route::get('incoming-letters/{incomingLetter}/files/{file}/preview', [IncomingLetterController::class, 'previewFile'])->name('incoming-letters.files.preview');
 
     // Surat Keluar — all roles
     Route::get('outgoing-letters', [OutgoingLetterController::class, 'index'])->name('outgoing-letters.index');
@@ -176,6 +186,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     Route::post('outgoing-letters/{outgoingLetter}/send', [OutgoingLetterController::class, 'send'])->name('outgoing-letters.send');
     Route::post('outgoing-letters/{outgoingLetter}/files', [OutgoingLetterController::class, 'storeFile'])->name('outgoing-letters.files.store');
     Route::get('outgoing-letters/{outgoingLetter}/files/{file}/download', [OutgoingLetterController::class, 'downloadFile'])->name('outgoing-letters.files.download');
+    Route::get('outgoing-letters/{outgoingLetter}/files/{file}/preview', [OutgoingLetterController::class, 'previewFile'])->name('outgoing-letters.files.preview');
 
     // Disposisi — all roles
     Route::get('dispositions', [DispositionController::class, 'index'])->name('dispositions.index');

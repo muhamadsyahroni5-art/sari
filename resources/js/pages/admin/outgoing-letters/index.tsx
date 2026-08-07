@@ -204,22 +204,34 @@ export default function OutgoingLettersIndex({
                                         className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-lg border py-2 pr-3 pl-9 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                                     />
                                 </div>
-                                <input
-                                    type="date"
-                                    value={filters?.dari_tanggal ?? ''}
-                                    onChange={(e) => applyFilter('dari_tanggal', e.target.value)}
-                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-36 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-                                    placeholder="Dari tgl"
-                                    title="Dari tanggal"
-                                />
-                                <input
-                                    type="date"
-                                    value={filters?.sampai_tanggal ?? ''}
-                                    onChange={(e) => applyFilter('sampai_tanggal', e.target.value)}
-                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-36 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-                                    placeholder="Sampai tgl"
-                                    title="Sampai tanggal"
-                                />
+                                <div className="relative">
+                                    <input
+                                        type="date"
+                                        lang="id-ID" value={filters?.dari_tanggal ?? ''}
+                                        onChange={(e) => applyFilter('dari_tanggal', e.target.value)}
+                                        className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-36 rounded-lg border py-2 pr-9 pl-3 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                        placeholder="Dari tgl"
+                                        title="Dari tanggal"
+                                    />
+                                    <Icon
+                                        icon="solar:calendar-linear"
+                                        className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
+                                    />
+                                </div>
+                                <div className="relative">
+                                    <input
+                                        type="date"
+                                        lang="id-ID" value={filters?.sampai_tanggal ?? ''}
+                                        onChange={(e) => applyFilter('sampai_tanggal', e.target.value)}
+                                        className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-36 rounded-lg border py-2 pr-9 pl-3 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                        placeholder="Sampai tgl"
+                                        title="Sampai tanggal"
+                                    />
+                                    <Icon
+                                        icon="solar:calendar-linear"
+                                        className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
+                                    />
+                                </div>
                                 <select
                                     value={filters?.status ?? ''}
                                     onChange={(e) => applyFilter('status', e.target.value)}
