@@ -52,7 +52,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                 value={data.email}
                                 onChange={(e) => setData('email', e.target.value)}
                                 placeholder="email@kemenag.go.id"
-                                className="pl-10"
+                                className="h-11 rounded-xl pl-10"
                             />
                         </div>
                         <InputError message={errors.email} />
@@ -84,7 +84,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                 value={data.password}
                                 onChange={(e) => setData('password', e.target.value)}
                                 placeholder="Kata sandi"
-                                className="pl-10"
+                                className="h-11 rounded-xl pl-10"
                             />
                         </div>
                         <InputError message={errors.password} />
@@ -101,7 +101,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                         <Label htmlFor="remember">Ingat saya</Label>
                     </div>
 
-                    <Button type="submit" className="mt-2 w-full" tabIndex={4} disabled={processing}>
+                    <Button type="submit" className="mt-2 h-11 w-full rounded-xl" tabIndex={4} disabled={processing}>
                         {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
                         Masuk
                     </Button>
