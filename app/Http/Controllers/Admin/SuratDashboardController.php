@@ -2,10 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\DispositionStatus;
-use App\Enums\LetterStatus;
 use App\Http\Controllers\Controller;
-use App\Models\Disposition;
 use App\Models\IncomingLetter;
 use App\Models\OutgoingLetter;
 use Carbon\Carbon;
@@ -25,15 +22,8 @@ class SuratDashboardController extends Controller
             'outgoing_total' => OutgoingLetter::count(),
             'incoming_month' => IncomingLetter::whereDate('tanggal_diterima', '>=', $now->copy()->startOfMonth())->count(),
             'outgoing_month' => OutgoingLetter::whereDate('tanggal_surat', '>=', $now->copy()->startOfMonth())->count(),
-            'active_dispositions' => Disposition::whereIn('status', [
-                DispositionStatus::New->value,
-                DispositionStatus::Read->value,
-                DispositionStatus::InProgress->value,
-            ])->count(),
-            'pending_outgoing' => OutgoingLetter::whereIn('status', [
-                LetterStatus::Review->value,
-                LetterStatus::Approval->value,
-            ])->count(),
+            'incoming_today' => IncomingLetter::whereDate('created_at', today())->count(),
+            'outgoing_today' => OutgoingLetter::whereDate('created_at', today())->count(),
         ];
 
         $incomingByStatus = IncomingLetter::selectRaw('status, count(*) as total')

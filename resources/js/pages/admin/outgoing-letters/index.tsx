@@ -55,10 +55,9 @@ interface PaginatedData {
 
 interface Stats {
     total: number;
-    draft: number;
-    review: number;
-    approval: number;
     sent: number;
+    today: number;
+    month: number;
 }
 
 const statusConfig: Record<string, { label: string; classes: string }> = {
@@ -122,7 +121,7 @@ export default function OutgoingLettersIndex({
                     </div>
                 </CardBox>
 
-                <div className="grid grid-cols-2 gap-[30px] sm:grid-cols-3 lg:grid-cols-5">
+                <div className="grid grid-cols-2 gap-[30px] sm:grid-cols-3 lg:grid-cols-4">
                     <div className="border-primary/20 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
                         <div className="from-primary/20 to-primary/5 absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
                         <div className="relative z-10 flex items-center justify-between">
@@ -135,42 +134,6 @@ export default function OutgoingLettersIndex({
                             </span>
                         </div>
                     </div>
-                    <div className="border-secondary/20 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
-                        <div className="from-secondary/20 to-secondary/5 absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
-                        <div className="relative z-10 flex items-center justify-between">
-                            <div>
-                                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Draft</p>
-                                <p className="text-secondary mt-1 text-2xl font-bold tracking-tight">{stats.draft}</p>
-                            </div>
-                            <span className="from-secondary/20 to-secondary/5 flex size-12 items-center justify-center rounded-lg bg-gradient-to-br">
-                                <Icon icon="solar:pen-new-round-linear" className="text-secondary size-6" />
-                            </span>
-                        </div>
-                    </div>
-                    <div className="border-warning/20 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
-                        <div className="from-warning/20 to-warning/5 absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
-                        <div className="relative z-10 flex items-center justify-between">
-                            <div>
-                                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Review</p>
-                                <p className="text-warning mt-1 text-2xl font-bold tracking-tight">{stats.review}</p>
-                            </div>
-                            <span className="from-warning/20 to-warning/5 flex size-12 items-center justify-center rounded-lg bg-gradient-to-br">
-                                <Icon icon="solar:eye-linear" className="text-warning size-6" />
-                            </span>
-                        </div>
-                    </div>
-                    <div className="border-info/20 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
-                        <div className="from-info/20 to-info/5 absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
-                        <div className="relative z-10 flex items-center justify-between">
-                            <div>
-                                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Approval</p>
-                                <p className="text-info mt-1 text-2xl font-bold tracking-tight">{stats.approval}</p>
-                            </div>
-                            <span className="from-info/20 to-info/5 flex size-12 items-center justify-center rounded-lg bg-gradient-to-br">
-                                <Icon icon="solar:check-circle-linear" className="text-info size-6" />
-                            </span>
-                        </div>
-                    </div>
                     <div className="border-success/20 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
                         <div className="from-success/20 to-success/5 absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
                         <div className="relative z-10 flex items-center justify-between">
@@ -180,6 +143,30 @@ export default function OutgoingLettersIndex({
                             </div>
                             <span className="from-success/20 to-success/5 flex size-12 items-center justify-center rounded-lg bg-gradient-to-br">
                                 <Icon icon="solar:check-read-linear" className="text-success size-6" />
+                            </span>
+                        </div>
+                    </div>
+                    <div className="border-info/20 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+                        <div className="from-info/20 to-info/5 absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
+                        <div className="relative z-10 flex items-center justify-between">
+                            <div>
+                                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Hari Ini</p>
+                                <p className="text-info mt-1 text-2xl font-bold tracking-tight">{stats.today}</p>
+                            </div>
+                            <span className="from-info/20 to-info/5 flex size-12 items-center justify-center rounded-lg bg-gradient-to-br">
+                                <Icon icon="solar:calendar-linear" className="text-info size-6" />
+                            </span>
+                        </div>
+                    </div>
+                    <div className="border-secondary/20 bg-card group relative w-full cursor-default overflow-hidden rounded-lg border p-[30px] shadow-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+                        <div className="from-secondary/20 to-secondary/5 absolute -top-6 -right-6 size-20 rounded-full bg-gradient-to-br opacity-30 transition-opacity group-hover:opacity-50" />
+                        <div className="relative z-10 flex items-center justify-between">
+                            <div>
+                                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Bulan Ini</p>
+                                <p className="text-secondary mt-1 text-2xl font-bold tracking-tight">{stats.month}</p>
+                            </div>
+                            <span className="from-secondary/20 to-secondary/5 flex size-12 items-center justify-center rounded-lg bg-gradient-to-br">
+                                <Icon icon="solar:calendar-mark-linear" className="text-secondary size-6" />
                             </span>
                         </div>
                     </div>

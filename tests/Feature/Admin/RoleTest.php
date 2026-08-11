@@ -233,3 +233,18 @@ test('cannot destroy a role that still has users', function () {
     $response->assertSessionHas('error');
     $this->assertDatabaseHas('roles', ['id' => $role->id]);
 });
+
+test('petugas_surat role seeded with surat module permissions', function () {
+    $role = Role::where('name', 'petugas_surat')->first();
+
+    expect($role)->not->toBeNull();
+    expect($role->hasPermissionTo('incoming_letters.view'))->toBeTrue();
+    expect($role->hasPermissionTo('incoming_letters.create'))->toBeTrue();
+    expect($role->hasPermissionTo('outgoing_letters.view'))->toBeTrue();
+    expect($role->hasPermissionTo('outgoing_letters.create'))->toBeTrue();
+    expect($role->hasPermissionTo('outgoing_letters.send'))->toBeTrue();
+    expect($role->hasPermissionTo('dispositions.view'))->toBeTrue();
+    expect($role->hasPermissionTo('dispositions.create'))->toBeTrue();
+    expect($role->hasPermissionTo('dashboard.view'))->toBeTrue();
+    expect($role->hasPermissionTo('archives.view'))->toBeFalse();
+});

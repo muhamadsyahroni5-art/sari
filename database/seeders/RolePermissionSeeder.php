@@ -140,6 +140,14 @@ class RolePermissionSeeder extends Seeder
                 'audit_logs.view',
                 'notifications.view',
             ],
+            'petugas_surat' => [
+                'incoming_letters.view', 'incoming_letters.create', 'incoming_letters.update', 'incoming_letters.download',
+                'incoming_letters.verify', 'incoming_letters.disposition', 'incoming_letters.export',
+                'outgoing_letters.view', 'outgoing_letters.create', 'outgoing_letters.update', 'outgoing_letters.send', 'outgoing_letters.export',
+                'dispositions.view', 'dispositions.create', 'dispositions.update', 'dispositions.complete',
+                'dashboard.view',
+                'notifications.view',
+            ],
             'petugas_pengolah' => [
                 'units.view', 'positions.view',
                 'classifications.view', 'retentions.view', 'security_levels.view',

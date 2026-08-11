@@ -19,8 +19,8 @@ interface Stats {
     outgoing_total: number;
     incoming_month: number;
     outgoing_month: number;
-    active_dispositions: number;
-    pending_outgoing: number;
+    incoming_today: number;
+    outgoing_today: number;
 }
 
 interface Trend {
@@ -106,18 +106,18 @@ export default function SuratDashboard({ stats, incomingByStatus, outgoingByStat
                 detail: 'Berdasarkan tanggal surat',
             },
             {
-                label: 'Disposisi Aktif',
-                value: stats.active_dispositions,
-                icon: 'solar:notes-linear',
+                label: 'Surat Masuk Hari Ini',
+                value: stats.incoming_today,
+                icon: 'solar:inbox-2-linear',
                 color: 'error',
-                detail: 'Menunggu proses disposisi',
+                detail: 'Berdasarkan tanggal diterima',
             },
             {
-                label: 'Menunggu Persetujuan',
-                value: stats.pending_outgoing,
-                icon: 'solar:bell-linear',
+                label: 'Surat Keluar Hari Ini',
+                value: stats.outgoing_today,
+                icon: 'solar:check-read-linear',
                 color: 'secondary',
-                detail: 'Surat keluar perlu review/approval',
+                detail: 'Langsung terkirim tanpa persetujuan',
             },
         ],
         [stats],

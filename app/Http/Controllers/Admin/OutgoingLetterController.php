@@ -91,16 +91,13 @@ class OutgoingLetterController extends Controller
 
         $stats = OutgoingLetter::selectRaw('
             count(*) as total,
-            sum(case when status = ? then 1 else 0 end) as draft,
-            sum(case when status = ? then 1 else 0 end) as review,
-            sum(case when status = ? or status = ? then 1 else 0 end) as approval,
-            sum(case when status = ? then 1 else 0 end) as sent
+            sum(case when status = ? then 1 else 0 end) as sent,
+            sum(case when date(created_at) = ? then 1 else 0 end) as today,
+            sum(case when created_at >= ? then 1 else 0 end) as month
         ', [
-            LetterStatus::Draft->value,
-            LetterStatus::Review->value,
-            LetterStatus::Approval->value,
-            LetterStatus::Signed->value,
             LetterStatus::Sent->value,
+            today()->toDateString(),
+            now()->startOfMonth(),
         ])->first();
 
         return Inertia::render('admin/outgoing-letters/index', [
@@ -127,6 +124,18 @@ class OutgoingLetterController extends Controller
         $data['tingkat_keamanan'] = $data['tingkat_keamanan'] ?? 'terbuka';
         $data['sifat'] = $data['sifat'] ?? 'biasa';
         $data['jenis_naskah'] = $data['jenis_naskah'] ?? 'surat';
+        $data['status'] = LetterStatus::Sent->value;
+        $data['sent_at'] = now();
+
+        if (empty($data['nomor_surat'])) {
+            $data['nomor_surat'] = DB::transaction(function () {
+                $last = OutgoingLetter::whereYear('created_at', now()->year)
+                    ->lockForUpdate()
+                    ->count();
+
+                return 'SK/'.now()->format('Y').'/'.str_pad($last + 1, 4, '0', STR_PAD_LEFT);
+            });
+        }
 
         $letter = OutgoingLetter::create(array_merge(
             $data,

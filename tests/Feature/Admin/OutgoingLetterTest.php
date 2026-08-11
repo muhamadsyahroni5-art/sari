@@ -134,6 +134,12 @@ test('petugas can store outgoing-letters', function () {
 
     $response->assertRedirect(route('admin.outgoing-letters.index'));
     $response->assertSessionHas('success');
+
+    $this->assertDatabaseHas('outgoing_letters', [
+        'perihal' => 'Surat Dari Petugas',
+        'status' => 'sent',
+        'nomor_surat' => 'SK/'.now()->format('Y').'/0001',
+    ]);
 });
 
 test('petugas can edit outgoing-letters', function () {
@@ -833,7 +839,7 @@ test('outgoing-letter cannot be sent by admin arsip', function () {
 
 // ==================== FULL WORKFLOW ====================
 
-test('outgoing-letter goes through full workflow', function () {
+test('outgoing-letter is sent directly after store, skipping review workflow', function () {
     $classification = ArchiveClassification::where('is_active', true)->first();
     $unit = Unit::where('status', 'aktif')->first();
 
@@ -852,21 +858,9 @@ test('outgoing-letter goes through full workflow', function () {
 
     $response->assertSessionHas('success');
     $letter = OutgoingLetter::where('perihal', 'Workflow Test Surat')->first();
-    expect($letter->status->value)->toBe('draft');
-
-    $this->post(route('admin.outgoing-letters.review', $letter));
-    expect($letter->fresh()->status->value)->toBe('review');
-
-    $this->post(route('admin.outgoing-letters.approve', $letter));
-    expect($letter->fresh()->status->value)->toBe('approval');
-
-    $this->post(route('admin.outgoing-letters.sign', $letter));
-    expect($letter->fresh()->status->value)->toBe('signed');
-    expect($letter->fresh()->nomor_surat)->not->toBeNull();
-
-    $this->post(route('admin.outgoing-letters.send', $letter));
-    expect($letter->fresh()->status->value)->toBe('sent');
-    expect($letter->fresh()->sent_at)->not->toBeNull();
+    expect($letter->status->value)->toBe('sent');
+    expect($letter->sent_at)->not->toBeNull();
+    expect($letter->nomor_surat)->not->toBeNull();
 });
 
 // ==================== EXPORT PDF ====================

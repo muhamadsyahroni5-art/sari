@@ -4,14 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\DigitizationStatus;
 use App\Enums\DisposalStatus;
-use App\Enums\LetterStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Archive;
 use App\Models\ArchiveDisposal;
 use App\Models\ArchiveFile;
 use App\Models\Digitization;
-use App\Models\OutgoingLetter;
 use App\Services\DashboardService;
 use Inertia\Inertia;
 
@@ -60,18 +58,7 @@ class DashboardController extends Controller
                 'created_at' => $d->created_at->format('Y-m-d H:i'),
             ]);
 
-        $pendingLetters = OutgoingLetter::where('status', LetterStatus::Review->value)
-            ->latest()
-            ->take(5)
-            ->get()
-            ->map(fn ($l) => [
-                'id' => $l->id,
-                'type' => 'outgoing_letter',
-                'description' => 'Surat: '.($l->nomor_surat ?? $l->perihal ?? $l->isi_surat ?? ''),
-                'created_at' => $l->created_at->format('Y-m-d H:i'),
-            ]);
-
-        $pendingApprovals = $pendingDigitizations->concat($pendingDisposals)->concat($pendingLetters);
+        $pendingApprovals = $pendingDigitizations->concat($pendingDisposals);
         $recentLogs = ActivityLog::with('user')
             ->latest()
             ->take(10)

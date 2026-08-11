@@ -77,7 +77,6 @@ interface Props {
 const typeConfig: Record<string, { label: string; color: 'default' | 'secondary' | 'destructive' | 'outline'; icon: string; route: string }> = {
     digitization: { label: 'Digitasi', color: 'default', icon: 'solar:scanner-linear', route: 'admin.digitizations.index' },
     disposal: { label: 'Penyusutan', color: 'destructive', icon: 'solar:trash-bin-trash-linear', route: 'admin.disposals.index' },
-    outgoing_letter: { label: 'Surat Keluar', color: 'secondary', icon: 'solar:send-square-linear', route: 'admin.outgoing-letters.index' },
 };
 
 export default function DashboardPimpinan({
@@ -88,8 +87,7 @@ export default function DashboardPimpinan({
     const logs = recentLogs ?? [];
     const digitasiCount = approvals.filter((p) => p.type === 'digitization').length;
     const disposalCount = approvals.filter((p) => p.type === 'disposal').length;
-    const suratCount = approvals.filter((p) => p.type === 'outgoing_letter').length;
-    const approvalTotal = digitasiCount + disposalCount + suratCount;
+    const approvalTotal = digitasiCount + disposalCount;
 
     const timeAgo = useCallback((date: string) => {
         const diff = Date.now() - new Date(date).getTime();
@@ -146,7 +144,7 @@ export default function DashboardPimpinan({
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {[
-                        { label: 'Perlu Persetujuan', value: approvalTotal, icon: 'solar:bell-linear', color: 'primary', detail: `${digitasiCount} digitasi · ${suratCount} surat · ${disposalCount} penyusutan` },
+                        { label: 'Perlu Persetujuan', value: approvalTotal, icon: 'solar:bell-linear', color: 'primary', detail: `${digitasiCount} digitasi · ${disposalCount} penyusutan` },
                         { label: 'Total Digitalisasi', value: summary?.digitizations ?? 0, icon: 'solar:scanner-linear', color: 'success', detail: `${storageInfo?.digital_percentage ?? 0}% arsip telah didigitalisasi` },
                         { label: 'Arsip Dipinjam', value: summary?.active_archives_borrowed ?? 0, icon: 'solar:book-linear', color: 'info', detail: `${overdueBorrows ?? 0} melewati batas waktu` },
                         { label: 'Penyusutan Tertunda', value: summary?.pending_disposals ?? disposalCount, icon: 'solar:trash-bin-trash-linear', color: 'error', detail: 'Menunggu proses review & approval' },
@@ -177,7 +175,7 @@ export default function DashboardPimpinan({
                                 <div>
                                     <h3 className="text-foreground text-lg font-semibold">{approvalTotal} Persetujuan Menunggu Tindakan Anda</h3>
                                     <p className="text-muted-foreground mt-0.5 text-sm">
-                                        {[digitasiCount > 0 && `${digitasiCount} digitasi`, suratCount > 0 && `${suratCount} surat keluar`, disposalCount > 0 && `${disposalCount} penyusutan`].filter(Boolean).join(' · ')}
+                                        {[digitasiCount > 0 && `${digitasiCount} digitasi`, disposalCount > 0 && `${disposalCount} penyusutan`].filter(Boolean).join(' · ')}
                                     </p>
                                 </div>
                             </div>
@@ -186,12 +184,6 @@ export default function DashboardPimpinan({
                                     <Link href="/admin/digitizations" className="ui-button bg-primary hover:bg-primaryemphasis inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium text-white shadow-md transition-all">
                                         <Icon icon="solar:scanner-linear" className="size-4" />
                                         Lihat Digitasi
-                                    </Link>
-                                )}
-                                {suratCount > 0 && (
-                                    <Link href="/admin/outgoing-letters" className="ui-button border-border text-foreground hover:bg-lightprimary inline-flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors">
-                                        <Icon icon="solar:send-square-linear" className="size-4" />
-                                        Surat Keluar
                                     </Link>
                                 )}
                             </div>
