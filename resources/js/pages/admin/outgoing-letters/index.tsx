@@ -269,16 +269,16 @@ export default function OutgoingLettersIndex({
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
                                         <DropdownMenuItem asChild>
-                                            <Link href={`/admin/outgoing-letters/export/pdf?${exportParams}`} target="_blank">
+                                            <a href={`/admin/outgoing-letters/export/pdf?${exportParams}`} target="_blank" rel="noopener" className="flex w-full items-center gap-2">
                                                 <Icon icon="solar:file-pdf-linear" className="size-4" />
                                                 Export PDF
-                                            </Link>
+                                            </a>
                                         </DropdownMenuItem>
                                         <DropdownMenuItem asChild>
-                                            <Link href={`/admin/outgoing-letters/export/excel?${exportParams}`} target="_blank">
+                                            <a href={`/admin/outgoing-letters/export/excel?${exportParams}`} target="_blank" rel="noopener" className="flex w-full items-center gap-2">
                                                 <Icon icon="solar:file-excel-linear" className="size-4" />
                                                 Export Excel
-                                            </Link>
+                                            </a>
                                         </DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>

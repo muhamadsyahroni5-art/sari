@@ -449,11 +449,7 @@ class IncomingLetterController extends Controller
         $letters = $query->orderBy('tanggal_surat', 'asc')->get();
 
         $filename = 'buku-agenda-'.now()->format('Y-m-d').'.xlsx';
-        $tempPath = storage_path('app/temp/'.$filename);
-
-        if (! is_dir(storage_path('app/temp'))) {
-            mkdir(storage_path('app/temp'), 0755, true);
-        }
+        $tempPath = tempnam(sys_get_temp_dir(), 'agenda-');
 
         $writer = new Writer;
         $writer->openToFile($tempPath);
@@ -477,7 +473,7 @@ class IncomingLetterController extends Controller
                 $letter->unitTujuan?->nama_unit ?? '-',
                 $letter->tingkat_keamanan,
                 $letter->sifat,
-                $letter->status,
+                $letter->status?->value ?? '-',
             ]));
         }
 
