@@ -541,7 +541,7 @@ test('outgoing-letter create page provides next nomor_agenda', function () {
         ->get(route('admin.outgoing-letters.create'));
 
     $response->assertInertia(fn (Assert $page) => $page->component('admin/outgoing-letters/create')
-        ->where('nomor_agenda', OutgoingLetter::nextAgendaNumber())
+        ->where('nomor_agenda', OutgoingLetter::previewAgendaNumber())
     );
 });
 

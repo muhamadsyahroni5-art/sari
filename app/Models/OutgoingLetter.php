@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use App\Enums\LetterStatus;
+use App\Models\Concerns\HasAgendaNumber;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class OutgoingLetter extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasAgendaNumber, HasFactory, SoftDeletes;
 
     protected $fillable = [
         'nomor_agenda',
@@ -57,21 +58,9 @@ class OutgoingLetter extends Model
         });
     }
 
-    public static function nextAgendaNumber(?int $tahun = null): string
+    protected static function agendaPrefix(): string
     {
-        $tahun = $tahun ?? (int) now()->format('Y');
-        $last = self::withTrashed()
-            ->whereYear('created_at', $tahun)
-            ->where('nomor_agenda', 'like', "SK/{$tahun}/%")
-            ->orderBy('id', 'desc')
-            ->value('nomor_agenda');
-
-        $urut = 1;
-        if ($last && preg_match('/\/(\d+)$/', $last, $m)) {
-            $urut = (int) $m[1] + 1;
-        }
-
-        return sprintf('SK/%s/%03d', $tahun, $urut);
+        return 'SK';
     }
 
     public function classification()

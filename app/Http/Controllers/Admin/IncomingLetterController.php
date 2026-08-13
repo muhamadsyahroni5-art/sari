@@ -121,7 +121,7 @@ class IncomingLetterController extends Controller
         return Inertia::render('admin/incoming-letters/create', [
             'classifications' => ArchiveClassification::where('is_active', true)->get(),
             'units' => Unit::where('status', 'aktif')->get(),
-            'nomor_agenda' => IncomingLetter::nextAgendaNumber(),
+            'nomor_agenda' => IncomingLetter::previewAgendaNumber(),
         ]);
     }
 

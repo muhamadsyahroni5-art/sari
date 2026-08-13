@@ -113,7 +113,7 @@ class OutgoingLetterController extends Controller
         return Inertia::render('admin/outgoing-letters/create', [
             'classifications' => ArchiveClassification::where('is_active', true)->get(),
             'units' => Unit::where('status', 'aktif')->get(),
-            'nomor_agenda' => OutgoingLetter::nextAgendaNumber(),
+            'nomor_agenda' => OutgoingLetter::previewAgendaNumber(),
         ]);
     }
 
