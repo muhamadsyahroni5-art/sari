@@ -206,6 +206,8 @@ test('incoming letter can be stored by super_admin', function () {
         'nomor_surat' => 'STORE/TEST/001',
         'perihal' => 'Perihal Store Test',
         'pengirim' => 'PT Pengirim Store',
+        'status' => 'verified',
+        'verified_by' => $this->superAdmin->id,
     ]);
 });
 

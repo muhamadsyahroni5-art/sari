@@ -74,7 +74,7 @@
     .signature .box { text-align: center; width: 220px; }
     .signature .box .place-date { font-size: 9pt; margin-bottom: 4px; }
     .signature .box .label-jabatan { font-size: 9pt; margin-bottom: 50px; font-weight: 600; }
-    .signature .box .ttd-line { border-top: 1.5px solid #000; padding-top: 4px; }
+    .signature .box .ttd-line { padding-top: 4px; }
     .signature .box .ttd-line .name { font-size: 10pt; font-weight: 700; text-transform: uppercase; }
     .signature .box .ttd-line .nip { font-size: 8pt; }
 
@@ -118,12 +118,12 @@
         <tr>
             <td class="lbl">Tanggal Surat</td>
             <td class="sep">:</td>
-            <td class="val">{{ $letter->tanggal_surat?->format('d F Y') }}</td>
+            <td class="val">{{ $letter->tanggal_surat?->locale('id')->translatedFormat('d F Y') }}</td>
         </tr>
         <tr>
             <td class="lbl">Tanggal Diterima</td>
             <td class="sep">:</td>
-            <td class="val">{{ $letter->tanggal_diterima?->format('d F Y') }}</td>
+            <td class="val">{{ $letter->tanggal_diterima?->locale('id')->translatedFormat('d F Y') }}</td>
         </tr>
         <tr>
             <td class="lbl">Pengirim</td>
@@ -138,7 +138,7 @@
         <tr>
             <td class="lbl">Klasifikasi</td>
             <td class="sep">:</td>
-            <td class="val">{{ $letter->classification?->nama_klasifikasi ?? '-' }}</td>
+            <td class="val">{{ $letter->classification ? $letter->classification->kode_klasifikasi.' - '.$letter->classification->nama_klasifikasi : '-' }}</td>
         </tr>
         <tr>
             <td class="lbl">Unit Tujuan</td>
@@ -168,13 +168,13 @@
 
     <p class="body-text">
         Telah diterima oleh Kantor Kementerian Agama Kabupaten Lebak pada hari
-        {{ now()->format('l, d F Y') }} pukul {{ now()->format('H:i') }} WIB
+        {{ now()->locale('id')->translatedFormat('l, d F Y') }} pukul {{ now()->format('H:i') }} WIB
         dalam keadaan baik dan lengkap untuk ditindaklanjuti sebagaimana mestinya.
     </p>
 
     <div class="signature">
         <div class="box">
-            <p class="place-date">Rangkasbitung, {{ now()->format('d F Y') }}</p>
+            <p class="place-date">Rangkasbitung, {{ now()->locale('id')->translatedFormat('d F Y') }}</p>
             <p class="label-jabatan">Petugas Penerima,</p>
             <div class="ttd-line">
                 <p class="name">{{ auth()->user()->name ?? '__________________________' }}</p>

@@ -60,7 +60,12 @@ class OutgoingLetterController extends Controller
     public function index()
     {
         $query = OutgoingLetter::select(['id', 'nomor_agenda', 'nomor_surat', 'tanggal_surat', 'perihal', 'tujuan', 'kode_klasifikasi', 'kode_unit_pengirim', 'status', 'created_by', 'created_at'])
-            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unitPengirim' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'creator' => fn ($q) => $q->select(['id', 'name'])]);
+            ->with([
+                'classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']),
+                'unitPengirim' => fn ($q) => $q->select(['kode_unit', 'nama_unit']),
+                'creator' => fn ($q) => $q->select(['id', 'name']),
+                'files' => fn ($q) => $q->select(['id', 'outgoing_letter_id', 'nama_file']),
+            ]);
 
         if ($search = request('search')) {
             $query->where(function ($q) use ($search) {

@@ -21,6 +21,10 @@ class DashboardController extends Controller
 
     public function index()
     {
+        if (auth()->user()->hasRole('petugas_surat')) {
+            return redirect()->route('admin.dashboard.surat');
+        }
+
         $summary = $this->dashboardService->getExecutiveSummary();
         $archiveStats = $this->dashboardService->getArchiveStats();
 

@@ -2,7 +2,6 @@ import ConfirmDialog from '@/components/confirm-dialog';
 import EmptyState from '@/components/empty-state';
 import FlashMessages from '@/components/flash-messages';
 import CardBox from '@/components/shared/CardBox';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -30,14 +29,21 @@ interface User {
     name: string;
 }
 
+interface LetterFile {
+    id: number;
+    nama_file: string;
+}
+
 interface OutgoingLetter {
     id: number;
+    nomor_agenda: string | null;
+    kode_klasifikasi: string;
     perihal: string;
     tujuan: string;
-    nomor_agenda: string | null;
     nomor_surat: string | null;
     tanggal_surat: string | null;
     status: string;
+    files: LetterFile[];
     classification: Classification | null;
     unitPengirim: Unit | null;
     creator: User | null;
@@ -292,40 +298,52 @@ export default function OutgoingLettersIndex({
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
-                                            <TableHead className="w-12">#</TableHead>
-                                            <TableHead>No. Agenda</TableHead>
-                                            <TableHead>Perihal</TableHead>
+                                            <TableHead className="w-16">No. / Klasifikasi</TableHead>
+                                            <TableHead>Perihal &amp; File</TableHead>
                                             <TableHead>Tujuan</TableHead>
-                                            <TableHead>Tanggal Surat</TableHead>
-                                            <TableHead>Status</TableHead>
+                                            <TableHead>No. Surat / Tanggal</TableHead>
                                             <TableHead className="text-right">Aksi</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {letters.data.map((letter, i) => {
-                                            const status = statusConfig[letter.status] ?? {
-                                                label: letter.status,
-                                                classes: 'bg-muted text-muted-foreground',
-                                            };
-                                            const from = (letters.current_page - 1) * letters.per_page + 1;
+                                        {letters.data.map((letter) => {
+                                            const urut = letter.nomor_agenda?.match(/\/(\d+)$/)?.[1] ?? '';
 
                                             return (
                                                 <TableRow key={letter.id}>
-                                                    <TableCell className="text-muted-foreground text-xs">{from + i}</TableCell>
-                                                    <TableCell>
-                                                        {letter.nomor_agenda ? (
-                                                            <code className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">
-                                                                {letter.nomor_agenda}
-                                                            </code>
+                                                    <TableCell className="align-top">
+                                                        <div className="text-sm font-bold">{urut}</div>
+                                                        <hr className="my-1" />
+                                                        <div className="text-muted-foreground text-xs">{letter.kode_klasifikasi}</div>
+                                                    </TableCell>
+                                                    <TableCell className="max-w-md align-top">
+                                                        <Link href={`/admin/outgoing-letters/${letter.id}`} className="font-medium hover:underline">
+                                                            {letter.perihal}
+                                                        </Link>
+                                                        {Array.isArray(letter.files) && letter.files.length > 0 ? (
+                                                            <div className="mt-1">
+                                                                <span className="text-muted-foreground text-xs">File : </span>
+                                                                {letter.files.map((f) => (
+                                                                    <a
+                                                                        key={f.id}
+                                                                        href={`/admin/outgoing-letters/${letter.id}/files/${f.id}/preview`}
+                                                                        target="_blank"
+                                                                        rel="noopener noreferrer"
+                                                                        className="text-primary text-xs font-bold hover:underline"
+                                                                    >
+                                                                        {f.nama_file}
+                                                                    </a>
+                                                                ))}
+                                                            </div>
                                                         ) : (
-                                                            <span className="text-muted-foreground/50 text-xs italic">-</span>
+                                                            <div className="text-muted-foreground/60 mt-1 text-xs italic">Tidak ada file yang diupload</div>
                                                         )}
                                                     </TableCell>
-                                                    <TableCell className="max-w-xs truncate font-medium">{letter.perihal}</TableCell>
-                                                    <TableCell className="text-muted-foreground">{letter.tujuan}</TableCell>
-                                                    <TableCell className="text-muted-foreground">{formatDate(letter.tanggal_surat)}</TableCell>
-                                                    <TableCell>
-                                                        <Badge className={`border-0 ${status.classes}`}>{status.label}</Badge>
+                                                    <TableCell className="text-muted-foreground align-top">{letter.tujuan}</TableCell>
+                                                    <TableCell className="align-top">
+                                                        <div className="text-sm font-medium">{letter.nomor_surat}</div>
+                                                        <hr className="my-1" />
+                                                        <div className="text-muted-foreground text-xs">{formatDate(letter.tanggal_surat)}</div>
                                                     </TableCell>
                                                     <TableCell className="text-right">
                                                         <TooltipProvider>

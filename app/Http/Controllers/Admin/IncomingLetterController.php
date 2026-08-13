@@ -66,7 +66,12 @@ class IncomingLetterController extends Controller
     public function index()
     {
         $query = IncomingLetter::select(['id', 'nomor_agenda', 'nomor_surat', 'tanggal_surat', 'pengirim', 'perihal', 'kode_klasifikasi', 'kode_unit_tujuan', 'status', 'created_by', 'created_at'])
-            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unitTujuan' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'creator' => fn ($q) => $q->select(['id', 'name'])]);
+            ->with([
+                'classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']),
+                'unitTujuan' => fn ($q) => $q->select(['kode_unit', 'nama_unit']),
+                'creator' => fn ($q) => $q->select(['id', 'name']),
+                'files' => fn ($q) => $q->select(['id', 'incoming_letter_id', 'nama_file']),
+            ]);
 
         if ($search = request('search')) {
             $query->where(function ($q) use ($search) {
@@ -133,7 +138,12 @@ class IncomingLetterController extends Controller
 
         $letter = IncomingLetter::create(array_merge(
             $data,
-            ['created_by' => auth()->id()]
+            [
+                'created_by' => auth()->id(),
+                'status' => LetterStatus::Verified->value,
+                'verified_by' => auth()->id(),
+                'verified_at' => now(),
+            ]
         ));
 
         if ($request->hasFile('files')) {

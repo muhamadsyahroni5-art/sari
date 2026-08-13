@@ -14,10 +14,10 @@ export function formatDate(date: string | null | undefined): string {
 
 export function formatDateTime(date: string | null | undefined): string {
     if (!date) return '-';
-    return new Date(date).toLocaleString('id-ID', { timeZone: tz });
+    return new Date(date).toLocaleString('id-ID', { timeZone: tz, hour12: false });
 }
 
 export function formatTime(date: string | null | undefined): string {
     if (!date) return '-';
-    return new Date(date).toLocaleTimeString('id-ID', { timeZone: tz });
+    return new Date(date).toLocaleTimeString('id-ID', { timeZone: tz, hour12: false });
 }
