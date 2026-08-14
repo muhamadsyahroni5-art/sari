@@ -360,6 +360,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     Route::get('notifications/unread', [NotificationController::class, 'unread'])->name('notifications.unread');
     Route::post('notifications/{id}/read', [NotificationController::class, 'read'])->name('notifications.read');
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::delete('notifications/{id}', [NotificationController::class, 'destroy'])->name('notifications.destroy');
+    Route::delete('notifications', [NotificationController::class, 'destroyAll'])->name('notifications.destroy-all');
 
     // Tags
     Route::get('tags', [TagController::class, 'index'])->name('tags.index');

@@ -38,6 +38,12 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Check for existing components to reuse before writing a new one.
 - Every timestamp display must use `import { formatDate, formatDateTime } from '@/lib/utils';` — use `formatDateTime` for full datetime, `formatDate` for date-only display, and `formatTime` for time-only. Jangan pernah render `created_at` / `updated_at` / timestamp mentah secara langsung.
 
+## Ponytail & Template Reuse (STICKY RULES)
+
+- ALWAYS develop in **Ponytail mode** (lazy = efficient): stop at the first sufficient solution — stdlib/native/installed-dependency first, one-line solutions over boilerplate, no speculative abstractions, shortest working diff, minimal explanations.
+- For EVERY new feature/module, **always copy the existing project template/pattern** before writing anything new. Check sibling files and reuse existing shared components first (e.g. `ConfirmDialog`, `EmptyState`, `FlashMessages`, `AppLayout`, `ui/*` components, `lib/utils`). Never invent a new pattern when a working one already exists.
+- Never add a new dependency for something a few lines of existing code can do.
+
 ## Verification Scripts
 
 - Do not create verification scripts or tinker when tests cover that functionality and prove they work. Unit and feature tests are more important.

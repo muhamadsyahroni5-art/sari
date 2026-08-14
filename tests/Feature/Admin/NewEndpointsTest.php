@@ -691,6 +691,39 @@ test('all notifications can be marked as read', function () {
     expect($this->superAdmin->notifications()->whereNull('read_at')->count())->toBe(0);
 });
 
+test('a notification can be deleted', function () {
+    $notification = $this->superAdmin->notifications()->create([
+        'id' => (string) Str::uuid(),
+        'type' => 'App\Notifications\TestNotification',
+        'data' => ['message' => 'Test notification'],
+    ]);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->delete(route('admin.notifications.destroy', $notification->id));
+
+    $response->assertSessionHas('success');
+    expect($this->superAdmin->notifications()->count())->toBe(0);
+});
+
+test('all notifications can be deleted', function () {
+    $this->superAdmin->notifications()->create([
+        'id' => (string) Str::uuid(),
+        'type' => 'App\Notifications\TestNotification',
+        'data' => ['message' => 'Test 1'],
+    ]);
+    $this->superAdmin->notifications()->create([
+        'id' => (string) Str::uuid(),
+        'type' => 'App\Notifications\TestNotification',
+        'data' => ['message' => 'Test 2'],
+    ]);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->delete(route('admin.notifications.destroy-all'));
+
+    $response->assertSessionHas('success');
+    expect($this->superAdmin->notifications()->count())->toBe(0);
+});
+
 // ==================== MONITORING ====================
 
 test('audit logs page displayed', function () {

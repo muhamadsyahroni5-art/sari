@@ -1,5 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import ConfirmDialog from '@/components/confirm-dialog';
+import { Trash2 } from 'lucide-react';
 import { Icon } from '@iconify/react';
 import { router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
@@ -21,6 +23,7 @@ export default function Messages() {
     const [unreadCount, setUnreadCount] = useState(0);
     const [notifications, setNotifications] = useState<NotificationItem[]>([]);
     const [open, setOpen] = useState(false);
+    const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
 
     function fetchNotifications() {
         fetch('/admin/notifications/unread')
@@ -41,6 +44,17 @@ export default function Messages() {
         const interval = setInterval(fetchNotifications, 60000);
         return () => clearInterval(interval);
     }, [open]);
+
+    function confirmDelete() {
+        if (deleteTarget === null) return;
+        router.delete(`/admin/notifications/${deleteTarget}`, {
+            preserveScroll: true,
+            onFinish: () => {
+                setDeleteTarget(null);
+                fetchNotifications();
+            },
+        });
+    }
 
     function handleClick(n: NotificationItem) {
         if (n.action_url) {
@@ -131,6 +145,24 @@ export default function Messages() {
                                             {n.created_at}
                                         </span>
                                     </div>
+                                    <span
+                                        role="button"
+                                        tabIndex={0}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setDeleteTarget(n.id);
+                                        }}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                e.stopPropagation();
+                                                setDeleteTarget(n.id);
+                                            }
+                                        }}
+                                        className="text-muted-foreground hover:bg-red-50 hover:text-red-600 rounded-md p-1 transition-colors"
+                                        title="Hapus"
+                                    >
+                                        <Trash2 className="size-3.5" />
+                                    </span>
                                     {n.is_unread && (
                                         <span className="bg-primary block size-2 shrink-0 rounded-full" />
                                     )}
@@ -158,6 +190,17 @@ export default function Messages() {
                     </div>
                 </DropdownMenuContent>
             </DropdownMenu>
+
+            <ConfirmDialog
+                open={deleteTarget !== null}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={confirmDelete}
+                title="Hapus notifikasi"
+                message="Notifikasi ini akan dihapus permanen. Tindakan ini tidak dapat dibatalkan."
+                variant="danger"
+                confirmLabel="Ya, hapus"
+                cancelLabel="Batal"
+            />
         </div>
     );
 }

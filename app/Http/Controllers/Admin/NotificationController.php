@@ -59,4 +59,21 @@ class NotificationController extends Controller
 
         return back()->with('success', 'Semua notifikasi ditandai sudah dibaca');
     }
+
+    public function destroy($id)
+    {
+        DatabaseNotification::where('id', $id)
+            ->where('notifiable_id', auth()->id())
+            ->firstOrFail()
+            ->delete();
+
+        return back()->with('success', 'Notifikasi dihapus');
+    }
+
+    public function destroyAll()
+    {
+        auth()->user()->notifications()->delete();
+
+        return back()->with('success', 'Semua notifikasi dihapus');
+    }
 }

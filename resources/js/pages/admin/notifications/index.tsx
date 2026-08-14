@@ -1,9 +1,11 @@
+import ConfirmDialog from '@/components/confirm-dialog';
 import EmptyState from '@/components/empty-state';
 import FlashMessages from '@/components/flash-messages';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { Bell, CheckCheck, Mail, MailOpen } from 'lucide-react';
+import { Bell, CheckCheck, Mail, MailOpen, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { formatDateTime } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Notifikasi', href: '/admin/notifications' }];
@@ -27,12 +29,23 @@ interface PaginatedData {
 }
 
 export default function NotificationsIndex({ notifications }: { notifications: PaginatedData }) {
+    const [deleteTarget, setDeleteTarget] = useState<string | 'all' | null>(null);
+
     function handleMarkAsRead(id: string) {
         router.post(`/admin/notifications/${id}/read`);
     }
 
     function handleMarkAllAsRead() {
         router.post('/admin/notifications/read-all');
+    }
+
+    function confirmDelete() {
+        if (deleteTarget === null) return;
+        const url = deleteTarget === 'all' ? '/admin/notifications' : `/admin/notifications/${deleteTarget}`;
+        router.delete(url, {
+            preserveScroll: true,
+            onFinish: () => setDeleteTarget(null),
+        });
     }
 
     return (
@@ -49,13 +62,22 @@ export default function NotificationsIndex({ notifications }: { notifications: P
                 <div className="flex items-center justify-between">
                     <div />
                     {notifications.data.length > 0 && (
-                        <button
-                            onClick={handleMarkAllAsRead}
-                            className="hover:bg-lightprimary inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors"
-                        >
-                            <CheckCheck className="size-4" />
-                            Tandai Semua Dibaca
-                        </button>
+                        <div className="flex items-center gap-2">
+                            <button
+                                onClick={() => setDeleteTarget('all')}
+                                className="hover:bg-red-50 text-muted-foreground hover:text-red-600 inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors"
+                            >
+                                <Trash2 className="size-4" />
+                                Hapus Semua
+                            </button>
+                            <button
+                                onClick={handleMarkAllAsRead}
+                                className="hover:bg-lightprimary inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors"
+                            >
+                                <CheckCheck className="size-4" />
+                                Tandai Semua Dibaca
+                            </button>
+                        </div>
                     )}
                 </div>
 
@@ -93,6 +115,16 @@ export default function NotificationsIndex({ notifications }: { notifications: P
                                             Tandai Dibaca
                                         </button>
                                     )}
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setDeleteTarget(notif.id);
+                                        }}
+                                        className="hover:bg-red-50 text-muted-foreground hover:text-red-600 inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
+                                        title="Hapus"
+                                    >
+                                        <Trash2 className="size-3" />
+                                    </button>
                                     <span
                                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${
                                             notif.read_at ? 'text-muted-foreground bg-muted' : 'text-primary bg-primary/10'
@@ -130,6 +162,21 @@ export default function NotificationsIndex({ notifications }: { notifications: P
                     </div>
                 )}
             </div>
+
+            <ConfirmDialog
+                open={deleteTarget !== null}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={confirmDelete}
+                title="Hapus notifikasi"
+                message={
+                    deleteTarget === 'all'
+                        ? 'Semua notifikasi akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.'
+                        : 'Notifikasi ini akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.'
+                }
+                variant="danger"
+                confirmLabel="Ya, hapus"
+                cancelLabel="Batal"
+            />
         </AppLayout>
     );
 }
