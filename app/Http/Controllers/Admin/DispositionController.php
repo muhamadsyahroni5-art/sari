@@ -31,7 +31,7 @@ class DispositionController extends Controller
             ->with([
                 'dariUser' => fn ($q) => $q->select(['id', 'name']),
                 'kepadaUnit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']),
-                'units' => fn ($q) => $q->select(['kode_unit', 'nama_unit']),
+                'units' => fn ($q) => $q->select(['units.kode_unit', 'units.nama_unit']),
                 'incomingLetter' => fn ($q) => $q->select(['id', 'perihal']),
             ]);
 
@@ -50,7 +50,7 @@ class DispositionController extends Controller
         if ($kode_unit = request('kepada_kode_unit')) {
             $query->where(function ($q) use ($kode_unit) {
                 $q->where('kepada_kode_unit', $kode_unit)
-                    ->orWhereHas('units', fn ($sq) => $sq->where('kode_unit', $kode_unit));
+                    ->orWhereHas('units', fn ($sq) => $sq->where('units.kode_unit', $kode_unit));
             });
         }
 

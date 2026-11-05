@@ -16,6 +16,19 @@ test('index accessible to super_admin', function () {
     );
 });
 
+test('index can be searched by name, nip, or email', function () {
+    $admin = User::where('email', 'superadmin@siadi.test')->first();
+    $target = User::factory()->create(['name' => 'Zulkifli Pencarian', 'nip' => '9999999999999999', 'email' => 'zulkifli@siadi.test']);
+
+    $response = $this->actingAs($admin)->get(route('admin.users.index', ['search' => 'Zulkifli']));
+
+    $response->assertInertia(fn (Assert $page) => $page->component('admin/users/index')
+        ->has('users.data', 1)
+        ->where('users.data.0.id', $target->id)
+        ->where('filters.search', 'Zulkifli')
+    );
+});
+
 test('not accessible to petugas_pengolah', function () {
     $user = User::where('email', 'petugas@siadi.test')->first();
 

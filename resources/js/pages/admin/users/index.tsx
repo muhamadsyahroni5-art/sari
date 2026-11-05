@@ -50,11 +50,15 @@ const statCards = [
     { key: 'roles' as const, label: 'Jumlah Role', icon: 'solar:shield-keyhole-linear', bg: 'from-info/20 to-info/5', text: 'text-info', border: 'border-info/20' },
 ];
 
-export default function UsersIndex({ users, stats }: { users: PaginatedUsers; stats: UserStats }) {
+export default function UsersIndex({ users, stats, filters }: { users: PaginatedUsers; stats: UserStats; filters?: { search?: string } }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
     const [confirmReset, setConfirmReset] = useState<UserRow | null>(null);
     const [confirmDelete, setConfirmDelete] = useState<UserRow | null>(null);
+
+    function applySearch(value: string) {
+        router.get('/admin/users', { search: value || undefined, page: 1 }, { preserveState: true, replace: true });
+    }
 
     function toggleActive(user: UserRow) {
         const method = user.is_active ? 'deactivate' : 'activate';
@@ -110,6 +114,20 @@ export default function UsersIndex({ users, stats }: { users: PaginatedUsers; st
                 </div>
 
                 <CardBox>
+                    <div className="p-6 pb-0">
+                        <div className="relative max-w-md">
+                            <Icon icon="solar:search-linear" className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+                            <input
+                                type="text"
+                                placeholder="Cari nama / NIP / email..."
+                                defaultValue={filters?.search ?? ''}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') applySearch((e.target as HTMLInputElement).value);
+                                }}
+                                className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-lg border py-2 pr-3 pl-9 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                            />
+                        </div>
+                    </div>
                     {users.data.length > 0 ? (
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-sm">
@@ -216,10 +234,14 @@ export default function UsersIndex({ users, stats }: { users: PaginatedUsers; st
                         <div className="p-6">
                             <EmptyState
                                 icon={Users}
-                                title="Belum ada data user"
-                                description="Belum ada data user yang tersedia. Tambahkan user baru untuk memulai."
-                                actionLabel="Tambah User"
-                                actionHref="/admin/users/create"
+                                title={filters?.search ? 'User tidak ditemukan' : 'Belum ada data user'}
+                                description={
+                                    filters?.search
+                                        ? `Tidak ada user yang cocok dengan pencarian "${filters.search}".`
+                                        : 'Belum ada data user yang tersedia. Tambahkan user baru untuk memulai.'
+                                }
+                                actionLabel={filters?.search ? undefined : 'Tambah User'}
+                                actionHref={filters?.search ? undefined : '/admin/users/create'}
                             />
                         </div>
                     )}
@@ -236,7 +258,7 @@ export default function UsersIndex({ users, stats }: { users: PaginatedUsers; st
                             {Array.from({ length: users.last_page }, (_, i) => i + 1).map((page) => (
                                 <Link
                                     key={page}
-                                    href={`/admin/users?page=${page}`}
+                                    href={`/admin/users?page=${page}${filters?.search ? '&search=' + encodeURIComponent(filters.search) : ''}`}
                                     className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-all ${
                                         page === users.current_page
                                             ? 'bg-primary text-primary-foreground shadow-sm'
