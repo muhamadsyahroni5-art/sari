@@ -130,13 +130,19 @@ export default function GenerateReport({ type: initialType, templates }: { type?
                                 <div className="mt-6 grid gap-6 sm:grid-cols-2">
                                     <div className="space-y-2">
                                         <label htmlFor="date_from" className="text-sm font-medium">Tanggal Awal</label>
-                                        <input id="date_from" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)}
-                                            className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none" />
+                                        <div className="relative">
+                                            <input id="date_from" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)}
+                                                className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-md border py-2 pr-9 pl-3 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none" />
+                                            <Icon icon="solar:calendar-linear" className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
+                                        </div>
                                     </div>
                                     <div className="space-y-2">
                                         <label htmlFor="date_to" className="text-sm font-medium">Tanggal Akhir</label>
-                                        <input id="date_to" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)}
-                                            className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none" />
+                                        <div className="relative">
+                                            <input id="date_to" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)}
+                                                className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-md border py-2 pr-9 pl-3 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none" />
+                                            <Icon icon="solar:calendar-linear" className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
+                                        </div>
                                     </div>
                                 </div>
 

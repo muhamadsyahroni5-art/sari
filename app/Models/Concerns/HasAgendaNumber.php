@@ -25,8 +25,10 @@ trait HasAgendaNumber
                 ->lockForUpdate()
                 ->first();
 
-            $counter->increment('counter');
-            $counter->refresh();
+            // Self-heal: counter may lag behind letters created with an explicit number.
+            $base = max((int) $counter->counter, static::maxAgendaSequence($tahun));
+            $counter->counter = $base + 1;
+            $counter->save();
 
             return static::formatAgendaNumber($tahun, $counter->counter);
         });
@@ -40,7 +42,24 @@ trait HasAgendaNumber
             ->where('tahun', $tahun)
             ->value('counter');
 
-        return static::formatAgendaNumber($tahun, $counter + 1);
+        $base = max($counter, static::maxAgendaSequence($tahun));
+
+        return static::formatAgendaNumber($tahun, $base + 1);
+    }
+
+    protected static function maxAgendaSequence(int $tahun): int
+    {
+        $prefix = static::agendaPrefix().'/'.$tahun.'/';
+
+        $max = static::where('nomor_agenda', 'like', $prefix.'%')->max('nomor_agenda');
+
+        if (! $max) {
+            return 0;
+        }
+
+        $parts = explode('/', $max);
+
+        return (int) end($parts);
     }
 
     protected static function formatAgendaNumber(int $tahun, int $urut): string

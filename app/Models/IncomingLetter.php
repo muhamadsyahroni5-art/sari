@@ -30,6 +30,7 @@ class IncomingLetter extends Model
         'nomor_berkas',
         'tembusan',
         'status',
+        'archive_id',
         'lampiran',
         'catatan',
         'created_by',
@@ -84,6 +85,11 @@ class IncomingLetter extends Model
     public function files()
     {
         return $this->hasMany(IncomingLetterFile::class);
+    }
+
+    public function archive()
+    {
+        return $this->belongsTo(Archive::class);
     }
 
     public function dispositions()

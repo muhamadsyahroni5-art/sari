@@ -163,6 +163,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     Route::put('incoming-letters/{incomingLetter}', [IncomingLetterController::class, 'update'])->name('incoming-letters.update');
     Route::delete('incoming-letters/{incomingLetter}', [IncomingLetterController::class, 'destroy'])->name('incoming-letters.destroy');
     Route::post('incoming-letters/{incomingLetter}/verify', [IncomingLetterController::class, 'verify'])->name('incoming-letters.verify');
+    Route::post('incoming-letters/{incomingLetter}/archive', [IncomingLetterController::class, 'archive'])->name('incoming-letters.archive');
     Route::get('incoming-letters/{incomingLetter}/receipt', [IncomingLetterController::class, 'exportReceipt'])->name('incoming-letters.receipt');
     Route::get('incoming-letters/{incomingLetter}/disposisi/cetak', [IncomingLetterController::class, 'exportDisposisi'])->name('incoming-letters.disposisi.cetak');
     Route::post('incoming-letters/{incomingLetter}/dispositions', [IncomingLetterController::class, 'storeDisposition'])->name('incoming-letters.dispositions.store');
@@ -184,6 +185,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     Route::post('outgoing-letters/{outgoingLetter}/approve', [OutgoingLetterController::class, 'approve'])->name('outgoing-letters.approve');
     Route::post('outgoing-letters/{outgoingLetter}/sign', [OutgoingLetterController::class, 'sign'])->name('outgoing-letters.sign');
     Route::post('outgoing-letters/{outgoingLetter}/send', [OutgoingLetterController::class, 'send'])->name('outgoing-letters.send');
+    Route::post('outgoing-letters/{outgoingLetter}/archive', [OutgoingLetterController::class, 'archive'])->name('outgoing-letters.archive');
     Route::post('outgoing-letters/{outgoingLetter}/files', [OutgoingLetterController::class, 'storeFile'])->name('outgoing-letters.files.store');
     Route::get('outgoing-letters/{outgoingLetter}/files/{file}/download', [OutgoingLetterController::class, 'downloadFile'])->name('outgoing-letters.files.download');
     Route::get('outgoing-letters/{outgoingLetter}/files/{file}/preview', [OutgoingLetterController::class, 'previewFile'])->name('outgoing-letters.files.preview');

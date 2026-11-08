@@ -29,4 +29,19 @@ class SecurityLevel extends Model
     {
         return $this->hasMany(Archive::class);
     }
+
+    /**
+     * ID tingkat keamanan dari nilai tingkat_keamanan surat.
+     */
+    public static function idForLetter(?string $tingkatKeamanan): ?int
+    {
+        $kode = match ($tingkatKeamanan) {
+            'terbatas' => 'SK-TTS',
+            'rahasia' => 'SK-R',
+            'sangat_rahasia' => 'SK-SR',
+            default => 'SK-TB',
+        };
+
+        return static::where('kode_keamanan', $kode)->value('id');
+    }
 }

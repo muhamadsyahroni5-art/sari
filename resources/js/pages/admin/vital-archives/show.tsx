@@ -275,8 +275,11 @@ export default function Show({ register }: { register: any }) {
                                             </div>
                                             <div className="space-y-2">
                                                 <label className="text-foreground text-sm font-medium">Evaluasi Berikutnya <span className="text-error">*</span></label>
-                                                <input type="date" name="tgl_evaluasi_berikutnya" defaultValue={register.tgl_evaluasi_berikutnya ?? ''} required
-                                                    className="rounded-md border border-input bg-transparent dark:bg-transparent w-full text-sm px-3 py-2.5 focus:border-primary dark:focus:border-primary outline-hidden shadow-none ring-offset-0 ring-transparent" />
+                                                <div className="relative">
+                                                    <input type="date" name="tgl_evaluasi_berikutnya" defaultValue={register.tgl_evaluasi_berikutnya ?? ''} required
+                                                        className="rounded-md border border-input bg-transparent dark:bg-transparent w-full text-sm py-2.5 pr-9 pl-3 focus:border-primary dark:focus:border-primary outline-hidden shadow-none ring-offset-0 ring-transparent" />
+                                                    <Icon icon="solar:calendar-linear" className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
+                                                </div>
                                             </div>
                                         </div>
                                         <div className="space-y-2">

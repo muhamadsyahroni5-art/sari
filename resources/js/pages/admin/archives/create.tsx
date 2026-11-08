@@ -150,6 +150,17 @@ export default function ArchivesCreate({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [formData.kode_klasifikasi, matchingJra]);
 
+    // Status aktif/inaktif mengikuti masa retensi aktif JRA (sama dengan RetentionSchedule::statusForYear).
+    useEffect(() => {
+        const jra = retentionSchedules.find((rs) => String(rs.id) === formData.retention_schedule_id);
+        const tahun = parseInt(formData.tahun, 10);
+        if (!jra || !tahun) return;
+
+        const autoStatus = new Date().getFullYear() >= tahun + jra.retensi_aktif_tahun ? 'inactive' : 'active';
+        if (formData.status !== autoStatus) updateField('status', autoStatus);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [formData.retention_schedule_id, formData.tahun, retentionSchedules]);
+
     function renameFiles(files: File[], baseName: string): File[] {
         if (!baseName.trim()) return files;
         return files.map((file, i) => {

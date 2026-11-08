@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\ArchiveStatus;
 use App\Enums\DispositionStatus;
 use App\Enums\LetterStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreIncomingLetterRequest;
 use App\Http\Requests\UpdateIncomingLetterRequest;
+use App\Models\Archive;
 use App\Models\ArchiveClassification;
 use App\Models\Disposition;
 use App\Models\IncomingLetter;
+use App\Models\RetentionSchedule;
+use App\Models\SecurityLevel;
 use App\Models\Unit;
 use App\Services\ActivityLogService;
 use App\Services\NotificationService;
@@ -169,6 +173,18 @@ class IncomingLetterController extends Controller
         $this->activityLog->log('create', 'incoming_letters', $letter);
         $this->notification->letterCreated($letter);
 
+        if ($request->boolean('langsung_arsip')) {
+            $scheduleId = RetentionSchedule::where('is_active', true)
+                ->where('kode_klasifikasi', $letter->kode_klasifikasi)
+                ->value('id');
+
+            $archive = DB::transaction(fn () => $this->createArchiveFromLetter($letter, $scheduleId));
+            $this->activityLog->log('archive', 'incoming_letters', $letter, 'Surat '.$letter->nomor_agenda.' dijadikan arsip');
+
+            return redirect()->route('admin.incoming-letters.index')
+                ->with('success', 'Surat masuk berhasil dicatat dan dijadikan arsip '.$archive->nomor_arsip);
+        }
+
         return redirect()->route('admin.incoming-letters.index')
             ->with('success', 'Surat masuk berhasil dicatat');
     }
@@ -184,6 +200,9 @@ class IncomingLetterController extends Controller
         return Inertia::render('admin/incoming-letters/show', [
             'letter' => $incomingLetter,
             'units' => Unit::where('status', 'aktif')->get(),
+            'retentionSchedules' => RetentionSchedule::where('is_active', true)
+                ->where('kode_klasifikasi', $incomingLetter->kode_klasifikasi)
+                ->get(['id', 'jenis_arsip', 'retensi_aktif_tahun', 'retensi_inaktif_tahun']),
         ]);
     }
 
@@ -256,6 +275,73 @@ class IncomingLetterController extends Controller
         $this->notification->letterVerified($incomingLetter);
 
         return back()->with('success', 'Surat masuk diverifikasi');
+    }
+
+    public function archive(Request $request, IncomingLetter $incomingLetter)
+    {
+        $this->authorize('update', $incomingLetter);
+
+        if ($incomingLetter->archive_id) {
+            return back()->with('error', 'Surat sudah dijadikan arsip.');
+        }
+
+        $validated = $request->validate([
+            'retention_schedule_id' => ['nullable', 'exists:retention_schedules,id'],
+        ]);
+
+        $archive = DB::transaction(fn () => $this->createArchiveFromLetter($incomingLetter, $validated['retention_schedule_id'] ?? null));
+
+        $this->activityLog->log('archive', 'incoming_letters', $incomingLetter, 'Surat '.$incomingLetter->nomor_agenda.' dijadikan arsip');
+
+        return back()->with('success', 'Surat berhasil dijadikan arsip '.$archive->nomor_arsip);
+    }
+
+    private function createArchiveFromLetter(IncomingLetter $incomingLetter, ?int $retentionScheduleId): Archive
+    {
+        $tahun = $incomingLetter->tanggal_surat?->year ?? now()->year;
+        $schedule = $retentionScheduleId
+            ? RetentionSchedule::whereKey($retentionScheduleId)
+                ->where('kode_klasifikasi', $incomingLetter->kode_klasifikasi)
+                ->first()
+            : null;
+
+        $archive = Archive::create([
+            'kode_klasifikasi' => $incomingLetter->kode_klasifikasi,
+            'judul_arsip' => $incomingLetter->perihal,
+            'uraian' => $incomingLetter->isi_ringkas,
+            'tahun' => $tahun,
+            'kode_unit' => $incomingLetter->kode_unit_tujuan,
+            'security_level_id' => SecurityLevel::idForLetter($incomingLetter->tingkat_keamanan),
+            'status' => $schedule?->statusForYear($tahun) ?? ArchiveStatus::Active,
+            'retention_schedule_id' => $schedule?->id,
+            'jumlah_berkas' => 1,
+            'satuan' => 'berkas',
+            'keterangan' => 'Arsip dari surat masuk '.$incomingLetter->nomor_agenda,
+            'created_by' => auth()->id(),
+        ]);
+
+        $incomingLetter->loadMissing('files');
+
+        foreach ($incomingLetter->files->values() as $urutan => $file) {
+            $archive->files()->create([
+                'nama_file' => $file->nama_file,
+                'file_path' => $file->file_path,
+                'mime_type' => $file->mime_type,
+                'file_size' => $file->file_size,
+                'original_name' => $file->original_name,
+                'disk' => config('filesystems.default'),
+                'is_primary' => $urutan === 0,
+                'urutan' => $urutan,
+                'uploaded_by' => $file->uploaded_by,
+            ]);
+        }
+
+        $incomingLetter->update([
+            'archive_id' => $archive->id,
+            'status' => LetterStatus::Archived->value,
+        ]);
+
+        return $archive;
     }
 
     public function storeDisposition(Request $request, IncomingLetter $incomingLetter)

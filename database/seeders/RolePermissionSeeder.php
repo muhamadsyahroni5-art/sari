@@ -77,6 +77,16 @@ class RolePermissionSeeder extends Seeder
                 ->value('id');
         }
 
+        $unitHeadPermissions = [
+            'units.view', 'positions.view',
+            'classifications.view', 'retentions.view', 'security_levels.view',
+            'tags.view', 'storage_locations.view',
+            'archives.view', 'archives.verify', 'archives.approve', 'archives.reject', 'archives.download',
+            'archive_files.view', 'archive_files.download',
+            'dashboard.view',
+            'notifications.view',
+        ];
+
         $roles = [
             'super_admin' => $permissions,
             'admin_arsip' => [
@@ -140,6 +150,8 @@ class RolePermissionSeeder extends Seeder
                 'audit_logs.view',
                 'notifications.view',
             ],
+            'kepala_seksi' => $unitHeadPermissions,
+            'kepala_sub_bagian' => $unitHeadPermissions,
             'petugas_surat' => [
                 'incoming_letters.view', 'incoming_letters.create', 'incoming_letters.update', 'incoming_letters.download',
                 'incoming_letters.verify', 'incoming_letters.disposition', 'incoming_letters.export',

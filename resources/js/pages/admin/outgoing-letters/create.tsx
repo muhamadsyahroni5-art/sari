@@ -65,6 +65,7 @@ export default function OutgoingLettersCreate({ classifications, nomor_agenda }:
                     submitLabel="Simpan"
                     formTitle="Form Surat Keluar"
                     formSubtitle="Lengkapi data surat keluar di bawah ini"
+                    allowArchiveOnCreate
                 />
             </div>
         </AppLayout>

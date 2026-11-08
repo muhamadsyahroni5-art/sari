@@ -55,6 +55,7 @@ interface LetterFormProps {
     existingFiles?: LetterExistingFile[];
     downloadBaseUrl?: string;
     nomorAgendaEditable?: boolean;
+    allowArchiveOnCreate?: boolean;
 }
 
 export default function LetterForm({
@@ -70,10 +71,12 @@ export default function LetterForm({
     existingFiles = [],
     downloadBaseUrl,
     nomorAgendaEditable = false,
+    allowArchiveOnCreate = false,
 }: LetterFormProps) {
     const isMasuk = type === 'masuk';
     const [formData, setFormData] = useState<LetterFormData>(initialData);
     const [files, setFiles] = useState<File[]>([]);
+    const [langsungArsip, setLangsungArsip] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -121,14 +124,20 @@ export default function LetterForm({
         if (method === 'PUT') fd.append('_method', 'PUT');
 
         const keys: (keyof LetterFormData)[] = isMasuk
-            ? ['nomor_agenda', 'kode_klasifikasi', 'nomor_surat', 'tanggal_surat', 'pengirim', 'indeks', 'isi_ringkas', 'keterangan', 'penerima']
-            : ['nomor_agenda', 'kode_klasifikasi', 'nomor_surat', 'tanggal_surat', 'tujuan', 'keterangan', 'isi_surat'];
+            ? ['kode_klasifikasi', 'nomor_surat', 'tanggal_surat', 'pengirim', 'indeks', 'isi_ringkas', 'keterangan', 'penerima']
+            : ['kode_klasifikasi', 'nomor_surat', 'tanggal_surat', 'tujuan', 'keterangan', 'isi_surat'];
 
+        if (method === 'PUT') {
+            fd.append('nomor_agenda', String(formData.nomor_agenda));
+        }
         for (const key of keys) {
             fd.append(key, String(formData[key]));
         }
         for (const file of files) {
             fd.append('files[]', file);
+        }
+        if (allowArchiveOnCreate && langsungArsip) {
+            fd.append('langsung_arsip', '1');
         }
 
         try {
@@ -417,6 +426,23 @@ export default function LetterForm({
             </CardBox>
 
             {errors._form && <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">{errors._form}</div>}
+
+            {allowArchiveOnCreate && (
+                <label className="flex items-start gap-3 rounded-lg border border-input bg-muted/30 px-4 py-3 text-sm">
+                    <input
+                        type="checkbox"
+                        checked={langsungArsip}
+                        onChange={(e) => setLangsungArsip(e.currentTarget.checked)}
+                        className="mt-0.5 size-4"
+                    />
+                    <span>
+                        <span className="font-medium">Langsung jadikan arsip</span>
+                        <span className="text-muted-foreground block text-xs">
+                            Surat otomatis dibuatkan arsip setelah disimpan.
+                        </span>
+                    </span>
+                </label>
+            )}
 
             <div className="flex items-center gap-3">
                 <Button type="submit" disabled={processing}>

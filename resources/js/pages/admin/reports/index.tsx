@@ -4,7 +4,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Icon } from '@iconify/react';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { BarChart3, FileText } from 'lucide-react';
+import { BarChart3 } from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Laporan', href: '/admin/reports' },
@@ -132,24 +132,6 @@ export default function ReportsIndex({ stats, recent_reports }: { stats: Stat; r
                         </div>
                     )}
                 </CardBox>
-
-                <div className="grid grid-cols-12 gap-6">
-                    <div className="col-span-12 lg:col-span-4">
-                        <CardBox title="Akses Cepat">
-                            <div className="grid grid-cols-1 gap-3 p-6">
-                                <Link href="/admin/reports/generate" className="border-ld hover:bg-muted/20 flex items-center gap-3 rounded-lg border p-4 transition-colors">
-                                    <span className="flex size-10 items-center justify-center rounded-lg bg-gradient-to-br from-primary/20 to-primary/5">
-                                        <Icon icon="solar:file-text-linear" className="size-5 text-primary" />
-                                    </span>
-                                    <div>
-                                        <p className="text-sm font-medium">Generate Laporan Baru</p>
-                                        <p className="text-muted-foreground text-xs">PDF atau Excel langsung jadi</p>
-                                    </div>
-                                </Link>
-                            </div>
-                        </CardBox>
-                    </div>
-                </div>
             </div>
         </AppLayout>
     );

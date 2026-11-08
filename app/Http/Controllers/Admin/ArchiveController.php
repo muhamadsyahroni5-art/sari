@@ -168,7 +168,7 @@ class ArchiveController extends Controller
 
     public function store(StoreArchiveRequest $request)
     {
-        $data = Arr::except($request->validated(), ['files', 'register_as_vital']);
+        $data = $this->resolveRetentionStatus(Arr::except($request->validated(), ['files', 'register_as_vital']));
         $archive = Archive::create(array_merge(
             $data,
             ['created_by' => auth()->id()]
@@ -279,7 +279,7 @@ class ArchiveController extends Controller
     public function update(UpdateArchiveRequest $request, Archive $archive)
     {
         $old = $archive->toArray();
-        $archive->update(Arr::except($request->validated(), []));
+        $archive->update($this->resolveRetentionStatus($request->validated()));
         $this->activityLog->log('update', 'archives', $archive, 'Arsip updated', $old, $archive->toArray());
 
         return redirect()->route('admin.archives.index')
@@ -437,6 +437,33 @@ class ArchiveController extends Controller
     private function applyArchiveVisibilityScope($query)
     {
         $query->visibleForUser();
+    }
+
+    /**
+     * Tentukan status aktif/inaktif dari masa retensi aktif dan tahun arsip.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function resolveRetentionStatus(array $data): array
+    {
+        $current = $data['status'] ?? null;
+
+        if (! in_array($current, [ArchiveStatus::Active->value, ArchiveStatus::Inactive->value], true)) {
+            return $data;
+        }
+
+        $schedule = empty($data['retention_schedule_id'])
+            ? null
+            : RetentionSchedule::find($data['retention_schedule_id']);
+
+        $status = $schedule?->statusForYear(isset($data['tahun']) ? (int) $data['tahun'] : null);
+
+        if ($status) {
+            $data['status'] = $status->value;
+        }
+
+        return $data;
     }
 
     private function archiveStats(): array

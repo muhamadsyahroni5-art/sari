@@ -216,6 +216,19 @@ export default function ArchivesEdit({
         }
     }, [data.kode_klasifikasi, matchingJra, data.retention_schedule_id, setData]);
 
+    // Status aktif/inaktif mengikuti masa retensi aktif JRA (sama dengan RetentionSchedule::statusForYear).
+    useEffect(() => {
+        if (!['active', 'inactive'].includes(data.status)) return;
+
+        const jra = retentionSchedules.find((rs) => String(rs.id) === data.retention_schedule_id);
+        const tahun = parseInt(data.tahun, 10);
+        if (!jra || !tahun) return;
+
+        const autoStatus = new Date().getFullYear() >= tahun + jra.retensi_aktif_tahun ? 'inactive' : 'active';
+        if (data.status !== autoStatus) setData('status', autoStatus);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [data.retention_schedule_id, data.tahun, retentionSchedules]);
+
     function submit(e: React.FormEvent) {
         e.preventDefault();
         put(`/admin/archives/${archive.id}`);

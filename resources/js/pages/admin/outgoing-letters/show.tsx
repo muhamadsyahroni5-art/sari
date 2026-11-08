@@ -1,3 +1,4 @@
+import ConfirmDialog from '@/components/confirm-dialog';
 import FlashMessages from '@/components/flash-messages';
 import CardBox from '@/components/shared/CardBox';
 import { Badge } from '@/components/ui/badge';
@@ -39,6 +40,12 @@ interface ActivityLog {
     created_at: string;
     user: { name: string } | null;
 }
+interface RetentionSchedule {
+    id: number;
+    jenis_arsip: string;
+    retensi_aktif_tahun: number;
+    retensi_inaktif_tahun: number;
+}
 
 interface OutgoingLetter {
     id: number;
@@ -50,6 +57,7 @@ interface OutgoingLetter {
     isi_surat: string;
     keterangan: string | null;
     status: string;
+    archive_id: number | null;
     tingkat_keamanan: string;
     jenis_naskah: string;
     sifat: string;
@@ -72,6 +80,7 @@ const statusConfig: Record<string, { label: string; classes: string }> = {
     approval: { label: 'Approval', classes: 'bg-lightprimary text-primary' },
     signed: { label: 'Ditandatangani', classes: 'bg-lightsuccess text-success' },
     sent: { label: 'Terkirim', classes: 'bg-lightsuccess text-success' },
+    archived: { label: 'Diarsipkan', classes: 'bg-muted text-muted-foreground' },
 };
 
 const actionIcons: Record<string, string> = {
@@ -84,11 +93,20 @@ const actionIcons: Record<string, string> = {
     send: 'solar:send-square-linear',
 };
 
-export default function OutgoingLettersShow({ letter }: { letter: OutgoingLetter }) {
+export default function OutgoingLettersShow({
+    letter,
+    retentionSchedules,
+}: {
+    letter: OutgoingLetter;
+    retentionSchedules: RetentionSchedule[];
+}) {
     const flash = usePage().props.flash as Record<string, string> | undefined;
     const status = statusConfig[letter.status] ?? { label: letter.status, classes: 'bg-muted text-muted-foreground' };
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
+    const [archiveOpen, setArchiveOpen] = useState(false);
+    const [archiveProcessing, setArchiveProcessing] = useState(false);
+    const [retentionScheduleId, setRetentionScheduleId] = useState(retentionSchedules[0]?.id?.toString() ?? '');
 
     function handleReview() {
         router.post(`/admin/outgoing-letters/${letter.id}/review`);
@@ -101,6 +119,19 @@ export default function OutgoingLettersShow({ letter }: { letter: OutgoingLetter
     }
     function handleSend() {
         router.post(`/admin/outgoing-letters/${letter.id}/send`);
+    }
+    function handleArchive() {
+        setArchiveProcessing(true);
+        router.post(
+            `/admin/outgoing-letters/${letter.id}/archive`,
+            { retention_schedule_id: retentionScheduleId || null },
+            {
+                onFinish: () => {
+                    setArchiveProcessing(false);
+                    setArchiveOpen(false);
+                },
+            },
+        );
     }
 
     function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -350,6 +381,12 @@ export default function OutgoingLettersShow({ letter }: { letter: OutgoingLetter
                                         Edit Surat
                                     </Link>
                                 </Button>
+                                {!letter.archive_id && (
+                                    <Button variant="info" onClick={() => setArchiveOpen(true)}>
+                                        <Icon icon="solar:archive-linear" className="size-4" />
+                                        Jadikan Arsip
+                                    </Button>
+                                )}
                                 {letter.status === 'draft' && (
                                     <Button variant="warning" onClick={handleReview}>
                                         <Icon icon="solar:eye-linear" className="size-4" />
@@ -379,6 +416,31 @@ export default function OutgoingLettersShow({ letter }: { letter: OutgoingLetter
                     </div>
                 </div>
             </div>
+
+            <ConfirmDialog
+                open={archiveOpen}
+                onClose={() => setArchiveOpen(false)}
+                onConfirm={handleArchive}
+                title="Jadikan Arsip"
+                message="Surat akan disalin menjadi arsip beserta lampirannya."
+                confirmLabel="Jadikan Arsip"
+                variant="warning"
+                processing={archiveProcessing}
+            >
+                <label className="mb-1 block text-sm font-medium">Jadwal Retensi Arsip</label>
+                <select
+                    value={retentionScheduleId}
+                    onChange={(e) => setRetentionScheduleId(e.target.value)}
+                    className="border-input bg-background w-full rounded-lg border px-3 py-2 text-sm"
+                >
+                    <option value="">Tanpa JRA</option>
+                    {retentionSchedules.map((schedule) => (
+                        <option key={schedule.id} value={schedule.id}>
+                            {schedule.jenis_arsip} ({schedule.retensi_aktif_tahun} th aktif / {schedule.retensi_inaktif_tahun} th inaktif)
+                        </option>
+                    ))}
+                </select>
+            </ConfirmDialog>
         </AppLayout>
     );
 }

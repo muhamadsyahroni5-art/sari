@@ -47,12 +47,20 @@ class ArchivePolicy
 
     public function approve(User $user, Archive $archive): bool
     {
-        return $user->can('archives.approve');
+        if (! $user->can('archives.approve')) {
+            return false;
+        }
+
+        return $user->can('archives.view_all') || $user->kode_unit === $archive->kode_unit;
     }
 
     public function verify(User $user, Archive $archive): bool
     {
-        return $user->can('archives.verify');
+        if (! $user->can('archives.verify')) {
+            return false;
+        }
+
+        return $user->hasRole('super_admin') || $user->kode_unit === $archive->kode_unit;
     }
 
     public function download(User $user, Archive $archive): bool

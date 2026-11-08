@@ -8,10 +8,12 @@ use App\Models\Disposition;
 use App\Models\IncomingLetter;
 use App\Models\OcrResult;
 use App\Models\OutgoingLetter;
+use App\Models\SavedReport;
 use App\Models\SecurityLevel;
 use App\Models\Unit;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -537,6 +539,38 @@ test('report export excel page displayed', function () {
 
     $response->assertOk();
     $response->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+});
+
+test('report export records saved report when save requested', function () {
+    Storage::fake('local');
+    makeArchive();
+
+    $response = $this->actingAs($this->superAdmin)
+        ->get(route('admin.reports.export-pdf.download', [
+            'type' => 'archives',
+            'date_from' => '2026-01-01',
+            'date_to' => '2026-12-31',
+            'save' => 1,
+            'title' => 'Laporan Arsip Test',
+        ]));
+
+    $response->assertOk();
+    $report = SavedReport::where('title', 'Laporan Arsip Test')->first();
+
+    expect($report)->not->toBeNull()
+        ->and($report->format)->toBe('pdf');
+
+    Storage::disk('local')->assertExists($report->file_path);
+});
+
+test('report export is not recorded without save flag', function () {
+    Storage::fake('local');
+
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.reports.export-pdf.download', ['type' => 'archives']))
+        ->assertOk();
+
+    expect(SavedReport::count())->toBe(0);
 });
 
 // ==================== AUDIT LOGS ====================

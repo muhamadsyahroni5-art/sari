@@ -102,6 +102,152 @@ test('archive can be verified', function () {
     ]);
 });
 
+test('kepala seksi can verify archive in own unit', function () {
+    $kepalaSeksi = User::where('email', 'kasek@siadi.test')->first();
+    $securityLevel = SecurityLevel::first();
+    $archive = Archive::create([
+        'nomor_arsip' => 'ARSIP-2026-KASEK-001',
+        'kode_klasifikasi' => 'BA',
+        'judul_arsip' => 'Arsip Unit Kepala Seksi',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-008',
+        'security_level_id' => $securityLevel->id,
+        'created_by' => $kepalaSeksi->id,
+    ]);
+
+    $response = $this->actingAs($kepalaSeksi)->from(route('admin.archives.index'))
+        ->post(route('admin.archives.verify', $archive));
+
+    $response->assertRedirect(route('admin.archives.index'));
+    $this->assertDatabaseHas('archives', [
+        'id' => $archive->id,
+        'status' => 'verification',
+        'verified_by' => $kepalaSeksi->id,
+    ]);
+});
+
+test('kepala seksi cannot verify archive from another unit', function () {
+    $kepalaSeksi = User::where('email', 'kasek@siadi.test')->first();
+    $securityLevel = SecurityLevel::first();
+    $archive = Archive::create([
+        'nomor_arsip' => 'ARSIP-2026-KASEK-002',
+        'kode_klasifikasi' => 'BA',
+        'judul_arsip' => 'Arsip Unit Lain',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $securityLevel->id,
+        'created_by' => $kepalaSeksi->id,
+    ]);
+
+    $this->actingAs($kepalaSeksi)
+        ->post(route('admin.archives.verify', $archive))
+        ->assertForbidden();
+
+    $this->assertDatabaseHas('archives', [
+        'id' => $archive->id,
+        'status' => 'draft',
+        'verified_by' => null,
+    ]);
+});
+
+test('petugas pengolah cannot verify archive', function () {
+    $petugas = User::where('email', 'petugas@siadi.test')->first();
+    $securityLevel = SecurityLevel::first();
+    $archive = Archive::create([
+        'nomor_arsip' => 'ARSIP-2026-PETUGAS-001',
+        'kode_klasifikasi' => 'BA',
+        'judul_arsip' => 'Arsip Petugas',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-008',
+        'security_level_id' => $securityLevel->id,
+        'created_by' => $petugas->id,
+    ]);
+
+    $this->actingAs($petugas)
+        ->post(route('admin.archives.verify', $archive))
+        ->assertForbidden();
+});
+
+test('kepala seksi can approve archive in own unit', function () {
+    $kepalaSeksi = User::where('email', 'kasek@siadi.test')->first();
+    $archive = Archive::factory()->create([
+        'kode_unit' => 'UK-008',
+        'status' => 'verification',
+        'verified_by' => $kepalaSeksi->id,
+        'verified_at' => now(),
+    ]);
+
+    $this->actingAs($kepalaSeksi)
+        ->post(route('admin.archives.approve', $archive))
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('archives', [
+        'id' => $archive->id,
+        'status' => 'active',
+    ]);
+});
+
+test('kepala sub bagian can verify and approve archive in own unit', function () {
+    $kepalaSubBagian = User::where('email', 'kasubbag@siadi.test')->first();
+    $archive = Archive::factory()->create([
+        'kode_unit' => 'UK-008',
+        'status' => 'draft',
+    ]);
+
+    $this->actingAs($kepalaSubBagian)
+        ->post(route('admin.archives.verify', $archive))
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('archives', [
+        'id' => $archive->id,
+        'status' => 'verification',
+        'verified_by' => $kepalaSubBagian->id,
+    ]);
+
+    $this->actingAs($kepalaSubBagian)
+        ->post(route('admin.archives.approve', $archive))
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('archives', [
+        'id' => $archive->id,
+        'status' => 'active',
+    ]);
+});
+
+test('kepala sub bagian cannot approve archive from another unit', function () {
+    $kepalaSubBagian = User::where('email', 'kasubbag@siadi.test')->first();
+    $archive = Archive::factory()->create([
+        'kode_unit' => 'UK-001',
+        'status' => 'verification',
+    ]);
+
+    $this->actingAs($kepalaSubBagian)
+        ->post(route('admin.archives.approve', $archive))
+        ->assertForbidden();
+
+    $this->assertDatabaseHas('archives', [
+        'id' => $archive->id,
+        'status' => 'verification',
+    ]);
+});
+
+test('pimpinan can approve archive from any unit', function () {
+    $pimpinan = User::where('email', 'pimpinan@siadi.test')->first();
+    $archive = Archive::factory()->create([
+        'kode_unit' => 'UK-008',
+        'status' => 'verification',
+    ]);
+
+    $this->actingAs($pimpinan)
+        ->post(route('admin.archives.approve', $archive))
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('archives', [
+        'id' => $archive->id,
+        'status' => 'active',
+    ]);
+});
+
 test('guest is redirected when accessing archives', function () {
     $response = $this->get(route('admin.archives.index'));
     $response->assertRedirect(route('login'));

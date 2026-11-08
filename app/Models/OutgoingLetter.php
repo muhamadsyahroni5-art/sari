@@ -27,6 +27,7 @@ class OutgoingLetter extends Model
         'jenis_naskah',
         'tembusan',
         'status',
+        'archive_id',
         'lampiran',
         'catatan',
         'created_by',
@@ -96,6 +97,11 @@ class OutgoingLetter extends Model
     public function files()
     {
         return $this->hasMany(OutgoingLetterFile::class);
+    }
+
+    public function archive()
+    {
+        return $this->belongsTo(Archive::class);
     }
 
     public function activityLogs()

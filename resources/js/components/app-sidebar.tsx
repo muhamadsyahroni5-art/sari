@@ -53,7 +53,6 @@ const menuData: SidebarItem[] = [
 
     { heading: 'LAPORAN & EXPORT' },
     { title: 'Dashboard Laporan', url: '/admin/reports', icon: 'solar:chart-2-linear', perm: 'reports.view', exact: true },
-    { title: 'Generate Laporan', url: '/admin/reports/generate', icon: 'solar:file-text-linear', perm: 'reports.export_pdf' },
 
     { heading: 'MASTER DATA' },
     { title: 'Unit Kerja', url: '/admin/units', icon: 'solar:buildings-linear', perm: 'units.view' },

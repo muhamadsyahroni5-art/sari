@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\ArchiveStatus;
 use App\Enums\LetterStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreOutgoingLetterRequest;
 use App\Http\Requests\UpdateOutgoingLetterRequest;
+use App\Models\Archive;
 use App\Models\ArchiveClassification;
 use App\Models\OutgoingLetter;
+use App\Models\RetentionSchedule;
+use App\Models\SecurityLevel;
 use App\Models\Unit;
 use App\Services\ActivityLogService;
 use Dompdf\Dompdf;
@@ -169,6 +173,18 @@ class OutgoingLetterController extends Controller
 
         $this->activityLog->log('create', 'outgoing_letters', $letter);
 
+        if ($request->boolean('langsung_arsip')) {
+            $scheduleId = RetentionSchedule::where('is_active', true)
+                ->where('kode_klasifikasi', $letter->kode_klasifikasi)
+                ->value('id');
+
+            $archive = DB::transaction(fn () => $this->createArchiveFromLetter($letter, $scheduleId));
+            $this->activityLog->log('archive', 'outgoing_letters', $letter, 'Surat '.$letter->nomor_agenda.' dijadikan arsip');
+
+            return redirect()->route('admin.outgoing-letters.index')
+                ->with('success', 'Surat keluar berhasil dibuat dan dijadikan arsip '.$archive->nomor_arsip);
+        }
+
         return redirect()->route('admin.outgoing-letters.index')
             ->with('success', 'Surat keluar berhasil dibuat');
     }
@@ -184,6 +200,9 @@ class OutgoingLetterController extends Controller
         return Inertia::render('admin/outgoing-letters/show', [
             'letter' => $outgoingLetter,
             'units' => Unit::where('status', 'aktif')->get(),
+            'retentionSchedules' => RetentionSchedule::where('is_active', true)
+                ->where('kode_klasifikasi', $outgoingLetter->kode_klasifikasi)
+                ->get(['id', 'jenis_arsip', 'retensi_aktif_tahun', 'retensi_inaktif_tahun']),
         ]);
     }
 
@@ -306,6 +325,73 @@ class OutgoingLetterController extends Controller
         $this->activityLog->log('send', 'outgoing_letters', $outgoingLetter);
 
         return back()->with('success', 'Surat telah dikirim');
+    }
+
+    public function archive(Request $request, OutgoingLetter $outgoingLetter)
+    {
+        $this->authorize('update', $outgoingLetter);
+
+        if ($outgoingLetter->archive_id) {
+            return back()->with('error', 'Surat sudah dijadikan arsip.');
+        }
+
+        $validated = $request->validate([
+            'retention_schedule_id' => ['nullable', 'exists:retention_schedules,id'],
+        ]);
+
+        $archive = DB::transaction(fn () => $this->createArchiveFromLetter($outgoingLetter, $validated['retention_schedule_id'] ?? null));
+
+        $this->activityLog->log('archive', 'outgoing_letters', $outgoingLetter, 'Surat '.$outgoingLetter->nomor_agenda.' dijadikan arsip');
+
+        return back()->with('success', 'Surat berhasil dijadikan arsip '.$archive->nomor_arsip);
+    }
+
+    private function createArchiveFromLetter(OutgoingLetter $outgoingLetter, ?int $retentionScheduleId): Archive
+    {
+        $tahun = $outgoingLetter->tanggal_surat?->year ?? now()->year;
+        $schedule = $retentionScheduleId
+            ? RetentionSchedule::whereKey($retentionScheduleId)
+                ->where('kode_klasifikasi', $outgoingLetter->kode_klasifikasi)
+                ->first()
+            : null;
+
+        $archive = Archive::create([
+            'kode_klasifikasi' => $outgoingLetter->kode_klasifikasi,
+            'judul_arsip' => $outgoingLetter->perihal,
+            'uraian' => $outgoingLetter->isi_surat,
+            'tahun' => $tahun,
+            'kode_unit' => $outgoingLetter->kode_unit_pengirim,
+            'security_level_id' => SecurityLevel::idForLetter($outgoingLetter->tingkat_keamanan),
+            'status' => $schedule?->statusForYear($tahun) ?? ArchiveStatus::Active,
+            'retention_schedule_id' => $schedule?->id,
+            'jumlah_berkas' => 1,
+            'satuan' => 'berkas',
+            'keterangan' => 'Arsip dari surat keluar '.$outgoingLetter->nomor_agenda,
+            'created_by' => auth()->id(),
+        ]);
+
+        $outgoingLetter->loadMissing('files');
+
+        foreach ($outgoingLetter->files->values() as $urutan => $file) {
+            $archive->files()->create([
+                'nama_file' => $file->nama_file,
+                'file_path' => $file->file_path,
+                'mime_type' => $file->mime_type,
+                'file_size' => $file->file_size,
+                'original_name' => $file->original_name,
+                'disk' => config('filesystems.default'),
+                'is_primary' => $urutan === 0,
+                'urutan' => $urutan,
+                'uploaded_by' => $file->uploaded_by,
+            ]);
+        }
+
+        $outgoingLetter->update([
+            'archive_id' => $archive->id,
+            'status' => LetterStatus::Archived->value,
+        ]);
+
+        return $archive;
     }
 
     public function downloadFile(OutgoingLetter $outgoingLetter, $fileId)

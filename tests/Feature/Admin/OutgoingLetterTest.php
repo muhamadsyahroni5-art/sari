@@ -1,7 +1,10 @@
 <?php
 
+use App\Enums\ArchiveStatus;
+use App\Models\Archive;
 use App\Models\ArchiveClassification;
 use App\Models\OutgoingLetter;
+use App\Models\RetentionSchedule;
 use App\Models\Unit;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -366,6 +369,41 @@ test('outgoing-letter can be stored', function () {
         'perihal' => 'Perihal Surat Keluar Test',
         'tujuan' => 'Dinas Pendidikan Provinsi',
     ]);
+});
+
+test('outgoing-letter can be stored and archived directly', function () {
+    RetentionSchedule::where('kode_klasifikasi', 'BA')->update(['is_active' => false]);
+    $schedule = RetentionSchedule::factory()->create([
+        'classification_id' => ArchiveClassification::where('kode_klasifikasi', 'BA')->value('id'),
+        'kode_klasifikasi' => 'BA',
+        'retensi_aktif_tahun' => 1,
+        'retensi_inaktif_tahun' => 2,
+        'is_active' => true,
+    ]);
+
+    $response = $this->actingAs($this->superAdmin)->post(route('admin.outgoing-letters.store'), [
+        'tanggal_surat' => now()->format('Y-m-d'),
+        'perihal' => 'Perihal Langsung Arsip Keluar',
+        'tujuan' => 'Dinas Pendidikan Provinsi',
+        'isi_surat' => 'Isi surat untuk keperluan testing yang cukup panjang.',
+        'kode_klasifikasi' => 'BA',
+        'kode_unit_pengirim' => 'UK-001',
+        'tingkat_keamanan' => 'terbuka',
+        'sifat' => 'biasa',
+        'jenis_naskah' => 'surat',
+        'langsung_arsip' => 1,
+    ]);
+
+    $response->assertRedirect(route('admin.outgoing-letters.index'));
+    $response->assertSessionHas('success');
+
+    $letter = OutgoingLetter::where('perihal', 'Perihal Langsung Arsip Keluar')->firstOrFail();
+    expect($letter->archive_id)->not->toBeNull();
+    expect($letter->status->value)->toBe('archived');
+
+    $archive = Archive::findOrFail($letter->archive_id);
+    expect($archive->retention_schedule_id)->toBe($schedule->id);
+    expect($archive->judul_arsip)->toBe('Perihal Langsung Arsip Keluar');
 });
 
 test('outgoing-letter store validates required fields', function () {
@@ -864,6 +902,49 @@ test('outgoing-letter is sent directly after store, skipping review workflow', f
 });
 
 // ==================== EXPORT PDF ====================
+
+test('outgoing letter can be archived with retention schedule', function () {
+    $classification = ArchiveClassification::where('kode_klasifikasi', 'BA')->first();
+    $schedule = RetentionSchedule::factory()->create([
+        'classification_id' => $classification->id,
+        'kode_klasifikasi' => 'BA',
+        'retensi_aktif_tahun' => 1,
+        'retensi_inaktif_tahun' => 2,
+        'is_active' => true,
+    ]);
+    $letter = makeOutgoingLetter([
+        'tanggal_surat' => now()->subYears(3),
+        'kode_klasifikasi' => 'BA',
+        'kode_unit_pengirim' => 'UK-001',
+        'status' => 'sent',
+    ]);
+
+    $response = $this->actingAs($this->petugas)
+        ->from(route('admin.outgoing-letters.show', $letter))
+        ->post(route('admin.outgoing-letters.archive', $letter), [
+            'retention_schedule_id' => $schedule->id,
+        ]);
+
+    $response->assertRedirect(route('admin.outgoing-letters.show', $letter));
+
+    $letter->refresh();
+    expect($letter->archive_id)->not->toBeNull();
+    expect($letter->status->value)->toBe('archived');
+
+    $archive = Archive::find($letter->archive_id);
+    expect($archive->judul_arsip)->toBe('Surat Test Perihal');
+    expect($archive->kode_unit)->toBe('UK-001');
+    expect($archive->retention_schedule_id)->toBe($schedule->id);
+    expect($archive->status)->toBe(ArchiveStatus::Inactive);
+});
+
+test('outgoing letter cannot be archived by pimpinan', function () {
+    $letter = makeOutgoingLetter(['status' => 'sent']);
+
+    $this->actingAs($this->pimpinan)
+        ->post(route('admin.outgoing-letters.archive', $letter))
+        ->assertForbidden();
+});
 
 test('outgoing-letters export pdf returns pdf', function () {
     makeOutgoingLetter();

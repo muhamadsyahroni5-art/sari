@@ -1,7 +1,11 @@
 <?php
 
+use App\Enums\ArchiveStatus;
 use App\Enums\LetterStatus;
+use App\Models\Archive;
+use App\Models\ArchiveClassification;
 use App\Models\IncomingLetter;
+use App\Models\RetentionSchedule;
 use App\Models\Unit;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -209,6 +213,41 @@ test('incoming letter can be stored by super_admin', function () {
         'status' => 'verified',
         'verified_by' => $this->superAdmin->id,
     ]);
+});
+
+test('incoming letter can be stored and archived directly', function () {
+    RetentionSchedule::where('kode_klasifikasi', 'BA')->update(['is_active' => false]);
+    $schedule = RetentionSchedule::factory()->create([
+        'classification_id' => ArchiveClassification::where('kode_klasifikasi', 'BA')->value('id'),
+        'kode_klasifikasi' => 'BA',
+        'retensi_aktif_tahun' => 1,
+        'retensi_inaktif_tahun' => 2,
+        'is_active' => true,
+    ]);
+
+    $response = $this->actingAs($this->superAdmin)->post(route('admin.incoming-letters.store'), [
+        'nomor_surat' => 'DIRECT/ARCHIVE/001',
+        'tanggal_surat' => now()->format('Y-m-d'),
+        'tanggal_diterima' => now()->format('Y-m-d'),
+        'pengirim' => 'PT Pengirim Arsip',
+        'perihal' => 'Perihal Langsung Arsip',
+        'kode_klasifikasi' => 'BA',
+        'kode_unit_tujuan' => 'UK-001',
+        'tingkat_keamanan' => 'terbuka',
+        'sifat' => 'biasa',
+        'langsung_arsip' => 1,
+    ]);
+
+    $response->assertRedirect(route('admin.incoming-letters.index'));
+    $response->assertSessionHas('success');
+
+    $letter = IncomingLetter::where('nomor_surat', 'DIRECT/ARCHIVE/001')->firstOrFail();
+    expect($letter->archive_id)->not->toBeNull();
+    expect($letter->status)->toBe(LetterStatus::Archived);
+
+    $archive = Archive::findOrFail($letter->archive_id);
+    expect($archive->retention_schedule_id)->toBe($schedule->id);
+    expect($archive->judul_arsip)->toBe('Perihal Langsung Arsip');
 });
 
 test('incoming letter can be stored by petugas_pengolah', function () {
@@ -607,6 +646,72 @@ test('verify creates activity log entry', function () {
 });
 
 // ==================== CETAK DISPOSISI ====================
+
+test('incoming letter can be archived with retention schedule and files', function () {
+    $classification = ArchiveClassification::where('kode_klasifikasi', 'BA')->first();
+    $schedule = RetentionSchedule::factory()->create([
+        'classification_id' => $classification->id,
+        'kode_klasifikasi' => 'BA',
+        'retensi_aktif_tahun' => 1,
+        'retensi_inaktif_tahun' => 2,
+        'is_active' => true,
+    ]);
+    $letter = makeIncomingLetter([
+        'tanggal_surat' => now()->subYears(3),
+        'kode_klasifikasi' => 'BA',
+        'kode_unit_tujuan' => 'UK-001',
+    ]);
+    $letter->files()->create([
+        'nama_file' => 'surat.pdf',
+        'file_path' => 'incoming-letters/'.$letter->id.'/surat.pdf',
+        'mime_type' => 'application/pdf',
+        'file_size' => 100,
+        'original_name' => 'surat.pdf',
+        'uploaded_by' => $this->superAdmin->id,
+    ]);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->from(route('admin.incoming-letters.show', $letter))
+        ->post(route('admin.incoming-letters.archive', $letter), [
+            'retention_schedule_id' => $schedule->id,
+        ]);
+
+    $response->assertRedirect(route('admin.incoming-letters.show', $letter));
+
+    $letter->refresh();
+    expect($letter->archive_id)->not->toBeNull();
+    expect($letter->status)->toBe(LetterStatus::Archived);
+
+    $archive = Archive::find($letter->archive_id);
+    expect($archive->judul_arsip)->toBe('Test Perihal Surat');
+    expect($archive->kode_unit)->toBe('UK-001');
+    expect($archive->retention_schedule_id)->toBe($schedule->id);
+    expect($archive->status)->toBe(ArchiveStatus::Inactive);
+    $this->assertDatabaseHas('archive_files', [
+        'archive_id' => $archive->id,
+        'file_path' => 'incoming-letters/'.$letter->id.'/surat.pdf',
+    ]);
+});
+
+test('incoming letter cannot be archived twice', function () {
+    $letter = makeIncomingLetter();
+
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.incoming-letters.archive', $letter));
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.incoming-letters.archive', $letter))
+        ->assertSessionHas('error');
+
+    expect(Archive::where('keterangan', 'Arsip dari surat masuk '.$letter->nomor_agenda)->count())->toBe(1);
+});
+
+test('pimpinan cannot archive incoming letter', function () {
+    $letter = makeIncomingLetter();
+
+    $this->actingAs($this->pimpinan)
+        ->post(route('admin.incoming-letters.archive', $letter))
+        ->assertForbidden();
+});
 
 test('guest is redirected to login for cetak disposisi', function () {
     $this->get(route('admin.incoming-letters.disposisi.cetak', 1))->assertRedirect(route('login'));

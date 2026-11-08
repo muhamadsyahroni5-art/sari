@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Jobs\ExportExcelJob;
-use App\Jobs\ExportPdfJob;
 use App\Models\Archive;
 use App\Models\ArchiveBorrow;
 use App\Models\ArchiveDisposal;
@@ -28,35 +26,6 @@ class ReportController extends Controller
     public function exportPdf(Request $request)
     {
         $type = $request->input('type', 'archives');
-
-        $queueConnection = config('queue.default');
-        if ($queueConnection !== 'sync' || $request->boolean('queue')) {
-            ExportPdfJob::dispatch(
-                $type,
-                $request->input('status'),
-                $request->input('date_from'),
-                $request->input('date_to'),
-                auth()->id(),
-                $request->input('title'),
-                $request->boolean('save'),
-            );
-
-            $labels = [
-                'archives' => 'Arsip',
-                'digitizations' => 'Digitasi',
-                'disposals' => 'Penyusutan',
-                'borrowings' => 'Peminjaman',
-            ];
-            $label = $labels[$type] ?? ucfirst($type);
-
-            $this->activityLog->log('export_pdf', 'reports', auth()->user(), 'Export PDF laporan '.$type.' (queued)');
-
-            if ($request->wantsJson()) {
-                return response()->json(['message' => 'Ekspor PDF sedang diproses.']);
-            }
-
-            return redirect()->back()->with('success', 'Ekspor PDF "'.$label.'" sedang diproses. Anda akan mendapat notifikasi setelah selesai.');
-        }
 
         $labels = [
             'archives' => 'Arsip',
@@ -96,7 +65,7 @@ class ReportController extends Controller
         $dompdf->setPaper('A4', 'landscape');
         $dompdf->render();
 
-        $filename = 'laporan-'.$type.'-'.now()->format('Y-m-d').'.pdf';
+        $filename = 'laporan-'.$type.'-'.now()->format('Y-m-d-His').'.pdf';
         $pdfOutput = $dompdf->output();
 
         if ($request->boolean('save') && $request->filled('title')) {
@@ -125,35 +94,6 @@ class ReportController extends Controller
     {
         $type = $request->input('type', 'archives');
 
-        $queueConnection = config('queue.default');
-        if ($queueConnection !== 'sync' || $request->boolean('queue')) {
-            ExportExcelJob::dispatch(
-                $type,
-                $request->input('status'),
-                $request->input('date_from'),
-                $request->input('date_to'),
-                auth()->id(),
-                $request->input('title'),
-                $request->boolean('save'),
-            );
-
-            $labels = [
-                'archives' => 'Arsip',
-                'digitizations' => 'Digitasi',
-                'disposals' => 'Penyusutan',
-                'borrowings' => 'Peminjaman',
-            ];
-            $label = $labels[$type] ?? ucfirst($type);
-
-            $this->activityLog->log('export_excel', 'reports', auth()->user(), 'Export Excel laporan '.$type.' (queued)');
-
-            if ($request->wantsJson()) {
-                return response()->json(['message' => 'Ekspor Excel sedang diproses.']);
-            }
-
-            return redirect()->back()->with('success', 'Ekspor Excel "'.$label.'" sedang diproses. Anda akan mendapat notifikasi setelah selesai.');
-        }
-
         $data = $this->getReportData(
             $type,
             $request->input('status'),
@@ -164,12 +104,8 @@ class ReportController extends Controller
 
         $this->activityLog->log('export_excel', 'reports', auth()->user(), 'Export Excel laporan '.$type);
 
-        $filename = 'laporan-'.$type.'-'.now()->format('Y-m-d').'.xlsx';
-        $tempPath = storage_path('app/temp/'.$filename);
-
-        if (! is_dir(storage_path('app/temp'))) {
-            mkdir(storage_path('app/temp'), 0755, true);
-        }
+        $filename = 'laporan-'.$type.'-'.now()->format('Y-m-d-His').'.xlsx';
+        $tempPath = tempnam(sys_get_temp_dir(), 'laporan-');
 
         $writer = new Writer;
         $writer->openToFile($tempPath);
