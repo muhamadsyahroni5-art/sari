@@ -2,16 +2,26 @@ import ConfirmDialog from '@/components/confirm-dialog';
 import EmptyState from '@/components/empty-state';
 import FlashMessages from '@/components/flash-messages';
 import CardBox from '@/components/shared/CardBox';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { AlertTriangle, CheckCircle2, Clock, Eye, FileArchive, FileText, MapPin, MoreVertical, Pencil, Plus, Search, ShieldCheck, Trash2 } from 'lucide-react';
+    AlertTriangle,
+    CheckCircle2,
+    Clock,
+    Eye,
+    FileArchive,
+    FileText,
+    MapPin,
+    MoreVertical,
+    Pencil,
+    Plus,
+    Printer,
+    Search,
+    ShieldCheck,
+    Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -41,6 +51,9 @@ interface Archive {
     judul_arsip: string;
     status: string;
     tahun: number;
+    jumlah_berkas: number;
+    satuan: string;
+    keterangan: string | null;
     classification: Classification | null;
     unit: Unit | null;
     securityLevel: SecurityLevel | null;
@@ -109,6 +122,15 @@ export default function ArchivesInaktif({
     function applyFilter(key: string, value: string) {
         router.get('/admin/archives/inaktif', { ...filters, [key]: value || undefined, page: 1 }, { preserveState: true, replace: true });
     }
+
+    const printUrl = (() => {
+        const params = new URLSearchParams();
+        if (filters?.search) params.set('search', filters.search);
+        if (filters?.unit) params.set('unit', filters.unit);
+        if (filters?.tahun) params.set('tahun', filters.tahun);
+        const qs = params.toString();
+        return `/admin/archives/inaktif/cetak${qs ? `?${qs}` : ''}`;
+    })();
 
     const statCards = [
         {
@@ -276,6 +298,15 @@ export default function ArchivesInaktif({
                                     </option>
                                 ))}
                             </select>
+                            <a
+                                href={printUrl}
+                                target="_blank"
+                                rel="noopener"
+                                className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-medium transition-all"
+                            >
+                                <Printer className="size-4" />
+                                Cetak Daftar
+                            </a>
                         </div>
 
                         {archives.data.length > 0 ? (
@@ -289,20 +320,24 @@ export default function ArchivesInaktif({
                                             <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wider uppercase">
                                                 Judul Arsip
                                             </th>
-                                            <th className="text-muted-foreground hidden lg:table-cell px-4 py-3 text-xs font-semibold tracking-wider uppercase">
+                                            <th className="text-muted-foreground hidden px-4 py-3 text-xs font-semibold tracking-wider uppercase lg:table-cell">
                                                 Klasifikasi
                                             </th>
-                                            <th className="text-muted-foreground hidden xl:table-cell px-4 py-3 text-xs font-semibold tracking-wider uppercase">Unit</th>
-                                            <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wider uppercase">
-                                                Tahun
+                                            <th className="text-muted-foreground hidden px-4 py-3 text-xs font-semibold tracking-wider uppercase xl:table-cell">
+                                                Unit
                                             </th>
-                                            <th className="text-muted-foreground hidden xl:table-cell px-4 py-3 text-xs font-semibold tracking-wider uppercase">
+                                            <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wider uppercase">
+                                                Kurun Waktu
+                                            </th>
+                                            <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wider uppercase">Jumlah</th>
+                                            <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wider uppercase">
+                                                Keterangan
+                                            </th>
+                                            <th className="text-muted-foreground hidden px-4 py-3 text-xs font-semibold tracking-wider uppercase xl:table-cell">
                                                 Lokasi
                                             </th>
-                                            <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wider uppercase">
-                                                Status
-                                            </th>
-                                            <th className="text-muted-foreground hidden xl:table-cell px-4 py-3 text-xs font-semibold tracking-wider uppercase">
+                                            <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wider uppercase">Status</th>
+                                            <th className="text-muted-foreground hidden px-4 py-3 text-xs font-semibold tracking-wider uppercase xl:table-cell">
                                                 Pembuat
                                             </th>
                                             <th className="text-muted-foreground px-4 py-3 text-right text-xs font-semibold tracking-wider uppercase">
@@ -334,12 +369,18 @@ export default function ArchivesInaktif({
                                                             {archive.judul_arsip}
                                                         </Link>
                                                     </td>
-                                                    <td className="text-muted-foreground hidden lg:table-cell px-4 py-3">
+                                                    <td className="text-muted-foreground hidden px-4 py-3 lg:table-cell">
                                                         {archive.classification?.nama_klasifikasi ?? '-'}
                                                     </td>
-                                                    <td className="text-muted-foreground hidden xl:table-cell px-4 py-3">{archive.unit?.nama_unit ?? '-'}</td>
+                                                    <td className="text-muted-foreground hidden px-4 py-3 xl:table-cell">
+                                                        {archive.unit?.nama_unit ?? '-'}
+                                                    </td>
                                                     <td className="text-muted-foreground px-4 py-3">{archive.tahun}</td>
-                                                    <td className="text-muted-foreground hidden xl:table-cell px-4 py-3">
+                                                    <td className="text-muted-foreground px-4 py-3">
+                                                        {archive.jumlah_berkas} {archive.satuan}
+                                                    </td>
+                                                    <td className="text-muted-foreground px-4 py-3">{archive.keterangan || '-'}</td>
+                                                    <td className="text-muted-foreground hidden px-4 py-3 xl:table-cell">
                                                         {archive.storage_location ? (
                                                             <span className="inline-flex items-center gap-1 text-xs">
                                                                 <MapPin className="text-muted-foreground/60 size-3" />
@@ -357,7 +398,9 @@ export default function ArchivesInaktif({
                                                             {sm.label}
                                                         </span>
                                                     </td>
-                                                    <td className="text-muted-foreground hidden xl:table-cell px-4 py-3">{archive.creator?.name ?? '-'}</td>
+                                                    <td className="text-muted-foreground hidden px-4 py-3 xl:table-cell">
+                                                        {archive.creator?.name ?? '-'}
+                                                    </td>
                                                     <td className="px-4 py-3 text-right">
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild>
@@ -367,10 +410,7 @@ export default function ArchivesInaktif({
                                                             </DropdownMenuTrigger>
                                                             <DropdownMenuContent align="end" className="min-w-[160px]">
                                                                 <DropdownMenuItem asChild>
-                                                                    <Link
-                                                                        href={`/admin/archives/${archive.id}`}
-                                                                        className="flex items-center gap-2"
-                                                                    >
+                                                                    <Link href={`/admin/archives/${archive.id}`} className="flex items-center gap-2">
                                                                         <Eye className="size-4" />
                                                                         Lihat Detail
                                                                     </Link>
@@ -387,7 +427,7 @@ export default function ArchivesInaktif({
                                                                 {canDelete && (
                                                                     <DropdownMenuItem
                                                                         onClick={() => setDeleteTarget({ id: archive.id, name: archive.judul_arsip })}
-                                                                        className="flex items-center gap-2 text-error"
+                                                                        className="text-error flex items-center gap-2"
                                                                     >
                                                                         <Trash2 className="size-4" />
                                                                         Hapus Arsip

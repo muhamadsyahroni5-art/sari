@@ -57,7 +57,7 @@ class ArchiveController extends Controller
 
     public function index()
     {
-        $query = Archive::select(['id', 'nomor_arsip', 'judul_arsip', 'status', 'tahun', 'kode_klasifikasi', 'kode_unit', 'created_by', 'storage_location_id', 'created_at', 'deleted_at'])
+        $query = Archive::select(['id', 'nomor_arsip', 'judul_arsip', 'status', 'tahun', 'kode_klasifikasi', 'kode_unit', 'created_by', 'storage_location_id', 'jumlah_berkas', 'satuan', 'keterangan', 'created_at', 'deleted_at'])
             ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'securityLevel' => fn ($q) => $q->select(['id', 'nama_tingkat']), 'creator' => fn ($q) => $q->select(['id', 'name']), 'storageLocation' => fn ($q) => $q->select(['id', 'ruang', 'rak', 'box', 'map'])])
             ->orderBy('created_at', 'desc');
         $this->applyArchiveVisibilityScope($query);
@@ -91,7 +91,7 @@ class ArchiveController extends Controller
 
     public function aktif()
     {
-        $query = Archive::select(['id', 'nomor_arsip', 'judul_arsip', 'status', 'tahun', 'kode_klasifikasi', 'kode_unit', 'created_by', 'storage_location_id', 'created_at', 'deleted_at'])
+        $query = Archive::select(['id', 'nomor_arsip', 'judul_arsip', 'status', 'tahun', 'kode_klasifikasi', 'kode_unit', 'created_by', 'storage_location_id', 'jumlah_berkas', 'satuan', 'keterangan', 'created_at', 'deleted_at'])
             ->where('status', ArchiveStatus::Active)
             ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'securityLevel' => fn ($q) => $q->select(['id', 'nama_tingkat']), 'creator' => fn ($q) => $q->select(['id', 'name']), 'storageLocation' => fn ($q) => $q->select(['id', 'ruang', 'rak', 'box', 'map'])])
             ->orderBy('created_at', 'desc');
@@ -122,7 +122,7 @@ class ArchiveController extends Controller
 
     public function inaktif()
     {
-        $query = Archive::select(['id', 'nomor_arsip', 'judul_arsip', 'status', 'tahun', 'kode_klasifikasi', 'kode_unit', 'created_by', 'storage_location_id', 'created_at', 'deleted_at'])
+        $query = Archive::select(['id', 'nomor_arsip', 'judul_arsip', 'status', 'tahun', 'kode_klasifikasi', 'kode_unit', 'created_by', 'storage_location_id', 'jumlah_berkas', 'satuan', 'keterangan', 'created_at', 'deleted_at'])
             ->where('status', ArchiveStatus::Inactive)
             ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'securityLevel' => fn ($q) => $q->select(['id', 'nama_tingkat']), 'creator' => fn ($q) => $q->select(['id', 'name']), 'storageLocation' => fn ($q) => $q->select(['id', 'ruang', 'rak', 'box', 'map'])])
             ->orderBy('created_at', 'desc');
@@ -148,6 +148,54 @@ class ArchiveController extends Controller
             'stats' => $this->archiveStats(),
             'unitsList' => Unit::where('status', 'aktif')->orderBy('nama_unit')->get(['kode_unit', 'nama_unit']),
             'tahunList' => Archive::visibleForUser()->select('tahun')->distinct()->orderBy('tahun', 'desc')->pluck('tahun'),
+        ]);
+    }
+
+    public function cetakDaftar(string $status)
+    {
+        $archiveStatus = match ($status) {
+            'aktif' => ArchiveStatus::Active,
+            'inaktif' => ArchiveStatus::Inactive,
+            default => abort(404),
+        };
+
+        $query = Archive::select(['id', 'nomor_arsip', 'judul_arsip', 'status', 'tahun', 'kode_klasifikasi', 'kode_unit', 'jumlah_berkas', 'satuan', 'keterangan'])
+            ->where('status', $archiveStatus)
+            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit'])])
+            ->orderBy('kode_unit')
+            ->orderBy('kode_klasifikasi')
+            ->orderBy('nomor_arsip');
+        $this->applyArchiveVisibilityScope($query);
+
+        if ($search = request('search')) {
+            $query->search($search);
+        }
+
+        if ($unit = request('unit')) {
+            $query->where('kode_unit', $unit);
+        }
+
+        if ($tahun = request('tahun')) {
+            $query->where('tahun', $tahun);
+        }
+
+        $archives = $query->get();
+
+        $dompdf = new Dompdf;
+        $dompdf->loadHtml(view('exports.daftar-arsip', [
+            'archives' => $archives,
+            'status' => $status,
+            'unitName' => $unit ? Unit::where('kode_unit', $unit)->value('nama_unit') : null,
+            'tahun' => $tahun,
+        ])->render());
+        $dompdf->setPaper('A4', 'landscape');
+        $dompdf->render();
+
+        $filename = 'daftar-arsip-'.$status.'-'.date('Y-m-d').'.pdf';
+
+        return response($dompdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$filename.'"',
         ]);
     }
 

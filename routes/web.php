@@ -115,6 +115,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     Route::get('archives/generate-number', [ArchiveController::class, 'generateNumber'])->name('archives.generate-number');
     Route::get('archives/aktif', [ArchiveController::class, 'aktif'])->name('archives.aktif');
     Route::get('archives/inaktif', [ArchiveController::class, 'inaktif'])->name('archives.inaktif');
+    Route::get('archives/{status}/cetak', [ArchiveController::class, 'cetakDaftar'])->whereIn('status', ['aktif', 'inaktif'])->name('archives.cetak-daftar');
     Route::get('archives/{archive}', [ArchiveController::class, 'show'])->name('archives.show');
     Route::get('archives/{archive}/edit', [ArchiveController::class, 'edit'])->name('archives.edit');
     Route::put('archives/{archive}', [ArchiveController::class, 'update'])->name('archives.update');

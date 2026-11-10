@@ -255,3 +255,48 @@ test('guest is redirected when accessing archives', function () {
     $response = $this->get(route('admin.archives.create'));
     $response->assertRedirect(route('login'));
 });
+
+test('daftar arsip aktif can be printed', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->first();
+    $securityLevel = SecurityLevel::first();
+
+    Archive::create([
+        'nomor_arsip' => 'BA/2026/PRINT-AKTIF',
+        'kode_klasifikasi' => 'BA',
+        'judul_arsip' => 'Arsip Aktif Cetak',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $securityLevel->id,
+        'status' => 'active',
+        'jumlah_berkas' => 2,
+        'satuan' => 'berkas',
+        'keterangan' => 'Keterangan cetak',
+    ]);
+
+    $response = $this->actingAs($user)->get(route('admin.archives.cetak-daftar', 'aktif'));
+
+    $response->assertOk();
+    $response->assertHeader('Content-Type', 'application/pdf');
+});
+
+test('daftar arsip inaktif can be printed', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->first();
+    $securityLevel = SecurityLevel::first();
+
+    Archive::create([
+        'nomor_arsip' => 'BA/2026/PRINT-INAKTIF',
+        'kode_klasifikasi' => 'BA',
+        'judul_arsip' => 'Arsip Inaktif Cetak',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $securityLevel->id,
+        'status' => 'inactive',
+        'jumlah_berkas' => 1,
+        'satuan' => 'berkas',
+    ]);
+
+    $response = $this->actingAs($user)->get(route('admin.archives.cetak-daftar', 'inaktif'));
+
+    $response->assertOk();
+    $response->assertHeader('Content-Type', 'application/pdf');
+});
