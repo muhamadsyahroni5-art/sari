@@ -379,6 +379,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     Route::get('storage-locations/create', [StorageLocationController::class, 'create'])->name('storage-locations.create');
     Route::post('storage-locations', [StorageLocationController::class, 'store'])->name('storage-locations.store');
     Route::get('storage-locations/{storageLocation}', [StorageLocationController::class, 'show'])->name('storage-locations.show');
+    Route::get('storage-locations/{storageLocation}/label', [StorageLocationController::class, 'label'])->name('storage-locations.label');
+    Route::get('storage-locations/{storageLocation}/label/download', [StorageLocationController::class, 'downloadLabel'])->name('storage-locations.label-download');
     Route::get('storage-locations/{storageLocation}/edit', [StorageLocationController::class, 'edit'])->name('storage-locations.edit');
     Route::put('storage-locations/{storageLocation}', [StorageLocationController::class, 'update'])->name('storage-locations.update');
     Route::delete('storage-locations/{storageLocation}', [StorageLocationController::class, 'destroy'])->name('storage-locations.destroy');

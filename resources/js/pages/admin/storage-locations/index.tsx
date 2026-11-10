@@ -2,13 +2,13 @@ import ConfirmDialog from '@/components/confirm-dialog';
 import EmptyState from '@/components/empty-state';
 import FlashMessages from '@/components/flash-messages';
 import CardBox from '@/components/shared/CardBox';
-import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import AppLayout from '@/layouts/app-layout';
+import { formatDate } from '@/lib/utils';
+import { type BreadcrumbItem } from '@/types';
 import { Icon } from '@iconify/react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { formatDate } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Master Data', href: '/admin/storage-locations' },
@@ -123,7 +123,7 @@ export default function StorageLocationsIndex({
                                 className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all"
                             >
                                 <Icon icon="solar:add-circle-linear" className="size-4" />
-                                Tambah Lokasi
+                                Pemberkasan
                             </Link>
                         </div>
 
@@ -222,7 +222,7 @@ export default function StorageLocationsIndex({
                                 icon={() => <Icon icon="solar:map-point-linear" className="text-muted-foreground/50 size-10" />}
                                 title="Belum ada data"
                                 description="Belum ada lokasi penyimpanan yang terdaftar"
-                                actionLabel="Tambah Lokasi"
+                                actionLabel="Pemberkasan"
                                 actionHref="/admin/storage-locations/create"
                             />
                         )}

@@ -1,14 +1,19 @@
 import ConfirmDialog from '@/components/confirm-dialog';
 import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
+import { formatDateTime } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Icon } from '@iconify/react';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { formatDateTime } from '@/lib/utils';
 
 interface LocationData {
     id: number;
+    kode_unit: string | null;
+    tahun: number | null;
+    indeks: string | null;
+    kode_klasifikasi: string | null;
+    nomor_berkas: string | null;
     ruang: string;
     rak: string | null;
     box: string | null;
@@ -16,6 +21,8 @@ interface LocationData {
     keterangan: string | null;
     display_name: string;
     created_at: string;
+    unit?: { nama_unit: string } | null;
+    classification?: { nama_klasifikasi: string } | null;
 }
 
 interface ArchiveData {
@@ -41,8 +48,6 @@ export default function StorageLocationsShow({
 
     const [deleteTarget, setDeleteTarget] = useState(false);
 
-
-
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={location.display_name} />
@@ -65,8 +70,15 @@ export default function StorageLocationsShow({
                             </div>
                             <div className="flex items-center gap-2">
                                 <Link
-                                    href={`/admin/storage-locations/${location.id}/edit`}
+                                    href={`/admin/storage-locations/${location.id}/label`}
                                     className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all"
+                                >
+                                    <Icon icon="solar:printer-linear" className="size-4" />
+                                    Preview Label
+                                </Link>
+                                <Link
+                                    href={`/admin/storage-locations/${location.id}/edit`}
+                                    className="border-input hover:bg-muted inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-all"
                                 >
                                     <Icon icon="solar:pen-linear" className="size-4" />
                                     Edit
@@ -200,31 +212,33 @@ export default function StorageLocationsShow({
                 </div>
 
                 <CardBox>
-                    <div className="p-6">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <h3 className="card-title">Aksi Cepat</h3>
-                                <p className="text-muted-foreground mt-0.5 text-xs">Navigasi ke halaman terkait</p>
+                    <div className="border-ld border-b px-6 py-4">
+                        <p className="card-title">Data Pemberkasan</p>
+                        <p className="text-muted-foreground mt-0.5 text-xs">Urutan data sesuai label boks arsip</p>
+                    </div>
+                    <div className="grid grid-cols-1 gap-x-8 gap-y-4 p-6 sm:grid-cols-2">
+                        {[
+                            ['Unit Pengolah', location.unit?.nama_unit ?? location.kode_unit],
+                            ['Tahun', location.tahun],
+                            ['Indeks', location.indeks],
+                            [
+                                'Klasifikasi',
+                                location.kode_klasifikasi
+                                    ? `${location.kode_klasifikasi}${location.classification ? ' - ' + location.classification.nama_klasifikasi : ''}`
+                                    : null,
+                            ],
+                            ['Nomor Boks', location.box],
+                            ['Nomor Berkas', location.nomor_berkas],
+                            ['Lokasi Simpan', [location.ruang, location.rak, location.map].filter(Boolean).join(' / ')],
+                        ].map(([label, value]) => (
+                            <div key={String(label)}>
+                                <p className="text-muted-foreground text-xs">{label}</p>
+                                <p className="text-sm font-medium">{value || '-'}</p>
                             </div>
-                            <div className="flex items-center gap-3">
-                                <Link
-                                    href={`/admin/storage-locations/${location.id}/edit`}
-                                    className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all"
-                                >
-                                    <Icon icon="solar:pen-linear" className="size-4" />
-                                    Edit Lokasi
-                                </Link>
-                                <Link
-                                    href="/admin/storage-locations"
-                                    className="hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all"
-                                >
-                                    <Icon icon="solar:arrow-left-linear" className="size-4" />
-                                    Kembali
-                                </Link>
-                            </div>
-                        </div>
+                        ))}
                     </div>
                 </CardBox>
+
                 <ConfirmDialog
                     open={deleteTarget}
                     onClose={() => setDeleteTarget(false)}

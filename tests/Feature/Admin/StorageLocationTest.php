@@ -35,18 +35,50 @@ test('location can be created with valid data', function () {
     $user = User::where('email', 'superadmin@siadi.test')->first();
 
     $response = $this->actingAs($user)->post(route('admin.storage-locations.store'), [
+        'kode_unit' => 'UK-001',
+        'tahun' => 2026,
+        'indeks' => 'Surat Keputusan PNS',
+        'kode_klasifikasi' => 'BA.00',
+        'box' => 'Box A-1',
+        'nomor_berkas' => '610/2026/001',
         'ruang' => 'Gedung A Lt. 1',
         'rak' => 'Rak 01',
-        'box' => 'Box A-1',
         'map' => 'Map 01',
         'keterangan' => 'Keterangan test',
     ]);
 
-    $response->assertRedirect(route('admin.storage-locations.index'));
+    $location = StorageLocation::where('nomor_berkas', '610/2026/001')->firstOrFail();
+
+    $response->assertRedirect(route('admin.storage-locations.show', $location));
     $this->assertDatabaseHas('storage_locations', [
         'ruang' => 'Gedung A Lt. 1',
         'rak' => 'Rak 01',
+        'indeks' => 'Surat Keputusan PNS',
     ]);
+});
+
+test('storage location label preview displayed', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->first();
+    $location = StorageLocation::factory()->create(['nomor_berkas' => '610/2026/001']);
+
+    $response = $this->actingAs($user)->get(route('admin.storage-locations.label', $location));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('admin/storage-locations/label')
+        ->has('location')
+    );
+});
+
+test('storage location label pdf downloaded', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->first();
+    $location = StorageLocation::factory()->create(['nomor_berkas' => '610/2026/001']);
+
+    $response = $this->actingAs($user)->get(route('admin.storage-locations.label-download', $location));
+
+    $response->assertOk();
+    $response->assertHeader('Content-Type', 'application/pdf');
+    $response->assertHeader('Content-Disposition', 'attachment; filename="label-boks-610-2026-001.pdf"');
 });
 
 test('location can be updated', function () {
@@ -61,7 +93,7 @@ test('location can be updated', function () {
         'keterangan' => 'Updated Keterangan',
     ]);
 
-    $response->assertRedirect(route('admin.storage-locations.index'));
+    $response->assertRedirect(route('admin.storage-locations.show', $location));
     $this->assertDatabaseHas('storage_locations', [
         'id' => $location->id,
         'ruang' => 'Updated Ruang',
