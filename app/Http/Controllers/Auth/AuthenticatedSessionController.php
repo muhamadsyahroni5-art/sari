@@ -7,7 +7,6 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Services\ActivityLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -25,6 +24,10 @@ class AuthenticatedSessionController extends Controller
     {
         return Inertia::render('auth/login', [
             'canResetPassword' => Route::has('password.request'),
+            'keycloakEnabled' => filled(config('services.keycloak.client_id'))
+                && filled(config('services.keycloak.client_secret'))
+                && filled(config('services.keycloak.base_url'))
+                && filled(config('services.keycloak.redirect')),
             'status' => $request->session()->get('status'),
         ]);
     }
@@ -41,24 +44,5 @@ class AuthenticatedSessionController extends Controller
         $this->activityLog->log('login', 'auth', auth()->user(), 'User logged in: '.auth()->user()?->email);
 
         return redirect()->intended(route('dashboard', absolute: false));
-    }
-
-    /**
-     * Destroy an authenticated session.
-     */
-    public function destroy(Request $request): RedirectResponse
-    {
-        $user = auth()->user();
-
-        Auth::guard('web')->logout();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        if ($user) {
-            $this->activityLog->log('logout', 'auth', $user, 'User logged out: '.$user->email);
-        }
-
-        return redirect('/');
     }
 }

@@ -12,9 +12,10 @@ import AuthSplitLayout from '@/layouts/auth/auth-split-layout';
 interface LoginProps {
     status?: string;
     canResetPassword: boolean;
+    keycloakEnabled: boolean;
 }
 
-export default function Login({ status, canResetPassword }: LoginProps) {
+export default function Login({ status, canResetPassword, keycloakEnabled }: LoginProps) {
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
@@ -105,6 +106,17 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                         {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
                         Masuk
                     </Button>
+
+                    {keycloakEnabled && (
+                        <>
+                            <div className="relative text-center text-xs after:absolute after:inset-0 after:top-1/2 after:border-t">
+                                <span className="bg-card text-muted-foreground relative px-2">atau</span>
+                            </div>
+                            <Button asChild type="button" variant="outline" className="h-11 w-full rounded-xl">
+                                <a href={route('auth.keycloak.redirect')}>Masuk dengan Keycloak</a>
+                            </Button>
+                        </>
+                    )}
                 </div>
             </form>
         </AuthSplitLayout>

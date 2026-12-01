@@ -9,10 +9,11 @@ The Laravel Boost guidelines are specifically curated by Laravel maintainers for
 
 This application is a Laravel application and its main Laravel ecosystems package & versions are below. You are an expert with them all. Ensure you abide by these specific packages & versions.
 
-- php - 8.2
+- php - 8.5
 - inertiajs/inertia-laravel (INERTIA_LARAVEL) - v2
 - laravel/framework (LARAVEL) - v12
 - laravel/prompts (PROMPTS) - v0
+- laravel/socialite (SOCIALITE) - v5
 - tightenco/ziggy (ZIGGY) - v2
 - laravel/boost (BOOST) - v2
 - laravel/mcp (MCP) - v0
@@ -36,13 +37,6 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - You must follow all existing code conventions used in this application. When creating or editing a file, check sibling files for the correct structure, approach, and naming.
 - Use descriptive names for variables and methods. For example, `isRegisteredForDiscounts`, not `discount()`.
 - Check for existing components to reuse before writing a new one.
-- Every timestamp display must use `import { formatDate, formatDateTime } from '@/lib/utils';` — use `formatDateTime` for full datetime, `formatDate` for date-only display, and `formatTime` for time-only. Jangan pernah render `created_at` / `updated_at` / timestamp mentah secara langsung.
-
-## Ponytail & Template Reuse (STICKY RULES)
-
-- ALWAYS develop in **Ponytail mode** (lazy = efficient): stop at the first sufficient solution — stdlib/native/installed-dependency first, one-line solutions over boilerplate, no speculative abstractions, shortest working diff, minimal explanations.
-- For EVERY new feature/module, **always copy the existing project template/pattern** before writing anything new. Check sibling files and reuse existing shared components first (e.g. `ConfirmDialog`, `EmptyState`, `FlashMessages`, `AppLayout`, `ui/*` components, `lib/utils`). Never invent a new pattern when a working one already exists.
-- Never add a new dependency for something a few lines of existing code can do.
 
 ## Verification Scripts
 
@@ -219,83 +213,4 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 - IMPORTANT: Activate `inertia-react-development` when working with Inertia React client-side patterns.
 
----
-
-## Anchored Summary (Session 1)
-
-### What was completed in this session:
-
-1. **Missing backend endpoints implemented** (7 groups):
-   - `ArchiveController`: generateQR (real QR via chillerlan), exportPdf (real PDF via Dompdf)
-   - `DigitasiController`: workflow, approveDigitasi, rejectDigitasi
-   - `DisposisiController`: edit, cancel
-   - `DisposalController`: destroy, transfer
-   - `SettingController`: backup (real mysqldump/SQLite copy), restore
-   - `MonitoringController`: activities
-   - `DashboardController`: pimpinan(), arsip()
-
-2. **20+ React pages** created in `resources/js/pages/`:
-   - `Arsip/Backup`, `Arsip/Restore`
-   - `Dashboard/Pimpinan`, `Dashboard/Arsip`
-   - `Digitalsasi/Workflow`
-   - `Disposisi/Edit` (overwrite), `Disposisi/Cancel`
-   - `Disposal/Destroy`, `Disposal/Transfer`
-   - `Export/QR`, `Export/Pdf`, `Export/Excel`
-   - `Monitoring/Activities`, `LoginHistory`
-   - `Setting/Backup`
-
-3. **Sidebar updated** with: Pimpinan, Arsip Dashboard; Monitoring section with Audit Trail, Aktivitas User, Riwayat Login; Export submenu
-
-4. **Policy naming fixed**:
-   - `DisposalPolicy` → `ArchiveDisposalPolicy`
-   - `BorrowPolicy` → `ArchiveBorrowPolicy`
-   - AuthServiceProvider updated + seeders fixed
-
-5. **ArchiveTag slug auto-generation** added to `ArchiveTag` model
-
-6. **43 tests** in NewEndpointsTest, **100 total passing** (424 assertions)
-
-7. **SettingController fix**: passes `subject` (Setting model) instead of `null` to `ActivityLogService`
-
-8. **3 packages installed**: `chillerlan/php-qrcode` ^6.0, `openspout/openspout` ^4.28, `dompdf/dompdf` ^3.1
-
-9. **Real implementations (Session 1 update)**:
-   - **QR Code**: ArchiveController.generateQr generates SVG QR via chillerlan, renders Inertia page with download/print
-   - **PDF Export**: ArchiveController.exportPdf generates real PDF via Dompdf from Blade template, streams inline
-   - **Report PDF**: ReportController.exportPdf generates real PDF via Dompdf
-   - **Excel Export**: ReportController.exportExcel generates XLSX via OpenSpout, file download response
-   - **Backup**: SettingController.backup uses mysqldump (MySQL) or file copy (SQLite), stored in `storage/app/backups/`
-   - **Restore**: SettingController.restore restores from last backup file
-   - **Login History**: LoginHistoryController with index(), route `admin.monitoring.login-history`, sidebar menu added
-
-10. **Frontend builds successfully**
-
----
-
-## Anchored Summary (Session 2)
-
-### What was completed in this session:
-
-1. **Role page "undefined" bug fix**: `RoleController.php` hanya select `['id', 'name']` dari permissions — tidak mengirim field `group` ke frontend, sehingga semua permission digabung dalam satu card "undefined". Diperbaiki dengan menambah `'group'` pada select di method `create()` dan `edit()`.
-
-2. **Permission fixes for petugas_pengolah**:
-   - `roles.view` — ditambahkan via tinker agar bisa akses halaman roles
-   - `storage_locations.create` dan `storage_locations.update` — ditambahkan via tinker agar bisa akses form create/edit lokasi penyimpanan
-   - Spatie caching: permission langsung生效 tanpa flush cache, tapi user perlu refresh session
-
-3. **PositionSeeder**: 287 jabatan fungsional dari Wikipedia + 3 jabatan pelaksana (Klerek, Operator, Teknisi) dari KepmenPANRB 11/2024. Semua data sudah terseed (290 records) dan `PositionSeeder::class` sudah terdaftar di `DatabaseSeeder.php`.
-
-4. **`kode_unit` dihapus dari positions**: Migration `2026_06_22_114550_make_kode_unit_nullable_in_positions_table` — drop index agar jabatan bersifat general, tidak terikat unit tertentu. Model, controller, frontend sudah menangani nullable.
-
-5. **Sidebar group merging**: Group "PEMINJAMAN" dan "PENYUSUTAN" digabung menjadi satu group "PEMINJAMAN & PENYUSUTAN" di `app-sidebar.tsx`.
-
-### Key Decisions
-- Semua jabatan fungsional lintas kementerian/lembaga tidak perlu unit — `kode_unit = null`
-- Kode jabatan: `JF-XXX` (fungsional), `JP-XXX` (pelaksana)
-- Permissions Spatie: tidak perlu flush cache setelah grant permission — langsung生效
-
-### Relevant Files
-- `resources/js/components/app-sidebar.tsx`: sidebar group PEMINJAMAN & PENYUSUTAN digabung
-- `database/migrations/2026_06_22_114550_make_kode_unit_nullable_in_positions_table.php`: drop index kode_unit
-- `database/seeders/PositionSeeder.php`: 290 positions tanpa kode_unit
 </laravel-boost-guidelines>

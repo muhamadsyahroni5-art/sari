@@ -15,6 +15,7 @@ class User extends Authenticatable
     use HasFactory, HasRoles, Notifiable;
 
     protected $fillable = [
+        'keycloak_id',
         'name',
         'nip',
         'pangkat',

@@ -15,8 +15,10 @@
         "dompdf/dompdf": "^3.1",
         "inertiajs/inertia-laravel": "^2.0",
         "laravel/framework": "^12.0",
+        "laravel/socialite": "^5.31",
         "laravel/tinker": "^2.10.1",
         "openspout/openspout": "^4.28",
+        "socialiteproviders/keycloak": "^5.3",
         "spatie/laravel-permission": "*",
         "tightenco/ziggy": "^2.4"
     },
