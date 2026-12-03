@@ -10,6 +10,7 @@ use App\Models\Archive;
 use App\Models\Digitization;
 use App\Services\ActivityLogService;
 use App\Services\NotificationService;
+use Dompdf\Dompdf;
 use Inertia\Inertia;
 
 class DigitizationController extends Controller
@@ -230,6 +231,23 @@ class DigitizationController extends Controller
 
         return Inertia::render('admin/digitizations/report', [
             'digitization' => $digitization,
+        ]);
+    }
+
+    public function cetakBeritaAcara(Digitization $digitization)
+    {
+        $this->authorize('report', $digitization);
+
+        $digitization->load(['archive.classification', 'archive.unit', 'creator', 'verifier', 'files']);
+
+        $dompdf = new Dompdf;
+        $dompdf->loadHtml(view('exports.berita-acara-alih-media', ['digitization' => $digitization])->render());
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        return response($dompdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="berita-acara-alih-media-'.$digitization->nomor_register.'.pdf"',
         ]);
     }
 

@@ -44,4 +44,33 @@ class SecurityLevel extends Model
 
         return static::where('kode_keamanan', $kode)->value('id');
     }
+
+    /**
+     * Level keamanan tertinggi yang boleh dilihat pengguna.
+     */
+    public static function maxLevelForUser(?User $user): int
+    {
+        if (! $user) {
+            return 0;
+        }
+
+        if ($user->can('archives.view_top_secret')) {
+            return 4;
+        }
+
+        if ($user->can('archives.view_secret')) {
+            return 3;
+        }
+
+        return 2;
+    }
+
+    public static function userCanAccessLevel(?User $user, ?int $level): bool
+    {
+        if ($level === null) {
+            return true;
+        }
+
+        return $level <= static::maxLevelForUser($user);
+    }
 }

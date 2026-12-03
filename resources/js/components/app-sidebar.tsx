@@ -2,19 +2,18 @@ import { useTheme } from '@/components/theme-provider';
 import { type SharedData } from '@/types';
 import { Icon } from '@iconify/react';
 import { Link, usePage } from '@inertiajs/react';
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
 import SimpleBar from 'simplebar-react';
 import 'simplebar-react/dist/simplebar.min.css';
-import { AMMenu, AMMenuItem, AMSidebar, AMSubmenu } from 'tailwind-sidebar';
+import { AMMenuItem, AMSidebar } from 'tailwind-sidebar';
 import 'tailwind-sidebar/styles.css';
 
 interface SidebarItem {
-    title: string;
+    title?: string;
     url?: string;
-    icon: string;
+    icon?: string;
     perm?: string;
     perms?: string[];
-    children?: SidebarItem[];
     heading?: string;
     exact?: boolean;
 }
@@ -27,8 +26,11 @@ const menuData: SidebarItem[] = [
 
     { heading: 'ARSIP DINAMIS' },
     { title: 'Semua Arsip', url: '/admin/archives', icon: 'solar:archive-linear', perm: 'archives.view', exact: true },
+    { title: 'Daftar Berkas', url: '/admin/berkas', icon: 'solar:folder-with-files-linear', perm: 'archives.view', exact: true },
+    { title: 'Daftar Isi Berkas', url: '/admin/berkas/items', icon: 'solar:document-add-linear', perm: 'archives.view' },
     { title: 'Arsip Aktif', url: '/admin/archives/aktif', icon: 'solar:notebook-linear', perm: 'archives.view' },
     { title: 'Arsip Inaktif', url: '/admin/archives/inaktif', icon: 'solar:folder-linear', perm: 'archives.view' },
+    { title: 'Pemindahan Inaktif', url: '/admin/inaktif-transfers', icon: 'solar:transfer-horizontal-linear', perm: 'archives.view' },
 
     { heading: 'KMA 609 TAHUN 2024' },
     { title: 'Arsip Vital', url: '/admin/vital-archives', icon: 'solar:shield-star-linear', perm: 'vital_archives.view' },
@@ -84,10 +86,66 @@ function hasPermission(permissions: string[] | undefined, item: SidebarItem): bo
     return false;
 }
 
+interface SidebarSection {
+    title: string;
+    items: SidebarItem[];
+}
+
+function buildSections(items: SidebarItem[]): SidebarSection[] {
+    const sections: SidebarSection[] = [];
+
+    for (const item of items) {
+        if (item.heading) {
+            sections.push({ title: item.heading, items: [] });
+        } else if (sections.length > 0) {
+            sections[sections.length - 1].items.push(item);
+        }
+    }
+
+    return sections;
+}
+
+const groupOpenState = new Map<string, boolean>();
+
+function SidebarGroup({
+    title,
+    items,
+    renderItems,
+}: {
+    title: string;
+    items: SidebarItem[];
+    renderItems: (items: SidebarItem[]) => ReactNode;
+}) {
+    const [open, setOpen] = useState(() => groupOpenState.get(title) ?? true);
+
+    const toggle = () => {
+        setOpen((value) => {
+            groupOpenState.set(title, !value);
+
+            return !value;
+        });
+    };
+
+    return (
+        <div className="mt-0.5">
+            <button
+                type="button"
+                onClick={toggle}
+                className="hide-menu text-sidebar-foreground hover:bg-sidebar-accent flex w-full items-center justify-between rounded-md px-2 py-2 text-xs font-bold tracking-wider uppercase transition-colors"
+            >
+                <span className="flex-1 truncate text-left">{title}</span>
+                <Icon icon={open ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear'} height={16} width={16} />
+            </button>
+            {open && <div className="border-border mt-1 ml-1 border-l pl-2">{renderItems(items)}</div>}
+        </div>
+    );
+}
+
 export const AppSidebar = memo(function AppSidebar({ onClose }: { onClose?: () => void }) {
     const { auth, appLogo, name } = usePage<SharedData>().props;
     const page = usePage();
-    const permissions = auth.permissions ?? [];
+    const permissions = useMemo(() => auth.permissions ?? [], [auth.permissions]);
+    const sections = useMemo(() => buildSections(menuData), []);
     const { theme } = useTheme();
     const sidebarMode = theme === 'light' || theme === 'dark' ? theme : undefined;
 
@@ -105,49 +163,13 @@ export const AppSidebar = memo(function AppSidebar({ onClose }: { onClose?: () =
 
     const renderItems = useCallback(
         (items: SidebarItem[]) => {
-            const visible = items.filter((item) => hasPermission(permissions, item));
-            const visibleHeadings = new Set<string>();
-            let currentHeading: string | null = null;
-
-            for (const item of items) {
-                if (item.heading) {
-                    currentHeading = item.heading;
-                } else if (currentHeading && hasPermission(permissions, item)) {
-                    visibleHeadings.add(currentHeading);
-                }
-            }
-
-            return visible
+            return items
+                .filter((item) => hasPermission(permissions, item))
                 .map((item) => {
-                    if (item.heading) {
-                        if (!visibleHeadings.has(item.heading)) return null;
-                        return (
-                            <div className="mb-1" key={item.heading}>
-                                <AMMenu
-                                    subHeading={item.heading}
-                                    ClassName="hide-menu leading-21 text-sidebar-foreground font-bold uppercase text-xs dark:text-sidebar-foreground"
-                                />
-                            </div>
-                        );
-                    }
-
-                    if (item.children?.length) {
-                        return (
-                            <AMSubmenu
-                                key={item.title}
-                                icon={<Icon icon={item.icon} height={21} width={21} />}
-                                title={item.title}
-                                ClassName="mt-0.5 text-sidebar-foreground dark:text-sidebar-foreground"
-                            >
-                                {renderItems(item.children)}
-                            </AMSubmenu>
-                        );
-                    }
-
                     return (
                         <div className="mt-0.5" key={item.title} onClick={onClose}>
                             <AMMenuItem
-                                icon={<Icon icon={item.icon} height={21} width={21} />}
+                                icon={<Icon icon={item.icon!} height={21} width={21} />}
                                 link={item.url}
                                 isSelected={isActive(item.url!, item.exact)}
                                 component={Link}
@@ -156,10 +178,9 @@ export const AppSidebar = memo(function AppSidebar({ onClose }: { onClose?: () =
                             </AMMenuItem>
                         </div>
                     );
-                })
-                .filter(Boolean);
+                });
         },
-        [permissions, onClose],
+        [permissions, onClose, isActive],
     );
 
     return (
@@ -176,11 +197,11 @@ export const AppSidebar = memo(function AppSidebar({ onClose }: { onClose?: () =
                 <Link href="/" className="flex overflow-visible" style={{ textDecoration: 'none' }}>
                     <div className="flex items-center gap-2">
                         {appLogo ? (
-                            <img src={appLogo} alt={name} className="h-9 w-auto" />
+                            <img src={String(appLogo)} alt={String(name)} className="h-9 w-auto" />
                         ) : (
                             <>
                                 <div className="bg-primary flex h-8 w-8 items-center justify-center rounded-lg">
-                                    <span className="text-sm font-bold text-white">{name.charAt(0)}</span>
+                                    <span className="text-sm font-bold text-white">{String(name).charAt(0)}</span>
                                 </div>
                                 <span className="text-sidebar-foreground text-lg font-bold">{name}</span>
                             </>
@@ -190,7 +211,24 @@ export const AppSidebar = memo(function AppSidebar({ onClose }: { onClose?: () =
             </div>
 
             <SimpleBar className="h-[calc(100vh-100px)]">
-                <div className="px-6">{renderItems(menuData)}</div>
+                <div className="px-6">
+                    {sections.map((section) => {
+                        const items = section.items.filter((item) => hasPermission(permissions, item));
+
+                        if (items.length === 0) {
+                            return null;
+                        }
+
+                        return (
+                            <SidebarGroup
+                                key={section.title}
+                                title={section.title}
+                                items={items}
+                                renderItems={renderItems}
+                            />
+                        );
+                    })}
+                </div>
             </SimpleBar>
         </AMSidebar>
     );

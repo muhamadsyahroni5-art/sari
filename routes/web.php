@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\Admin\AgendaController;
+use App\Http\Controllers\Admin\ArchiveBerkasController;
 use App\Http\Controllers\Admin\ArchiveController;
 use App\Http\Controllers\Admin\ArchiveFileController;
+use App\Http\Controllers\Admin\ArchiveTransferController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BorrowController;
 use App\Http\Controllers\Admin\ClassificationController;
@@ -115,12 +117,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     Route::get('archives/generate-number', [ArchiveController::class, 'generateNumber'])->name('archives.generate-number');
     Route::get('archives/aktif', [ArchiveController::class, 'aktif'])->name('archives.aktif');
     Route::get('archives/inaktif', [ArchiveController::class, 'inaktif'])->name('archives.inaktif');
-    Route::get('archives/{status}/cetak', [ArchiveController::class, 'cetakDaftar'])->whereIn('status', ['aktif', 'inaktif'])->name('archives.cetak-daftar');
+    Route::get('archives/export', [ArchiveController::class, 'exportExcel'])->name('archives.export-excel');
+    Route::get('archives/{status}/cetak', [ArchiveController::class, 'cetakDaftar'])->whereIn('status', ['semua', 'aktif', 'inaktif'])->name('archives.cetak-daftar');
     Route::get('archives/{archive}', [ArchiveController::class, 'show'])->name('archives.show');
     Route::get('archives/{archive}/edit', [ArchiveController::class, 'edit'])->name('archives.edit');
     Route::put('archives/{archive}', [ArchiveController::class, 'update'])->name('archives.update');
     Route::delete('archives/{archive}', [ArchiveController::class, 'destroy'])->name('archives.destroy');
     Route::post('archives/{archive}/verify', [ArchiveController::class, 'verify'])->name('archives.verify');
+    Route::post('archives/{archive}/berkas', [ArchiveController::class, 'attachBerkas'])->name('archives.attach-berkas');
     Route::post('archives/{archive}/approve', [ArchiveController::class, 'approve'])->name('archives.approve');
     Route::post('archives/{archive}/reject', [ArchiveController::class, 'reject'])->name('archives.reject');
     Route::get('archives/{archive}/download', [ArchiveController::class, 'download'])->name('archives.download');
@@ -128,6 +132,35 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     Route::get('archives/{archive}/qr-data', [ArchiveController::class, 'qrData'])->name('archives.qr-data');
     Route::post('archives/{archive}/generate-qr', [ArchiveController::class, 'generateQr'])->name('archives.generate-qr');
     Route::get('archives/{archive}/export-pdf', [ArchiveController::class, 'exportPdf'])->name('archives.export-pdf');
+
+    // Pemberkasan Arsip — Berkas + Isi Berkas
+    Route::get('berkas/items', [ArchiveBerkasController::class, 'itemsIndex'])->name('berkas.items.index');
+    Route::get('berkas/cetak', [ArchiveBerkasController::class, 'cetak'])->name('berkas.cetak');
+    Route::get('berkas/export', [ArchiveBerkasController::class, 'exportBerkas'])->name('berkas.export');
+    Route::get('berkas', [ArchiveBerkasController::class, 'index'])->name('berkas.index');
+    Route::get('berkas/create', [ArchiveBerkasController::class, 'create'])->name('berkas.create');
+    Route::post('berkas', [ArchiveBerkasController::class, 'store'])->name('berkas.store');
+    Route::get('berkas/{berkas}', [ArchiveBerkasController::class, 'show'])->name('berkas.show');
+    Route::get('berkas/{berkas}/cetak-isi', [ArchiveBerkasController::class, 'cetakIsi'])->name('berkas.cetak-isi');
+    Route::get('berkas/{berkas}/export-isi', [ArchiveBerkasController::class, 'exportIsi'])->name('berkas.export-isi');
+    Route::get('berkas/{berkas}/label', [ArchiveBerkasController::class, 'cetakLabel'])->name('berkas.label');
+    Route::get('berkas/{berkas}/edit', [ArchiveBerkasController::class, 'edit'])->name('berkas.edit');
+    Route::put('berkas/{berkas}', [ArchiveBerkasController::class, 'update'])->name('berkas.update');
+    Route::delete('berkas/{berkas}', [ArchiveBerkasController::class, 'destroy'])->name('berkas.destroy');
+    Route::post('berkas/{berkas}/items', [ArchiveBerkasController::class, 'storeItem'])->name('berkas.items.store');
+    Route::delete('berkas/{berkas}/items/{archive}', [ArchiveBerkasController::class, 'destroyItem'])->name('berkas.items.destroy');
+
+    // Pemindahan Arsip Inaktif
+    Route::get('inaktif-transfers', [ArchiveTransferController::class, 'index'])->name('transfers.index');
+    Route::get('inaktif-transfers/create', [ArchiveTransferController::class, 'create'])->name('transfers.create');
+    Route::post('inaktif-transfers', [ArchiveTransferController::class, 'store'])->name('transfers.store');
+    Route::get('inaktif-transfers/{transfer}', [ArchiveTransferController::class, 'show'])->name('transfers.show');
+    Route::get('inaktif-transfers/{transfer}/cetak', [ArchiveTransferController::class, 'cetak'])->name('transfers.cetak');
+    Route::post('inaktif-transfers/{transfer}/submit', [ArchiveTransferController::class, 'submit'])->name('transfers.submit');
+    Route::post('inaktif-transfers/{transfer}/verify', [ArchiveTransferController::class, 'verify'])->name('transfers.verify');
+    Route::post('inaktif-transfers/{transfer}/approve', [ArchiveTransferController::class, 'approve'])->name('transfers.approve');
+    Route::post('inaktif-transfers/{transfer}/reject', [ArchiveTransferController::class, 'reject'])->name('transfers.reject');
+    Route::post('inaktif-transfers/{transfer}/complete', [ArchiveTransferController::class, 'complete'])->name('transfers.complete');
 
     // Alih Media — all roles
     Route::get('digitizations', [DigitizationController::class, 'index'])->name('digitizations.index');
@@ -145,6 +178,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
     Route::post('digitizations/{digitization}/qc-approve', [DigitizationController::class, 'qcApprove'])->name('digitizations.qc-approve');
     Route::post('digitizations/{digitization}/qc-reject', [DigitizationController::class, 'qcReject'])->name('digitizations.qc-reject');
     Route::get('digitizations/{digitization}/report', [DigitizationController::class, 'generateReport'])->name('digitizations.report');
+    Route::get('digitizations/{digitization}/berita-acara', [DigitizationController::class, 'cetakBeritaAcara'])->name('digitizations.berita-acara');
     Route::delete('digitizations/{digitization}', [DigitizationController::class, 'destroy'])->name('digitizations.destroy');
 
     // Buku Agenda Surat Masuk / Keluar — all roles
@@ -233,6 +267,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
         Route::post('disposals/{archiveDisposal}/reject', [DisposalController::class, 'reject'])->name('disposals.reject');
         Route::post('disposals/{archiveDisposal}/destroy', [DisposalController::class, 'destroy'])->name('disposals.destroy');
         Route::post('disposals/{archiveDisposal}/transfer', [DisposalController::class, 'transfer'])->name('disposals.transfer');
+        Route::get('disposals/{archiveDisposal}/cetak-berita-acara', [DisposalController::class, 'cetakBeritaAcara'])->name('disposals.cetak-berita-acara');
     });
 
     // Laporan — all roles

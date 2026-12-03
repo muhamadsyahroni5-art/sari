@@ -410,9 +410,9 @@ class VitalArchiveController extends Controller
             fwrite($file, "\xEF\xBB\xBF");
 
             if ($isUnitView) {
-                fputcsv($file, ['No', 'Jenis/Series Arsip dan Uraian Item Series Arsip', 'Media Simpan Rekam Arsip', 'Volume', 'Kurun Waktu', 'Jangka Simpan', 'Status Hukum', 'Lokasi Simpan', 'Metode Perlindungan', 'Ket']);
+                fputcsv($file, ['No', 'Jenis/Series Arsip dan Uraian Item Series Arsip', 'Media Simpan Rekam Arsip', 'Media Simpan', 'Volume', 'Kurun Waktu', 'Jangka Simpan', 'Status Hukum', 'Lokasi Simpan', 'Metode Perlindungan', 'Ket']);
             } else {
-                fputcsv($file, ['No', 'Unit Kerja/Unit Pengolah', 'Jenis/Series Arsip dan Uraian Item Series Arsip', 'Media Simpan Rekam Arsip', 'Volume', 'Kurun Waktu', 'Jangka Simpan', 'Status Hukum', 'Lokasi Simpan', 'Metode Perlindungan']);
+                fputcsv($file, ['No', 'Unit Kerja/Unit Pengolah', 'Jenis/Series Arsip dan Uraian Item Series Arsip', 'Media Simpan Rekam Arsip', 'Media Simpan', 'Volume', 'Kurun Waktu', 'Jangka Simpan', 'Status Hukum', 'Lokasi Simpan', 'Metode Perlindungan']);
             }
 
             foreach ($registers as $i => $r) {
@@ -421,6 +421,7 @@ class VitalArchiveController extends Controller
                         $i + 1,
                         $r->jenis_item_series,
                         $r->media_simpan,
+                        $r->sarana_simpan ?: '-',
                         $r->volume,
                         ($r->kurun_waktu_awal ?: '-').' - '.($r->kurun_waktu_akhir ?: 'Sekarang'),
                         $r->jangka_simpan ?: '-',
@@ -435,6 +436,7 @@ class VitalArchiveController extends Controller
                         $r->unit?->nama_unit ?? $r->unit_pengolah,
                         $r->jenis_item_series,
                         $r->media_simpan,
+                        $r->sarana_simpan ?: '-',
                         $r->volume,
                         ($r->kurun_waktu_awal ?: '-').' - '.($r->kurun_waktu_akhir ?: 'Sekarang'),
                         $r->jangka_simpan ?: '-',

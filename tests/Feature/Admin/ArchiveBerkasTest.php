@@ -1,0 +1,280 @@
+<?php
+
+use App\Models\Archive;
+use App\Models\ArchiveBerkas;
+use App\Models\SecurityLevel;
+use App\Models\StorageLocation;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(fn () => $this->seed(DatabaseSeeder::class));
+
+beforeEach(function () {
+    Storage::fake();
+    $this->user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
+    $this->securityLevel = SecurityLevel::firstOrFail();
+});
+
+function makeBerkas(array $overrides = []): ArchiveBerkas
+{
+    return ArchiveBerkas::create(array_merge([
+        'nomor_berkas' => 'B/BA/2026/'.fake()->unique()->randomNumber(4),
+        'nomor_urut' => 1,
+        'kode_klasifikasi' => 'BA',
+        'nama_berkas' => 'Berkas Uji',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => SecurityLevel::first()->id,
+        'kategori_arsip' => 'biasa',
+        'status' => 'active',
+    ], $overrides));
+}
+
+test('daftar berkas dapat diakses', function () {
+    makeBerkas();
+
+    $this->actingAs($this->user)
+        ->get(route('admin.berkas.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/berkas/index')
+            ->has('berkas.data')
+            ->has('stats')
+        );
+});
+
+test('form tambah berkas dapat diakses', function () {
+    $this->actingAs($this->user)
+        ->get(route('admin.berkas.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('admin/berkas/create'));
+});
+
+test('berkas dapat disimpan dengan nomor otomatis', function () {
+    $response = $this->actingAs($this->user)->post(route('admin.berkas.store'), [
+        'kode_klasifikasi' => 'BA',
+        'nama_berkas' => 'Berkas Baru',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $this->securityLevel->id,
+        'kategori_arsip' => 'biasa',
+        'status' => 'active',
+    ]);
+
+    $berkas = ArchiveBerkas::where('nama_berkas', 'Berkas Baru')->firstOrFail();
+
+    $response->assertRedirect(route('admin.berkas.show', $berkas));
+    $this->assertSame('B/BA/2026/001', $berkas->nomor_berkas);
+});
+
+test('isi berkas dapat ditambahkan tanpa file untuk arsip biasa', function () {
+    $berkas = makeBerkas();
+
+    $this->actingAs($this->user)
+        ->post(route('admin.berkas.items.store', $berkas), [
+            'judul_arsip' => 'Surat Biasa',
+            'tanggal_naskah' => '2026-06-01',
+            'jumlah_berkas' => 1,
+            'satuan' => 'berkas',
+            'security_level_id' => $this->securityLevel->id,
+            'tingkat_perkembangan' => 'asli',
+        ])
+        ->assertRedirect();
+
+    $item = Archive::where('judul_arsip', 'Surat Biasa')->firstOrFail();
+    $this->assertSame($berkas->id, $item->berkas_id);
+    $this->assertSame(1, $item->nomor_item);
+});
+
+test('isi berkas vital wajib upload file', function () {
+    $berkas = makeBerkas(['kategori_arsip' => 'vital']);
+
+    $this->actingAs($this->user)
+        ->post(route('admin.berkas.items.store', $berkas), [
+            'judul_arsip' => 'Surat Vital',
+            'tanggal_naskah' => '2026-06-01',
+            'jumlah_berkas' => 1,
+            'satuan' => 'berkas',
+            'security_level_id' => $this->securityLevel->id,
+            'media_simpan' => 'kertas',
+            'metode_pelindungan' => ['duplication'],
+        ])
+        ->assertSessionHasErrors('files');
+
+    $this->assertDatabaseMissing('archives', ['judul_arsip' => 'Surat Vital']);
+});
+
+test('isi berkas vital membuat register vital otomatis', function () {
+    $berkas = makeBerkas(['kategori_arsip' => 'vital']);
+
+    $this->actingAs($this->user)
+        ->post(route('admin.berkas.items.store', $berkas), [
+            'judul_arsip' => 'Surat Vital Digital',
+            'tanggal_naskah' => '2026-06-01',
+            'jumlah_berkas' => 1,
+            'satuan' => 'berkas',
+            'security_level_id' => $this->securityLevel->id,
+            'media_simpan' => 'kertas',
+            'metode_pelindungan' => ['duplication', 'digitization'],
+            'files' => [UploadedFile::fake()->create('vital.pdf', 100)],
+        ])
+        ->assertRedirect();
+
+    $item = Archive::where('judul_arsip', 'Surat Vital Digital')->firstOrFail();
+
+    $this->assertSame('vital', $item->status->value);
+    $this->assertDatabaseHas('vital_archive_registers', [
+        'archive_id' => $item->id,
+        'jenis_item_series' => 'Surat Vital Digital',
+    ]);
+});
+
+test('berkas yang masih memiliki isi tidak dapat dihapus', function () {
+    $berkas = makeBerkas();
+    Archive::create([
+        'berkas_id' => $berkas->id,
+        'nomor_arsip' => 'BA/2026/ITEM-1',
+        'kode_klasifikasi' => 'BA',
+        'judul_arsip' => 'Isi Berkas',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $this->securityLevel->id,
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($this->user)
+        ->delete(route('admin.berkas.destroy', $berkas))
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('archive_berkas', ['id' => $berkas->id, 'deleted_at' => null]);
+});
+
+test('daftar berkas dan daftar isi berkas dapat dicetak', function () {
+    $berkas = makeBerkas();
+
+    $this->actingAs($this->user)
+        ->get(route('admin.berkas.cetak'))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+
+    $this->actingAs($this->user)
+        ->get(route('admin.berkas.cetak-isi', $berkas))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+});
+
+test('label berkas dapat dicetak', function () {
+    $berkas = makeBerkas(['nomor_boks' => 'BOX-01']);
+
+    $this->actingAs($this->user)
+        ->get(route('admin.berkas.label', $berkas))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+});
+
+test('daftar isi berkas menampilkan item', function () {
+    $berkas = makeBerkas();
+    Archive::create([
+        'berkas_id' => $berkas->id,
+        'nomor_arsip' => 'BA/2026/ITEM-2',
+        'kode_klasifikasi' => 'BA',
+        'judul_arsip' => 'Item Daftar Isi',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $this->securityLevel->id,
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($this->user)
+        ->get(route('admin.berkas.items.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/berkas/items')
+            ->has('items.data')
+        );
+});
+
+test('registrasi arsip biasa otomatis membuat berkas', function () {
+    $location = StorageLocation::factory()->create();
+
+    $this->actingAs($this->user)->post(route('admin.archives.store'), [
+        'nomor_arsip' => 'BA/2026/AUTO-BERKAS',
+        'kode_klasifikasi' => 'BA',
+        'judul_arsip' => 'Arsip Auto Berkas',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $this->securityLevel->id,
+        'storage_location_id' => $location->id,
+        'jumlah_berkas' => 1,
+        'satuan' => 'berkas',
+        'kategori_arsip' => 'biasa',
+    ]);
+
+    $archive = Archive::where('nomor_arsip', 'BA/2026/AUTO-BERKAS')->firstOrFail();
+
+    $this->assertNotNull($archive->berkas_id);
+    $this->assertSame(1, $archive->nomor_item);
+    $this->assertDatabaseHas('archive_berkas', [
+        'id' => $archive->berkas_id,
+        'nama_berkas' => 'Arsip Auto Berkas',
+    ]);
+});
+
+test('nomor item tidak bentrok setelah isi berkas dihapus', function () {
+    $berkas = makeBerkas();
+
+    $this->actingAs($this->user)->post(route('admin.berkas.items.store', $berkas), [
+        'judul_arsip' => 'Item Pertama',
+        'tanggal_naskah' => '2026-06-01',
+        'jumlah_berkas' => 1,
+        'satuan' => 'berkas',
+        'security_level_id' => $this->securityLevel->id,
+    ])->assertRedirect();
+
+    $first = Archive::where('judul_arsip', 'Item Pertama')->firstOrFail();
+
+    $this->actingAs($this->user)
+        ->delete(route('admin.berkas.items.destroy', [$berkas, $first]))
+        ->assertRedirect();
+
+    $this->actingAs($this->user)->post(route('admin.berkas.items.store', $berkas), [
+        'judul_arsip' => 'Item Kedua',
+        'tanggal_naskah' => '2026-06-02',
+        'jumlah_berkas' => 1,
+        'satuan' => 'berkas',
+        'security_level_id' => $this->securityLevel->id,
+    ])->assertRedirect();
+
+    $this->assertSame(2, Archive::where('judul_arsip', 'Item Kedua')->firstOrFail()->nomor_item);
+});
+
+test('identitas berkas terkunci setelah berkas memiliki isi', function () {
+    $berkas = makeBerkas();
+
+    $this->actingAs($this->user)->post(route('admin.berkas.items.store', $berkas), [
+        'judul_arsip' => 'Isi Terkunci',
+        'tanggal_naskah' => '2026-06-01',
+        'jumlah_berkas' => 1,
+        'satuan' => 'berkas',
+        'security_level_id' => $this->securityLevel->id,
+    ])->assertRedirect();
+
+    $this->actingAs($this->user)->put(route('admin.berkas.update', $berkas), [
+        'nama_berkas' => 'Nama Berkas Baru',
+        'kode_klasifikasi' => 'TU',
+        'tahun' => 2020,
+        'kode_unit' => 'UK-002',
+        'security_level_id' => $this->securityLevel->id,
+        'status' => 'active',
+    ])->assertRedirect();
+
+    $berkas->refresh();
+
+    $this->assertSame('Nama Berkas Baru', $berkas->nama_berkas);
+    $this->assertSame('BA', $berkas->kode_klasifikasi);
+    $this->assertSame(2026, $berkas->tahun);
+    $this->assertSame('UK-001', $berkas->kode_unit);
+});

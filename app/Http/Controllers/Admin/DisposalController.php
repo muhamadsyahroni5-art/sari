@@ -13,6 +13,7 @@ use App\Models\DisposalApproval;
 use App\Models\TransferReport;
 use App\Services\ActivityLogService;
 use App\Services\NotificationService;
+use Dompdf\Dompdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -274,5 +275,35 @@ class DisposalController extends Controller
         $this->notification->disposalTransferred($archiveDisposal);
 
         return back()->with('success', 'Arsip berhasil ditransfer');
+    }
+
+    public function cetakBeritaAcara(ArchiveDisposal $archiveDisposal)
+    {
+        $this->authorize('view', $archiveDisposal);
+
+        $report = match ($archiveDisposal->jenis) {
+            'musnah' => $archiveDisposal->destructionReport,
+            'serah' => $archiveDisposal->transferReport,
+            default => null,
+        };
+
+        if (! $report) {
+            return back()->with('error', 'Berita acara belum tersedia.');
+        }
+
+        $archiveDisposal->load(['archive.classification', 'archive.unit', 'creator', 'destructionReport.executedBy', 'transferReport.executedBy']);
+
+        $dompdf = new Dompdf;
+        $dompdf->loadHtml(view('exports.berita-acara-penyusutan', [
+            'disposal' => $archiveDisposal,
+            'report' => $report,
+        ])->render());
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        return response($dompdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$report->nomor_berita_acara.'.pdf"',
+        ]);
     }
 }

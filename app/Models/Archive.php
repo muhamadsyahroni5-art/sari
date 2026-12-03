@@ -12,15 +12,35 @@ class Archive extends Model
 {
     use HasFactory, SoftDeletes;
 
+    protected static function booted(): void
+    {
+        static::creating(function (Archive $archive) {
+            if ($archive->berkas_id && ! $archive->nomor_item) {
+                $archive->nomor_item = (int) static::withTrashed()->where('berkas_id', $archive->berkas_id)->max('nomor_item') + 1;
+            }
+        });
+    }
+
     protected $fillable = [
+        'berkas_id',
+        'nomor_item',
         'nomor_arsip',
         'kode_klasifikasi',
         'judul_arsip',
         'uraian',
         'tahun',
+        'tanggal_naskah',
         'kode_unit',
         'security_level_id',
         'status',
+        'kategori_arsip',
+        'media_simpan',
+        'metode_pelindungan',
+        'lokasi_simpan_khusus',
+        'status_hukum',
+        'jangka_simpan',
+        'kategori_terjaga',
+        'dasar_penetapan',
         'lokasi_fisik',
         'nomor_boks',
         'nomor_rak',
@@ -43,8 +63,10 @@ class Archive extends Model
     {
         return [
             'tahun' => 'integer',
+            'tanggal_naskah' => 'date',
             'jumlah_berkas' => 'integer',
             'status' => ArchiveStatus::class,
+            'metode_pelindungan' => 'array',
             'verified_at' => 'datetime',
             'kriteria_vital' => 'array',
             'tgl_penetapan_vital' => 'date',
@@ -55,6 +77,11 @@ class Archive extends Model
     public function classification()
     {
         return $this->belongsTo(ArchiveClassification::class, 'kode_klasifikasi', 'kode_klasifikasi');
+    }
+
+    public function berkas()
+    {
+        return $this->belongsTo(ArchiveBerkas::class, 'berkas_id');
     }
 
     public function unit()
@@ -110,6 +137,11 @@ class Archive extends Model
     public function disposals()
     {
         return $this->hasMany(ArchiveDisposal::class);
+    }
+
+    public function transfers()
+    {
+        return $this->belongsToMany(ArchiveTransfer::class, 'archive_transfer_items')->withTimestamps();
     }
 
     public function digitizations()
@@ -181,6 +213,24 @@ class Archive extends Model
             $query->where('archives.kode_unit', $user->kode_unit);
         }
 
+        if ($user) {
+            $maxLevel = SecurityLevel::maxLevelForUser($user);
+
+            $query->where(function (Builder $securityQuery) use ($maxLevel) {
+                $securityQuery->whereNull('security_level_id')
+                    ->orWhereHas('securityLevel', fn (Builder $levelQuery) => $levelQuery->where('level', '<=', $maxLevel));
+            });
+        }
+
         return $query;
+    }
+
+    public function scopeRetentionExpired(Builder $query): Builder
+    {
+        return $query->whereNotNull('retention_schedule_id')
+            ->whereHas('retentionSchedule', fn (Builder $retentionQuery) => $retentionQuery->whereRaw(
+                'archives.tahun + retention_schedules.retensi_aktif_tahun <= ?',
+                [now()->year]
+            ));
     }
 }

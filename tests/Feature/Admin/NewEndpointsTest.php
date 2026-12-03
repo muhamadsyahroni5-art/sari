@@ -176,6 +176,15 @@ test('archive export pdf page displayed', function () {
 
 // ==================== DIGITIZATION WORKFLOW ====================
 
+test('berita acara alih media dapat dicetak', function () {
+    $digitization = makeDigitization();
+
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.digitizations.berita-acara', $digitization))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+});
+
 test('digitization can be scanned', function () {
     $digitization = makeDigitization();
 

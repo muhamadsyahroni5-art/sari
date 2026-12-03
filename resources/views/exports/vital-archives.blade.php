@@ -29,6 +29,7 @@
                 <th>No</th>
                 <th>Jenis/Series Arsip dan Uraian Item Series Arsip</th>
                 <th>Media Simpan Rekam Arsip</th>
+                <th>Media Simpan</th>
                 <th>Volume</th>
                 <th>Kurun Waktu</th>
                 <th>Jangka Simpan</th>
@@ -43,6 +44,7 @@
                 <th>Unit Kerja/Unit Pengolah</th>
                 <th>Jenis/Series Arsip dan Uraian Item Series Arsip</th>
                 <th>Media Simpan Rekam Arsip</th>
+                <th>Media Simpan</th>
                 <th>Volume</th>
                 <th>Kurun Waktu</th>
                 <th>Jangka Simpan</th>
@@ -59,6 +61,7 @@
                 @if ($isUnitView)
                 <td>{{ $r->jenis_item_series }}</td>
                 <td>{{ $r->media_simpan }}</td>
+                <td>{{ $r->sarana_simpan ?: '-' }}</td>
                 <td>{{ $r->volume }}</td>
                 <td>{{ $r->kurun_waktu_awal ?: '-' }} - {{ $r->kurun_waktu_akhir ?: 'Sekarang' }}</td>
                 <td>{{ $r->jangka_simpan ?: '-' }}</td>
@@ -70,6 +73,7 @@
                 <td>{{ $r->unit?->nama_unit ?? $r->unit_pengolah }}</td>
                 <td>{{ $r->jenis_item_series }}</td>
                 <td>{{ $r->media_simpan }}</td>
+                <td>{{ $r->sarana_simpan ?: '-' }}</td>
                 <td>{{ $r->volume }}</td>
                 <td>{{ $r->kurun_waktu_awal ?: '-' }} - {{ $r->kurun_waktu_akhir ?: 'Sekarang' }}</td>
                 <td>{{ $r->jangka_simpan ?: '-' }}</td>

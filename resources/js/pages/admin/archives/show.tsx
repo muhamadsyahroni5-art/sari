@@ -159,6 +159,14 @@ interface Archive {
     disposals: Disposal[];
     digitizations: Digitization[];
     locations: Location[];
+    berkas_id: number | null;
+    berkas: { id: number; nomor_berkas: string; nama_berkas: string } | null;
+}
+
+interface BerkasOption {
+    id: number;
+    nomor_berkas: string;
+    nama_berkas: string;
 }
 
 interface Can {
@@ -219,7 +227,7 @@ const DIGITIZATION_META: Record<string, { class: string; label: string }> = {
 
 const AVAILABLE_STATUSES = ['draft', 'verification', 'active', 'inactive', 'vital', 'permanent', 'destroyed'];
 
-export default function ArchivesShow({ archive, can }: { archive: Archive; can: Can }) {
+export default function ArchivesShow({ archive, can, berkasOptions }: { archive: Archive; can: Can; berkasOptions: BerkasOption[] }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
     const permissions = (props.auth as { permissions?: string[] } | undefined)?.permissions ?? [];
@@ -238,6 +246,8 @@ export default function ArchivesShow({ archive, can }: { archive: Archive; can: 
     const [changeStatusOpen, setChangeStatusOpen] = useState(false);
     const [selectedStatus, setSelectedStatus] = useState('');
     const [confirmStatusOpen, setConfirmStatusOpen] = useState(false);
+    const [selectedBerkas, setSelectedBerkas] = useState('');
+    const [attaching, setAttaching] = useState(false);
 
     const meta = STATUS_META[archive.status] ?? { class: 'bg-muted text-muted-foreground', label: archive.status, color: 'bg-muted-foreground' };
     const currentStepIdx = STATUS_FLOW.findIndex((s) => s.key === archive.status);
@@ -250,6 +260,14 @@ export default function ArchivesShow({ archive, can }: { archive: Archive; can: 
     }
     function handleReject() {
         router.post(`/admin/archives/${archive.id}/reject`);
+    }
+
+    function handleAttachBerkas() {
+        if (!selectedBerkas) return;
+        setAttaching(true);
+        router.post(`/admin/archives/${archive.id}/berkas`, { berkas_id: selectedBerkas }, {
+            onFinish: () => setAttaching(false),
+        });
     }
 
     async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -576,6 +594,51 @@ export default function ArchivesShow({ archive, can }: { archive: Archive; can: 
                                 </div>
                             )}
                         </div>
+                    </div>
+
+                    <div className="border-ld border-t px-6 py-5">
+                        <p className="text-muted-foreground mb-4 text-[11px] font-semibold tracking-[0.1em] uppercase">Pemberkasan</p>
+                        {archive.berkas ? (
+                            <Link
+                                href={`/admin/berkas/${archive.berkas.id}`}
+                                className="text-primary text-sm font-medium hover:underline"
+                            >
+                                {archive.berkas.nomor_berkas} — {archive.berkas.nama_berkas}
+                            </Link>
+                        ) : (
+                            <div className="space-y-2">
+                                <p className="text-muted-foreground text-xs">Arsip ini belum dimasukkan ke berkas.</p>
+                                {can.update && berkasOptions.length > 0 && (
+                                    <div className="flex flex-col gap-2 sm:flex-row">
+                                        <select
+                                            value={selectedBerkas}
+                                            onChange={(e) => setSelectedBerkas(e.target.value)}
+                                            className="border-input bg-transparent w-full rounded-md border px-3 py-2 text-sm sm:max-w-md"
+                                        >
+                                            <option value="">Pilih berkas…</option>
+                                            {berkasOptions.map((berkas) => (
+                                                <option key={berkas.id} value={berkas.id}>
+                                                    {berkas.nomor_berkas} — {berkas.nama_berkas}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <button
+                                            type="button"
+                                            onClick={handleAttachBerkas}
+                                            disabled={!selectedBerkas || attaching}
+                                            className="bg-primary text-primary-foreground hover:bg-primary-emphasis inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-all disabled:opacity-50"
+                                        >
+                                            {attaching ? 'Memproses…' : 'Masukkan ke Berkas'}
+                                        </button>
+                                    </div>
+                                )}
+                                {can.update && (
+                                    <Link href="/admin/berkas/create" className="text-primary inline-block text-xs font-medium hover:underline">
+                                        + Buat berkas baru
+                                    </Link>
+                                )}
+                            </div>
+                        )}
                     </div>
 
                     {archive.retention_schedule && (

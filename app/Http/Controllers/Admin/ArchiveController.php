@@ -8,28 +8,37 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreArchiveRequest;
 use App\Http\Requests\UpdateArchiveRequest;
 use App\Models\Archive;
+use App\Models\ArchiveBerkas;
 use App\Models\ArchiveClassification;
 use App\Models\RetentionSchedule;
 use App\Models\SecurityLevel;
 use App\Models\StorageLocation;
 use App\Models\Unit;
 use App\Services\ActivityLogService;
+use App\Services\ArchiveCategoryService;
 use App\Services\NotificationService;
 use chillerlan\QRCode\Output\QRGdImagePNG;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 use Dompdf\Dompdf;
 use Dompdf\Options;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\Style;
+use OpenSpout\Writer\XLSX\Writer;
 
 class ArchiveController extends Controller
 {
     public function __construct(
         private readonly ActivityLogService $activityLog,
         private readonly NotificationService $notification,
+        private readonly ArchiveCategoryService $categoryService,
     ) {}
 
     public function generateNumber()
@@ -57,9 +66,41 @@ class ArchiveController extends Controller
 
     public function index()
     {
-        $query = Archive::select(['id', 'nomor_arsip', 'judul_arsip', 'status', 'tahun', 'kode_klasifikasi', 'kode_unit', 'created_by', 'storage_location_id', 'jumlah_berkas', 'satuan', 'keterangan', 'created_at', 'deleted_at'])
-            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'securityLevel' => fn ($q) => $q->select(['id', 'nama_tingkat']), 'creator' => fn ($q) => $q->select(['id', 'name']), 'storageLocation' => fn ($q) => $q->select(['id', 'ruang', 'rak', 'box', 'map'])])
-            ->orderBy('created_at', 'desc');
+        $archives = $this->filteredArchives()
+            ->orderBy('created_at', 'desc')
+            ->paginate(20)
+            ->withQueryString();
+
+        return Inertia::render('admin/archives/index', [
+            'archives' => $archives,
+            'filters' => request()->only(['search', 'status', 'unit', 'tahun', 'kode_klasifikasi', 'kategori_arsip']),
+            'stats' => $this->archiveStats(),
+            'unitsList' => Unit::where('status', 'aktif')->orderBy('nama_unit')->get(['kode_unit', 'nama_unit']),
+            'tahunList' => Archive::visibleForUser()->select('tahun')->distinct()->orderBy('tahun', 'desc')->pluck('tahun'),
+            'classificationsList' => ArchiveClassification::where('is_active', true)->orderBy('kode_klasifikasi')->get(['kode_klasifikasi', 'nama_klasifikasi']),
+            'kategoriList' => ['biasa', 'vital', 'terjaga'],
+        ]);
+    }
+
+    /**
+     * @return Builder<Archive>
+     */
+    private function filteredArchives(): Builder
+    {
+        $query = Archive::select([
+            'id', 'berkas_id', 'nomor_item', 'nomor_arsip', 'judul_arsip', 'status', 'tahun',
+            'kode_klasifikasi', 'kode_unit', 'created_by', 'storage_location_id', 'jumlah_berkas',
+            'satuan', 'keterangan', 'kategori_arsip', 'retention_schedule_id', 'created_at', 'deleted_at',
+        ])
+            ->with([
+                'classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']),
+                'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']),
+                'securityLevel' => fn ($q) => $q->select(['id', 'nama_tingkat']),
+                'creator' => fn ($q) => $q->select(['id', 'name']),
+                'storageLocation' => fn ($q) => $q->select(['id', 'ruang', 'rak', 'box', 'map']),
+                'berkas' => fn ($q) => $q->select(['id', 'nomor_berkas', 'nama_berkas']),
+                'retentionSchedule' => fn ($q) => $q->select(['id', 'retensi_aktif_tahun']),
+            ]);
         $this->applyArchiveVisibilityScope($query);
 
         if ($search = request('search')) {
@@ -78,15 +119,56 @@ class ArchiveController extends Controller
             $query->where('tahun', $tahun);
         }
 
-        $archives = $query->paginate(20)->withQueryString();
+        if ($kodeKlasifikasi = request('kode_klasifikasi')) {
+            $query->where('kode_klasifikasi', $kodeKlasifikasi);
+        }
 
-        return Inertia::render('admin/archives/index', [
-            'archives' => $archives,
-            'filters' => request()->only(['search', 'status', 'unit', 'tahun']),
-            'stats' => $this->archiveStats(),
-            'unitsList' => Unit::where('status', 'aktif')->orderBy('nama_unit')->get(['kode_unit', 'nama_unit']),
-            'tahunList' => Archive::visibleForUser()->select('tahun')->distinct()->orderBy('tahun', 'desc')->pluck('tahun'),
-        ]);
+        if ($kategori = request('kategori_arsip')) {
+            $query->where('kategori_arsip', $kategori);
+        }
+
+        return $query;
+    }
+
+    public function exportExcel()
+    {
+        abort_unless(request()->user()->can('archives.export'), 403);
+
+        $archives = $this->filteredArchives()->orderBy('kode_unit')->orderBy('kode_klasifikasi')->get();
+
+        $path = tempnam(sys_get_temp_dir(), 'arsip-');
+        $filename = 'daftar-arsip-'.now()->format('Y-m-d-His').'.xlsx';
+
+        $writer = new Writer;
+        $writer->openToFile($path);
+        $writer->addRow(Row::fromValues([
+            'No', 'Kode Klasifikasi', 'Nomor Berkas', 'Nama Berkas', 'Nomor Item Arsip',
+            'Uraian Informasi Arsip', 'Jumlah', 'Tahun', 'Akhir Retensi Aktif',
+            'Klasifikasi Keamanan', 'Lokasi Simpan', 'Unit Pengolah',
+        ], (new Style)->setFontBold()));
+
+        foreach ($archives->values() as $index => $archive) {
+            $writer->addRow(Row::fromValues([
+                $index + 1,
+                $archive->kode_klasifikasi,
+                $archive->berkas?->nomor_berkas ?? $archive->nomor_arsip,
+                $archive->berkas?->nama_berkas ?? $archive->judul_arsip,
+                $archive->nomor_item,
+                $archive->judul_arsip,
+                trim($archive->jumlah_berkas.' '.$archive->satuan),
+                $archive->tahun,
+                $archive->retentionSchedule ? $archive->tahun + $archive->retentionSchedule->retensi_aktif_tahun : null,
+                $archive->securityLevel?->nama_tingkat ?? '-',
+                $archive->storageLocation?->display_name ?? '-',
+                $archive->unit?->nama_unit ?? $archive->kode_unit,
+            ]));
+        }
+
+        $writer->close();
+
+        $this->activityLog->log('export_excel', 'archives', request()->user(), 'Daftar arsip diekspor');
+
+        return response()->download($path, $filename)->deleteFileAfterSend(true);
     }
 
     public function aktif()
@@ -156,11 +238,12 @@ class ArchiveController extends Controller
         $archiveStatus = match ($status) {
             'aktif' => ArchiveStatus::Active,
             'inaktif' => ArchiveStatus::Inactive,
+            'semua' => null,
             default => abort(404),
         };
 
         $query = Archive::select(['id', 'nomor_arsip', 'judul_arsip', 'status', 'tahun', 'kode_klasifikasi', 'kode_unit', 'jumlah_berkas', 'satuan', 'keterangan'])
-            ->where('status', $archiveStatus)
+            ->when($archiveStatus, fn ($q) => $q->where('status', $archiveStatus))
             ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit'])])
             ->orderBy('kode_unit')
             ->orderBy('kode_klasifikasi')
@@ -209,6 +292,10 @@ class ArchiveController extends Controller
             'units' => Unit::where('status', 'aktif')->get(),
             'storageLocations' => StorageLocation::orderBy('ruang')->get(),
             'retentionSchedules' => RetentionSchedule::with('classification')->where('is_active', true)->get(),
+            'berkasList' => ArchiveBerkas::visibleForUser()
+                ->select(['id', 'nomor_berkas', 'nama_berkas', 'kode_klasifikasi', 'kode_unit', 'tahun', 'security_level_id', 'storage_location_id', 'retention_schedule_id', 'kategori_arsip'])
+                ->orderBy('nomor_berkas')
+                ->get(),
             'userUnit' => $user->kode_unit,
             'canChangeUnit' => $user->can('archives.verify'),
         ]);
@@ -216,41 +303,75 @@ class ArchiveController extends Controller
 
     public function store(StoreArchiveRequest $request)
     {
-        $data = $this->resolveRetentionStatus(Arr::except($request->validated(), ['files', 'register_as_vital']));
-        $archive = Archive::create(array_merge(
-            $data,
-            ['created_by' => auth()->id()]
-        ));
+        $validated = $request->validated();
+        $data = $this->resolveRetentionStatus(Arr::except($validated, ['files', 'register_as_vital', 'berkas_id']));
+        $berkas = null;
 
-        if ($request->hasFile('files')) {
-            foreach ($request->file('files') as $uploadedFile) {
-                $originalName = pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME);
-                $extension = $uploadedFile->getClientOriginalExtension();
-                $storedName = now()->format('Ymd_His').'_'.$originalName.($extension ? '.'.$extension : '');
-                $filePath = $uploadedFile->storeAs('archives/'.$archive->id, $storedName);
-                $lastUrutan = $archive->files()->max('urutan');
+        if (! empty($validated['berkas_id'])) {
+            $berkas = ArchiveBerkas::visibleForUser()->findOrFail($validated['berkas_id']);
 
-                $archive->files()->create([
-                    'nama_file' => $uploadedFile->getClientOriginalName(),
-                    'file_path' => $filePath,
-                    'mime_type' => $uploadedFile->getMimeType(),
-                    'file_size' => $uploadedFile->getSize(),
-                    'file_hash' => hash_file('sha256', $uploadedFile->getRealPath()),
-                    'original_name' => $uploadedFile->getClientOriginalName(),
-                    'disk' => config('filesystems.default'),
-                    'is_primary' => $lastUrutan === null,
-                    'urutan' => $lastUrutan !== null ? $lastUrutan + 1 : 0,
-                    'uploaded_by' => auth()->id(),
-                ]);
+            if ($berkas->kategori_arsip !== ($validated['kategori_arsip'] ?? 'biasa')) {
+                throw ValidationException::withMessages(['berkas_id' => 'Kategori arsip harus sama dengan kategori berkas.']);
             }
+
+            // Isi berkas mewarisi identitas wadahnya.
+            $data = array_merge($data, [
+                'kode_klasifikasi' => $berkas->kode_klasifikasi,
+                'kode_unit' => $berkas->kode_unit,
+                'tahun' => $berkas->tahun,
+                'retention_schedule_id' => $berkas->retention_schedule_id,
+                'storage_location_id' => $berkas->storage_location_id,
+                'status' => $berkas->status,
+            ]);
         }
+
+        $kategori = $data['kategori_arsip'] ?? 'biasa';
+        $data['kategori_arsip'] = $kategori;
+
+        $archive = DB::transaction(function () use ($request, $data, $kategori, $berkas) {
+            $archive = Archive::create(array_merge(
+                $data,
+                [
+                    'berkas_id' => $berkas?->id,
+                    'created_by' => auth()->id(),
+                ]
+            ));
+
+            if ($request->hasFile('files')) {
+                foreach ($request->file('files') as $uploadedFile) {
+                    $originalName = pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME);
+                    $extension = $uploadedFile->getClientOriginalExtension();
+                    $storedName = now()->format('Ymd_His').'_'.$originalName.($extension ? '.'.$extension : '');
+                    $filePath = $uploadedFile->storeAs('archives/'.$archive->id, $storedName);
+                    $lastUrutan = $archive->files()->max('urutan');
+
+                    $archive->files()->create([
+                        'nama_file' => $uploadedFile->getClientOriginalName(),
+                        'file_path' => $filePath,
+                        'mime_type' => $uploadedFile->getMimeType(),
+                        'file_size' => $uploadedFile->getSize(),
+                        'file_hash' => hash_file('sha256', $uploadedFile->getRealPath()),
+                        'original_name' => $uploadedFile->getClientOriginalName(),
+                        'disk' => config('filesystems.default'),
+                        'is_primary' => $lastUrutan === null,
+                        'urutan' => $lastUrutan !== null ? $lastUrutan + 1 : 0,
+                        'uploaded_by' => auth()->id(),
+                    ]);
+                }
+            }
+
+            if ($kategori === 'vital') {
+                $this->categoryService->registerVital($archive, $data);
+            }
+
+            if ($kategori === 'terjaga') {
+                $this->categoryService->registerGuarded($archive, $data);
+            }
+
+            return $archive;
+        });
 
         $this->activityLog->log('create', 'archives', $archive, 'Arsip '.$archive->nomor_arsip.' created');
-
-        if ($request->boolean('register_as_vital')) {
-            return redirect()->route('admin.vital-archives.create', ['archive_id' => $archive->id])
-                ->with('success', 'Arsip berhasil ditambahkan. Silakan lengkapi data Arsip Vital.');
-        }
 
         return redirect()->route('admin.archives.index')
             ->with('success', 'Arsip berhasil ditambahkan');
@@ -267,6 +388,8 @@ class ArchiveController extends Controller
 
     public function show(Archive $archive)
     {
+        $this->authorize('view', $archive);
+
         $archive->load([
             'classification', 'unit', 'securityLevel', 'creator', 'verifier',
             'files', 'tags', 'storageLocation', 'retentionSchedule',
@@ -275,12 +398,19 @@ class ArchiveController extends Controller
             'digitizations.creator',
             'locations',
             'vitalRegister',
+            'berkas:id,nomor_berkas,nama_berkas',
         ]);
 
         $user = request()->user();
 
         return Inertia::render('admin/archives/show', [
             'archive' => $archive,
+            'berkasOptions' => $archive->berkas_id
+                ? []
+                : ArchiveBerkas::visibleForUser()
+                    ->where('kode_unit', $archive->kode_unit)
+                    ->orderBy('nomor_berkas')
+                    ->get(['id', 'nomor_berkas', 'nama_berkas']),
             'can' => [
                 'verify' => $user->can('verify', $archive),
                 'approve' => $user->can('approve', $archive),
@@ -292,6 +422,42 @@ class ArchiveController extends Controller
                 'vital_create' => $user->can('vital_archives.create'),
             ],
         ]);
+    }
+
+    public function attachBerkas(Request $request, Archive $archive)
+    {
+        $this->authorize('update', $archive);
+
+        if ($archive->berkas_id) {
+            return back()->with('error', 'Arsip sudah berada dalam berkas.');
+        }
+
+        $validated = $request->validate([
+            'berkas_id' => ['required', 'integer', 'exists:archive_berkas,id'],
+        ]);
+
+        $berkas = ArchiveBerkas::visibleForUser()
+            ->where('kode_unit', $archive->kode_unit)
+            ->findOrFail($validated['berkas_id']);
+
+        if ($berkas->kategori_arsip !== $archive->kategori_arsip) {
+            throw ValidationException::withMessages(['berkas_id' => 'Kategori arsip harus sama dengan kategori berkas.']);
+        }
+
+        $archive->update([
+            'berkas_id' => $berkas->id,
+            'nomor_item' => (int) Archive::withTrashed()->where('berkas_id', $berkas->id)->max('nomor_item') + 1,
+            'kode_klasifikasi' => $berkas->kode_klasifikasi,
+            'kode_unit' => $berkas->kode_unit,
+            'tahun' => $berkas->tahun,
+            'retention_schedule_id' => $berkas->retention_schedule_id,
+            'storage_location_id' => $berkas->storage_location_id,
+            'status' => $berkas->status,
+        ]);
+
+        $this->activityLog->log('update', 'archives', $archive, 'Arsip '.$archive->nomor_arsip.' dimasukkan ke berkas '.$berkas->nomor_berkas);
+
+        return back()->with('success', 'Arsip berhasil dimasukkan ke berkas '.$berkas->nomor_berkas.'.');
     }
 
     public function qrData(Archive $archive)
@@ -314,6 +480,8 @@ class ArchiveController extends Controller
 
     public function edit(Archive $archive)
     {
+        $this->authorize('view', $archive);
+
         return Inertia::render('admin/archives/edit', [
             'archive' => $archive->load('files'),
             'classifications' => ArchiveClassification::where('is_active', true)->get(),

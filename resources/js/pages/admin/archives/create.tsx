@@ -69,6 +69,7 @@ export default function ArchivesCreate({
     const flash = props.flash as Record<string, string> | undefined;
     const permissions = (props.auth as { permissions?: string[] } | undefined)?.permissions ?? [];
     const canCreateVital = permissions.includes('vital_archives.create');
+    const canCreateGuarded = permissions.includes('guarded_archives.create');
 
     const [formData, setFormData] = useState({
         nomor_arsip: '',
@@ -84,9 +85,16 @@ export default function ArchivesCreate({
         satuan: 'berkas',
         keterangan: '',
         status: 'active',
+        kategori_arsip: 'biasa',
+        media_simpan: '',
+        lokasi_simpan_khusus: '',
+        status_hukum: '',
+        jangka_simpan: '',
+        kategori_terjaga: '',
+        dasar_penetapan: '',
         selected_classification_id: '',
-        register_as_vital: '',
     });
+    const [metodePelindungan, setMetodePelindungan] = useState<string[]>([]);
     const [files, setFiles] = useState<File[]>([]);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
@@ -98,6 +106,13 @@ export default function ArchivesCreate({
 
     function updateFields(values: Record<string, string>) {
         setFormData((prev) => ({ ...prev, ...values }));
+    }
+
+    function toggleMetodePelindungan(value: string) {
+        setMetodePelindungan((prev) =>
+            prev.includes(value) ? prev.filter((m) => m !== value) : [...prev, value],
+        );
+        setErrors((prev) => ({ ...prev, metode_pelindungan: '' }));
     }
 
     const matchingJra = useMemo(
@@ -206,6 +221,11 @@ export default function ArchivesCreate({
         for (const [key, value] of Object.entries(formData)) {
             if (key === 'selected_classification_id') continue;
             fd.append(key, String(value));
+        }
+        if (formData.kategori_arsip === 'vital') {
+            for (const metode of metodePelindungan) {
+                fd.append('metode_pelindungan[]', metode);
+            }
         }
         for (const file of renamedFiles) {
             fd.append('files[]', file);
@@ -484,6 +504,156 @@ export default function ArchivesCreate({
                         </div>
                     </CardBox>
 
+                    <CardBox title="Kategori Arsip" subtitle="Biasa, Arsip Vital, atau Arsip Terjaga (KMA 609 Tahun 2024)">
+                        <div className="p-6">
+                            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                                {[
+                                    { value: 'biasa', title: 'Arsip Biasa', desc: 'Arsip dinamis umum. Upload dokumen opsional.' },
+                                    { value: 'vital', title: 'Arsip Vital', desc: 'Wajib upload salinan digital dan data pelindungan.' },
+                                    { value: 'terjaga', title: 'Arsip Terjaga', desc: 'Wajib upload salinan digital dan dasar penetapan.' },
+                                ].map((option) => {
+                                    const disabled = (option.value === 'vital' && !canCreateVital)
+                                        || (option.value === 'terjaga' && !canCreateGuarded);
+                                    return (
+                                        <label
+                                            key={option.value}
+                                            className={`flex cursor-pointer items-start gap-3 rounded-lg border p-5 transition-all ${formData.kategori_arsip === option.value ? 'border-primary bg-lightprimary' : 'border-input hover:border-primary'} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="kategori_arsip"
+                                                value={option.value}
+                                                checked={formData.kategori_arsip === option.value}
+                                                disabled={disabled}
+                                                onChange={(e) => updateField('kategori_arsip', e.target.value)}
+                                                className="accent-primary mt-1 size-4"
+                                            />
+                                            <div>
+                                                <p className="text-sm font-semibold">{option.title}</p>
+                                                <p className="text-muted-foreground mt-1 text-xs leading-relaxed">{option.desc}</p>
+                                            </div>
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                            {errorMsg(errors.kategori_arsip)}
+
+                            {formData.kategori_arsip === 'vital' && (
+                                <div className="mt-6 space-y-5 border-t border-input pt-5">
+                                    <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-2">
+                                        <div className="space-y-2">
+                                            {label('Media Simpan', true)}
+                                            <select
+                                                value={formData.media_simpan}
+                                                onChange={(e) => updateField('media_simpan', e.target.value)}
+                                                className={inputClass(errors.media_simpan)}
+                                            >
+                                                <option value="">Pilih media simpan</option>
+                                                <option value="kertas">Kertas</option>
+                                                <option value="elektronik">Elektronik</option>
+                                                <option value="film">Film</option>
+                                                <option value="foto">Foto</option>
+                                                <option value="peta">Peta</option>
+                                                <option value="lainnya">Lainnya</option>
+                                            </select>
+                                            {errorMsg(errors.media_simpan)}
+                                        </div>
+                                        <div className="space-y-2">
+                                            {label('Lokasi Simpan Khusus')}
+                                            <input
+                                                type="text"
+                                                value={formData.lokasi_simpan_khusus}
+                                                onChange={(e) => updateField('lokasi_simpan_khusus', e.target.value)}
+                                                className={inputClass(errors.lokasi_simpan_khusus)}
+                                                placeholder="Lokasi asli/salinan arsip vital"
+                                            />
+                                            {errorMsg(errors.lokasi_simpan_khusus)}
+                                        </div>
+                                        <div className="space-y-2">
+                                            {label('Status Hukum')}
+                                            <input
+                                                type="text"
+                                                value={formData.status_hukum}
+                                                onChange={(e) => updateField('status_hukum', e.target.value)}
+                                                className={inputClass(errors.status_hukum)}
+                                                placeholder="Contoh: milik negara"
+                                            />
+                                            {errorMsg(errors.status_hukum)}
+                                        </div>
+                                        <div className="space-y-2">
+                                            {label('Jangka Simpan')}
+                                            <input
+                                                type="text"
+                                                value={formData.jangka_simpan}
+                                                onChange={(e) => updateField('jangka_simpan', e.target.value)}
+                                                className={inputClass(errors.jangka_simpan)}
+                                                placeholder="Contoh: permanen"
+                                            />
+                                            {errorMsg(errors.jangka_simpan)}
+                                        </div>
+                                    </div>
+                                    <div className="space-y-2">
+                                        {label('Metode Pelindungan', true)}
+                                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                            {[
+                                                { value: 'duplication', label: 'Duplikasi' },
+                                                { value: 'dispersal', label: 'Dispersal (Penyebaran)' },
+                                                { value: 'digitization', label: 'Digitalisasi/Alih Media' },
+                                                { value: 'insurance', label: 'Asuransi' },
+                                                { value: 'special_storage', label: 'Penyimpanan Khusus' },
+                                            ].map((metode) => (
+                                                <label key={metode.value} className="flex cursor-pointer items-center gap-2 text-sm">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={metodePelindungan.includes(metode.value)}
+                                                        onChange={() => toggleMetodePelindungan(metode.value)}
+                                                        className="accent-primary size-4"
+                                                    />
+                                                    {metode.label}
+                                                </label>
+                                            ))}
+                                        </div>
+                                        {errorMsg(errors.metode_pelindungan)}
+                                    </div>
+                                </div>
+                            )}
+
+                            {formData.kategori_arsip === 'terjaga' && (
+                                <div className="mt-6 space-y-5 border-t border-input pt-5">
+                                    <div className="space-y-2">
+                                        {label('Kategori Arsip Terjaga', true)}
+                                        <select
+                                            value={formData.kategori_terjaga}
+                                            onChange={(e) => updateField('kategori_terjaga', e.target.value)}
+                                            className={inputClass(errors.kategori_terjaga)}
+                                        >
+                                            <option value="">Pilih kategori</option>
+                                            <option value="kependudukan">Kependudukan</option>
+                                            <option value="kewilayahan">Kewilayahan</option>
+                                            <option value="kepulauan">Kepulauan</option>
+                                            <option value="perbatasan">Perbatasan</option>
+                                            <option value="perjanjian_internasional">Perjanjian Internasional</option>
+                                            <option value="kontrak_karya">Kontrak Karya</option>
+                                            <option value="masalah_pemerintahan_strategis">Masalah Pemerintahan Strategis</option>
+                                        </select>
+                                        {errorMsg(errors.kategori_terjaga)}
+                                    </div>
+                                    <div className="space-y-2">
+                                        {label('Dasar Penetapan')}
+                                        <textarea
+                                            value={formData.dasar_penetapan}
+                                            onChange={(e) => updateField('dasar_penetapan', e.target.value)}
+                                            rows={3}
+                                            className="form-control-textarea"
+                                            placeholder="Dasar penetapan arsip terjaga"
+                                        />
+                                        {errorMsg(errors.dasar_penetapan)}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </CardBox>
+
                     <CardBox title="Unit & Keamanan" subtitle="Informasi pengolah dan akses arsip">
                         <div className="p-6">
                             <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-2">
@@ -592,7 +762,7 @@ export default function ArchivesCreate({
                         <div className="p-6">
                             <div className="space-y-3">
                                 <div className="space-y-2">
-                                    {label('File Arsip', true)}
+                                    {label('File Arsip', formData.kategori_arsip !== 'biasa')}
                                     {files.length > 0 && (
                                         <div className="mb-2 space-y-2">
                                             {files.map((file, i) => (
@@ -625,7 +795,13 @@ export default function ArchivesCreate({
                                     </div>
                                 </div>
                                 {errorMsg(errors.files) || errorMsg(errors['files.0'])}
-                                {!files.length && <p className="text-muted-foreground mt-1 text-xs">Wajib melampirkan minimal 1 file</p>}
+                                {!files.length && (
+                                    <p className="text-muted-foreground mt-1 text-xs">
+                                        {formData.kategori_arsip === 'biasa'
+                                            ? 'Opsional untuk arsip biasa. Dapat ditambahkan nanti melalui halaman detail.'
+                                            : 'Wajib melampirkan minimal 1 file untuk Arsip Vital/Terjaga.'}
+                                    </p>
+                                )}
                             </div>
                         </div>
                     </CardBox>
@@ -646,29 +822,6 @@ export default function ArchivesCreate({
                             </div>
                         </div>
                     </CardBox>
-
-                    {canCreateVital && (
-                        <CardBox title="Registrasi Arsip Vital" subtitle="Lanjutkan ke pendaftaran Arsip Vital setelah simpan">
-                            <div className="p-6">
-                                <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-input p-4 transition-all hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-lightprimary">
-                                    <input
-                                        type="checkbox"
-                                        name="register_as_vital"
-                                        checked={formData.register_as_vital === '1'}
-                                        onChange={(e) => updateField('register_as_vital', e.target.checked ? '1' : '')}
-                                        className="accent-primary mt-1 size-4"
-                                    />
-                                    <div>
-                                        <p className="text-sm font-medium">Daftarkan sebagai Arsip Vital</p>
-                                        <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">
-                                            Setelah arsip tersimpan, Anda akan diarahkan ke form registrasi Arsip Vital
-                                            untuk melengkapi data sesuai KMA 609 Tahun 2024.
-                                        </p>
-                                    </div>
-                                </label>
-                            </div>
-                        </CardBox>
-                    )}
 
                     <div className="flex items-center gap-3">
                         <button

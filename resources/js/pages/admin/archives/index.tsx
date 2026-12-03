@@ -35,17 +35,33 @@ interface StorageLocation {
     display_name: string;
 }
 
+interface BerkasRef {
+    id: number;
+    nomor_berkas: string;
+    nama_berkas: string;
+}
+
+interface RetentionRef {
+    retensi_aktif_tahun: number;
+}
+
 interface Archive {
     id: number;
     nomor_arsip: string;
     judul_arsip: string;
     status: string;
     tahun: number;
+    nomor_item: number | null;
+    jumlah_berkas: number | null;
+    satuan: string | null;
+    kategori_arsip: string | null;
     classification: Classification | null;
     unit: Unit | null;
     securityLevel: SecurityLevel | null;
     creator: Creator | null;
     storage_location: StorageLocation | null;
+    berkas: BerkasRef | null;
+    retention_schedule: RetentionRef | null;
 }
 
 interface PaginatedArchives {
@@ -72,11 +88,18 @@ interface Filters {
     status?: string;
     unit?: string;
     tahun?: string;
+    kode_klasifikasi?: string;
+    kategori_arsip?: string;
 }
 
 interface UnitOption {
     kode_unit: string;
     nama_unit: string;
+}
+
+interface ClassificationOption {
+    kode_klasifikasi: string;
+    nama_klasifikasi: string;
 }
 
 const STATUS_OPTIONS = [
@@ -106,18 +129,26 @@ export default function ArchivesIndex({
     filters = {},
     unitsList = [],
     tahunList = [],
+    classificationsList = [],
+    kategoriList = [],
 }: {
     archives: PaginatedArchives;
     stats: Stats;
     filters?: Filters;
     unitsList?: UnitOption[];
     tahunList?: number[];
+    classificationsList?: ClassificationOption[];
+    kategoriList?: string[];
 }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
     const permissions = (props.auth as { permissions?: string[] } | undefined)?.permissions ?? [];
     const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null);
     const [processTarget, setProcessTarget] = useState<{ id: number; name: string; action: string } | null>(null);
+
+    const activeFilterQuery = new URLSearchParams(
+        Object.entries(filters).filter(([, value]) => value) as [string, string][],
+    ).toString();
 
     function applyFilter(key: string, value: string) {
         router.get('/admin/archives', { ...filters, [key]: value || undefined, page: 1 }, { preserveState: true, replace: true });
@@ -188,13 +219,31 @@ export default function ArchivesIndex({
                                     <p className="text-muted-foreground mt-0.5 text-xs">Kelola seluruh arsip dinamis — KMA 808/2024</p>
                                 </div>
                             </div>
-                            <Link
-                                href="/admin/archives/create"
-                                className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all"
-                            >
-                                <Plus className="size-4" />
-                                Tambah Arsip
-                            </Link>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <a
+                                    href={`/admin/archives/semua/cetak${activeFilterQuery ? `?${activeFilterQuery}` : ''}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="border-input hover:bg-muted inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-all"
+                                >
+                                    <FileText className="size-4" />
+                                    Cetak
+                                </a>
+                                <a
+                                    href={`/admin/archives/export${activeFilterQuery ? `?${activeFilterQuery}` : ''}`}
+                                    className="border-input hover:bg-muted inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-all"
+                                >
+                                    <FileText className="size-4" />
+                                    Excel
+                                </a>
+                                <Link
+                                    href="/admin/archives/create"
+                                    className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all"
+                                >
+                                    <Plus className="size-4" />
+                                    Tambah Arsip
+                                </Link>
+                            </div>
                         </div>
                     </div>
                 </CardBox>
@@ -301,6 +350,30 @@ export default function ArchivesIndex({
                                     </option>
                                 ))}
                             </select>
+                            <select
+                                value={filters?.kode_klasifikasi ?? ''}
+                                onChange={(e) => applyFilter('kode_klasifikasi', e.target.value)}
+                                className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-56 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                            >
+                                <option value="">Semua Klasifikasi</option>
+                                {classificationsList.map((c) => (
+                                    <option key={c.kode_klasifikasi} value={c.kode_klasifikasi}>
+                                        {c.kode_klasifikasi} — {c.nama_klasifikasi}
+                                    </option>
+                                ))}
+                            </select>
+                            <select
+                                value={filters?.kategori_arsip ?? ''}
+                                onChange={(e) => applyFilter('kategori_arsip', e.target.value)}
+                                className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-44 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                            >
+                                <option value="">Semua Kategori</option>
+                                {kategoriList.map((k) => (
+                                    <option key={k} value={k}>
+                                        {k.charAt(0).toUpperCase() + k.slice(1)}
+                                    </option>
+                                ))}
+                            </select>
                         </div>
 
                         {archives.data.length > 0 ? (
@@ -311,15 +384,27 @@ export default function ArchivesIndex({
                                             <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wider uppercase">
                                                 Nomor Arsip
                                             </th>
+                                            <th className="text-muted-foreground hidden px-4 py-3 text-xs font-semibold tracking-wider uppercase xl:table-cell">
+                                                Nomor Berkas
+                                            </th>
                                             <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wider uppercase">
                                                 Judul Arsip
                                             </th>
                                             <th className="text-muted-foreground hidden px-4 py-3 text-xs font-semibold tracking-wider uppercase lg:table-cell">
                                                 Klasifikasi
                                             </th>
+                                            <th className="text-muted-foreground hidden px-4 py-3 text-xs font-semibold tracking-wider uppercase lg:table-cell">
+                                                No. Item
+                                            </th>
                                             <th className="text-muted-foreground hidden px-4 py-3 text-xs font-semibold tracking-wider uppercase xl:table-cell">Unit</th>
                                             <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wider uppercase">
                                                 Tahun
+                                            </th>
+                                            <th className="text-muted-foreground hidden px-4 py-3 text-xs font-semibold tracking-wider uppercase xl:table-cell">
+                                                Akhir Retensi
+                                            </th>
+                                            <th className="text-muted-foreground hidden px-4 py-3 text-xs font-semibold tracking-wider uppercase xl:table-cell">
+                                                Jumlah
                                             </th>
                                             <th className="text-muted-foreground hidden px-4 py-3 text-xs font-semibold tracking-wider uppercase xl:table-cell">
                                                 Lokasi
@@ -353,6 +438,9 @@ export default function ArchivesIndex({
                                                             {archive.nomor_arsip}
                                                         </code>
                                                     </td>
+                                                    <td className="text-muted-foreground hidden px-4 py-3 font-mono text-xs xl:table-cell">
+                                                        {archive.berkas?.nomor_berkas ?? '-'}
+                                                    </td>
                                                     <td className="px-4 py-3">
                                                         <Link
                                                             href={`/admin/archives/${archive.id}`}
@@ -364,8 +452,15 @@ export default function ArchivesIndex({
                                                     <td className="text-muted-foreground hidden px-4 py-3 lg:table-cell">
                                                         {archive.classification?.nama_klasifikasi ?? '-'}
                                                     </td>
+                                                    <td className="text-muted-foreground hidden px-4 py-3 lg:table-cell">{archive.nomor_item ?? '-'}</td>
                                                     <td className="text-muted-foreground hidden px-4 py-3 xl:table-cell">{archive.unit?.nama_unit ?? '-'}</td>
                                                     <td className="text-muted-foreground px-4 py-3">{archive.tahun}</td>
+                                                    <td className="text-muted-foreground hidden px-4 py-3 xl:table-cell">
+                                                        {archive.retention_schedule ? archive.tahun + archive.retention_schedule.retensi_aktif_tahun : '-'}
+                                                    </td>
+                                                    <td className="text-muted-foreground hidden px-4 py-3 xl:table-cell">
+                                                        {archive.jumlah_berkas ? `${archive.jumlah_berkas} ${archive.satuan ?? ''}`.trim() : '-'}
+                                                    </td>
                                                     <td className="text-muted-foreground hidden px-4 py-3 xl:table-cell">
                                                         {archive.storage_location ? (
                                                             <span className="inline-flex items-center gap-1 text-xs">

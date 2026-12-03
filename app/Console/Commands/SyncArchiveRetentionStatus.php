@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\ArchiveStatus;
 use App\Models\Archive;
+use App\Services\NotificationService;
 use Illuminate\Console\Command;
 
 class SyncArchiveRetentionStatus extends Command
@@ -11,6 +12,11 @@ class SyncArchiveRetentionStatus extends Command
     protected $signature = 'archives:sync-retention';
 
     protected $description = 'Sinkronkan status arsip aktif/inaktif sesuai masa retensi aktif';
+
+    public function __construct(private readonly NotificationService $notification)
+    {
+        parent::__construct();
+    }
 
     public function handle(): int
     {
@@ -28,6 +34,10 @@ class SyncArchiveRetentionStatus extends Command
                     if ($status !== null && $status !== $archive->status) {
                         $archive->update(['status' => $status]);
                         $changed++;
+
+                        if ($status === ArchiveStatus::Inactive) {
+                            $this->notification->archiveRetentionExpired($archive);
+                        }
                     }
                 }
             });

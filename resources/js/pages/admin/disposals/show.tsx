@@ -11,6 +11,7 @@ import {
     CheckCircle2,
     FileText,
     Flame,
+    Printer,
     Send,
     SendHorizontal,
     ThumbsUp,
@@ -299,6 +300,15 @@ export default function DisposalShow({ disposal }: { disposal: DisposalDetail })
                                                 </div>
                                             )}
                                         </dl>
+                                        <a
+                                            href={`/admin/disposals/${disposal.id}/cetak-berita-acara`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="bg-primary text-primary-foreground hover:bg-primary/90 mt-3 inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium"
+                                        >
+                                            <Printer className="size-3.5" />
+                                            Cetak Berita Acara
+                                        </a>
                                     </div>
                                 )}
                                 {disposal.transfer_report && (
@@ -330,6 +340,15 @@ export default function DisposalShow({ disposal }: { disposal: DisposalDetail })
                                                 </div>
                                             )}
                                         </dl>
+                                        <a
+                                            href={`/admin/disposals/${disposal.id}/cetak-berita-acara`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="bg-primary text-primary-foreground hover:bg-primary/90 mt-3 inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium"
+                                        >
+                                            <Printer className="size-3.5" />
+                                            Cetak Berita Acara
+                                        </a>
                                     </div>
                                 )}
                             </CardBox>

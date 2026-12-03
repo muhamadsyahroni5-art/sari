@@ -108,6 +108,19 @@ class NotificationService
         }
     }
 
+    public function archiveRetentionExpired(Archive $archive): void
+    {
+        $users = User::where('kode_unit', $archive->kode_unit)->get();
+
+        $this->sendToUsers(
+            $users,
+            'archive.retention_expired',
+            "Masa retensi aktif arsip \"{$archive->judul}\" telah habis dan siap dipindahkan ke arsip inaktif.",
+            '/admin/inaktif-transfers/create',
+            'archive',
+        );
+    }
+
     public function borrowRequested(ArchiveBorrow $borrow): void
     {
         $archiveTitle = $borrow->archive?->judul ?? 'Arsip';

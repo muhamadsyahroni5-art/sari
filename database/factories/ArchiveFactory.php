@@ -21,7 +21,8 @@ class ArchiveFactory extends Factory
         $classification = ArchiveClassification::where('is_active', true)->inRandomOrder()->first()
             ?? ArchiveClassification::factory()->create();
         $unit = Unit::where('status', 'aktif')->inRandomOrder()->first();
-        $securityLevel = SecurityLevel::where('is_active', true)->inRandomOrder()->first()
+        $securityLevel = SecurityLevel::where('kode_keamanan', 'SK-TB')->first()
+            ?? SecurityLevel::where('is_active', true)->inRandomOrder()->first()
             ?? SecurityLevel::factory()->create();
 
         return [

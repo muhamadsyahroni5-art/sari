@@ -70,6 +70,15 @@ export default function DigitizationReport({ digitization }: { digitization: Dig
                         <Printer className="size-4" />
                         Cetak
                     </button>
+                    <a
+                        href={`/admin/digitizations/${digitization.id}/berita-acara`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="border-input hover:bg-muted inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium"
+                    >
+                        <FileText className="size-4" />
+                        Unduh PDF
+                    </a>
                 </div>
 
                 <style>{`@media print { .no-print { display: none !important; } body { font-size: 12pt; } }`}</style>

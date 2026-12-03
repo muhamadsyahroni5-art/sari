@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>{{ $status === 'aktif' ? 'Daftar Arsip Aktif' : 'Daftar Arsip Inaktif' }}</title>
+    <title>{{ match ($status) { 'aktif' => 'Daftar Arsip Aktif', 'inaktif' => 'Daftar Arsip Inaktif', default => 'Daftar Arsip' } }}</title>
     <style>
         @page { margin: 12mm; }
         body { font-family: 'DejaVu Sans', sans-serif; font-size: 9pt; }
@@ -17,7 +17,7 @@
 </head>
 <body>
     <h2>KANTOR KEMENTERIAN AGAMA KABUPATEN LEBAK</h2>
-    <h4>{{ $status === 'aktif' ? 'DAFTAR ARSIP AKTIF' : 'DAFTAR ARSIP INAKTIF' }}</h4>
+    <h4>{{ match ($status) { 'aktif' => 'DAFTAR ARSIP AKTIF', 'inaktif' => 'DAFTAR ARSIP INAKTIF', default => 'DAFTAR ARSIP' } }}</h4>
 
     @if ($unitName || $tahun)
         <p class="header-info">
