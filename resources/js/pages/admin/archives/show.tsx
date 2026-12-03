@@ -632,11 +632,6 @@ export default function ArchivesShow({ archive, can, berkasOptions }: { archive:
                                         </button>
                                     </div>
                                 )}
-                                {can.update && (
-                                    <Link href="/admin/berkas/create" className="text-primary inline-block text-xs font-medium hover:underline">
-                                        + Buat berkas baru
-                                    </Link>
-                                )}
                             </div>
                         )}
                     </div>

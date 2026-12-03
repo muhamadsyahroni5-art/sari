@@ -11,7 +11,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { AlertTriangle, Check, CheckCircle2, Clock, Eye, FileArchive, FileText, MapPin, MoreVertical, Pencil, Play, Plus, Search, ShieldCheck, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Clock, Eye, FileArchive, FileText, MapPin, MoreVertical, Pencil, Play, Search, ShieldCheck, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -90,6 +90,7 @@ interface Filters {
     tahun?: string;
     kode_klasifikasi?: string;
     kategori_arsip?: string;
+    tanpa_berkas?: string;
 }
 
 interface UnitOption {
@@ -236,13 +237,7 @@ export default function ArchivesIndex({
                                     <FileText className="size-4" />
                                     Excel
                                 </a>
-                                <Link
-                                    href="/admin/archives/create"
-                                    className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all"
-                                >
-                                    <Plus className="size-4" />
-                                    Tambah Arsip
-                                </Link>
+
                             </div>
                         </div>
                     </div>
@@ -373,6 +368,14 @@ export default function ArchivesIndex({
                                         {k.charAt(0).toUpperCase() + k.slice(1)}
                                     </option>
                                 ))}
+                            </select>
+                            <select
+                                value={filters?.tanpa_berkas ?? ''}
+                                onChange={(e) => applyFilter('tanpa_berkas', e.target.value)}
+                                className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-48 rounded-lg border px-3 py-2 text-base transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                            >
+                                <option value="">Semua Pemberkasan</option>
+                                <option value="1">Belum dalam Berkas</option>
                             </select>
                         </div>
 
@@ -574,9 +577,7 @@ export default function ArchivesIndex({
                                 <EmptyState
                                     icon={() => <FileArchive className="text-muted-foreground/50 size-10" />}
                                     title="Belum ada arsip"
-                                    description="Belum ada data arsip. Tambahkan arsip baru untuk memulai."
-                                    actionLabel="Tambah Arsip"
-                                    actionHref="/admin/archives/create"
+                                    description="Belum ada data arsip. Arsip dibuat melalui fitur pemberkasan di menu Daftar Berkas."
                                 />
                             </div>
                         )}
@@ -597,6 +598,9 @@ export default function ArchivesIndex({
                                     if (filters?.status) params.set('status', filters.status);
                                     if (filters?.unit) params.set('unit', filters.unit);
                                     if (filters?.tahun) params.set('tahun', filters.tahun);
+                                    if (filters?.kode_klasifikasi) params.set('kode_klasifikasi', filters.kode_klasifikasi);
+                                    if (filters?.kategori_arsip) params.set('kategori_arsip', filters.kategori_arsip);
+                                    if (filters?.tanpa_berkas) params.set('tanpa_berkas', filters.tanpa_berkas);
                                     return (
                                         <Link
                                             key={page}

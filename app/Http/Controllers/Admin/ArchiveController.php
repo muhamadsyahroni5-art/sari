@@ -16,6 +16,7 @@ use App\Models\StorageLocation;
 use App\Models\Unit;
 use App\Services\ActivityLogService;
 use App\Services\ArchiveCategoryService;
+use App\Services\ArchivePemberkasanService;
 use App\Services\NotificationService;
 use chillerlan\QRCode\Output\QRGdImagePNG;
 use chillerlan\QRCode\QRCode;
@@ -39,6 +40,7 @@ class ArchiveController extends Controller
         private readonly ActivityLogService $activityLog,
         private readonly NotificationService $notification,
         private readonly ArchiveCategoryService $categoryService,
+        private readonly ArchivePemberkasanService $pemberkasan,
     ) {}
 
     public function generateNumber()
@@ -73,7 +75,7 @@ class ArchiveController extends Controller
 
         return Inertia::render('admin/archives/index', [
             'archives' => $archives,
-            'filters' => request()->only(['search', 'status', 'unit', 'tahun', 'kode_klasifikasi', 'kategori_arsip']),
+            'filters' => request()->only(['search', 'status', 'unit', 'tahun', 'kode_klasifikasi', 'kategori_arsip', 'tanpa_berkas']),
             'stats' => $this->archiveStats(),
             'unitsList' => Unit::where('status', 'aktif')->orderBy('nama_unit')->get(['kode_unit', 'nama_unit']),
             'tahunList' => Archive::visibleForUser()->select('tahun')->distinct()->orderBy('tahun', 'desc')->pluck('tahun'),
@@ -125,6 +127,10 @@ class ArchiveController extends Controller
 
         if ($kategori = request('kategori_arsip')) {
             $query->where('kategori_arsip', $kategori);
+        }
+
+        if (request()->boolean('tanpa_berkas')) {
+            $query->whereNull('berkas_id');
         }
 
         return $query;
@@ -284,55 +290,38 @@ class ArchiveController extends Controller
 
     public function create()
     {
-        $user = auth()->user();
-
-        return Inertia::render('admin/archives/create', [
-            'classifications' => ArchiveClassification::where('is_active', true)->get(),
-            'securityLevels' => SecurityLevel::where('is_active', true)->get(),
-            'units' => Unit::where('status', 'aktif')->get(),
-            'storageLocations' => StorageLocation::orderBy('ruang')->get(),
-            'retentionSchedules' => RetentionSchedule::with('classification')->where('is_active', true)->get(),
-            'berkasList' => ArchiveBerkas::visibleForUser()
-                ->select(['id', 'nomor_berkas', 'nama_berkas', 'kode_klasifikasi', 'kode_unit', 'tahun', 'security_level_id', 'storage_location_id', 'retention_schedule_id', 'kategori_arsip'])
-                ->orderBy('nomor_berkas')
-                ->get(),
-            'userUnit' => $user->kode_unit,
-            'canChangeUnit' => $user->can('archives.verify'),
-        ]);
+        return redirect()->route('admin.berkas.create')
+            ->with('success', 'Pembuatan arsip dilakukan melalui berkas. Buat berkas terlebih dahulu, lalu tambahkan isi berkas.');
     }
 
     public function store(StoreArchiveRequest $request)
     {
         $validated = $request->validated();
         $data = $this->resolveRetentionStatus(Arr::except($validated, ['files', 'register_as_vital', 'berkas_id']));
-        $berkas = null;
+        $kategori = $data['kategori_arsip'] ?? null;
 
-        if (! empty($validated['berkas_id'])) {
-            $berkas = ArchiveBerkas::visibleForUser()->findOrFail($validated['berkas_id']);
+        $archive = DB::transaction(function () use ($request, $validated, $data, $kategori) {
+            $berkas = $this->resolveBerkas($validated['berkas_id'] ?? null, $data, $kategori);
+            $kategori = $berkas->kategori_arsip;
 
-            if ($berkas->kategori_arsip !== ($validated['kategori_arsip'] ?? 'biasa')) {
-                throw ValidationException::withMessages(['berkas_id' => 'Kategori arsip harus sama dengan kategori berkas.']);
-            }
-
-            // Isi berkas mewarisi identitas wadahnya.
             $data = array_merge($data, [
+                'kategori_arsip' => $kategori,
                 'kode_klasifikasi' => $berkas->kode_klasifikasi,
                 'kode_unit' => $berkas->kode_unit,
                 'tahun' => $berkas->tahun,
                 'retention_schedule_id' => $berkas->retention_schedule_id,
-                'storage_location_id' => $berkas->storage_location_id,
-                'status' => $berkas->status,
+                'storage_location_id' => $berkas->storage_location_id ?? $data['storage_location_id'],
             ]);
-        }
 
-        $kategori = $data['kategori_arsip'] ?? 'biasa';
-        $data['kategori_arsip'] = $kategori;
+            if (! empty($validated['berkas_id'])) {
+                // Isi berkas mewarisi status wadahnya saat ditautkan ke berkas yang sudah ada.
+                $data['status'] = $berkas->status;
+            }
 
-        $archive = DB::transaction(function () use ($request, $data, $kategori, $berkas) {
             $archive = Archive::create(array_merge(
                 $data,
                 [
-                    'berkas_id' => $berkas?->id,
+                    'berkas_id' => $berkas->id,
                     'created_by' => auth()->id(),
                 ]
             ));
@@ -375,6 +364,24 @@ class ArchiveController extends Controller
 
         return redirect()->route('admin.archives.index')
             ->with('success', 'Arsip berhasil ditambahkan');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function resolveBerkas(?int $berkasId, array $data, ?string $kategori): ArchiveBerkas
+    {
+        if ($berkasId) {
+            $berkas = ArchiveBerkas::visibleForUser()->findOrFail($berkasId);
+
+            if ($kategori !== null && $berkas->kategori_arsip !== $kategori) {
+                throw ValidationException::withMessages(['berkas_id' => 'Kategori arsip harus sama dengan kategori berkas.']);
+            }
+
+            return $berkas;
+        }
+
+        return $this->pemberkasan->createFromArchiveData($data, auth()->id());
     }
 
     public function publicShow(Archive $archive)

@@ -404,6 +404,7 @@ test('outgoing-letter can be stored and archived directly', function () {
     $archive = Archive::findOrFail($letter->archive_id);
     expect($archive->retention_schedule_id)->toBe($schedule->id);
     expect($archive->judul_arsip)->toBe('Perihal Langsung Arsip Keluar');
+    expect($archive->berkas_id)->not->toBeNull();
 });
 
 test('outgoing-letter store validates required fields', function () {

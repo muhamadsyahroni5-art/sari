@@ -16,7 +16,6 @@ import {
     MapPin,
     MoreVertical,
     Pencil,
-    Plus,
     Printer,
     Search,
     ShieldCheck,
@@ -196,13 +195,7 @@ export default function ArchivesInaktif({
                                     <p className="text-muted-foreground mt-0.5 text-xs">Daftar arsip dengan status inaktif</p>
                                 </div>
                             </div>
-                            <Link
-                                href="/admin/archives/create"
-                                className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all"
-                            >
-                                <Plus className="size-4" />
-                                Tambah Arsip
-                            </Link>
+
                         </div>
                     </div>
                 </CardBox>
@@ -447,9 +440,7 @@ export default function ArchivesInaktif({
                                 <EmptyState
                                     icon={() => <AlertTriangle className="text-muted-foreground/50 size-10" />}
                                     title="Belum ada arsip inaktif"
-                                    description="Belum ada data arsip inaktif."
-                                    actionLabel="Tambah Arsip"
-                                    actionHref="/admin/archives/create"
+                                    description="Belum ada data arsip inaktif. Arsip dibuat melalui fitur pemberkasan di menu Daftar Berkas."
                                 />
                             </div>
                         )}

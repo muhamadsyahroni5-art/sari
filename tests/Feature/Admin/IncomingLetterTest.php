@@ -248,6 +248,26 @@ test('incoming letter can be stored and archived directly', function () {
     $archive = Archive::findOrFail($letter->archive_id);
     expect($archive->retention_schedule_id)->toBe($schedule->id);
     expect($archive->judul_arsip)->toBe('Perihal Langsung Arsip');
+    expect($archive->berkas_id)->not->toBeNull();
+});
+
+test('incoming letters with same pemberkasan identity use the same berkas', function () {
+    $first = makeIncomingLetter(['perihal' => 'Surat Pertama', 'status' => LetterStatus::Verified->value]);
+    $second = makeIncomingLetter(['perihal' => 'Surat Kedua', 'status' => LetterStatus::Verified->value]);
+
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.incoming-letters.archive', $first))
+        ->assertRedirect();
+
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.incoming-letters.archive', $second))
+        ->assertRedirect();
+
+    $firstArchive = Archive::findOrFail($first->fresh()->archive_id);
+    $secondArchive = Archive::findOrFail($second->fresh()->archive_id);
+
+    expect($firstArchive->berkas_id)->not->toBeNull();
+    expect($secondArchive->berkas_id)->toBe($firstArchive->berkas_id);
 });
 
 test('incoming letter can be stored by petugas_pengolah', function () {

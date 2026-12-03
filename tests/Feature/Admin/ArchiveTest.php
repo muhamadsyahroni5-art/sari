@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Archive;
+use App\Models\ArchiveBerkas;
 use App\Models\ArchiveClassification;
 use App\Models\GuardedArchive;
 use App\Models\RetentionSchedule;
@@ -24,14 +25,56 @@ test('index shows archives', function () {
     );
 });
 
-test('create form accessible', function () {
+test('archives can be filtered by those without berkas', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->first();
+    $securityLevel = SecurityLevel::first();
+    $berkas = ArchiveBerkas::create([
+        'nomor_berkas' => 'B/BA/2026/999',
+        'nomor_urut' => 999,
+        'kode_klasifikasi' => 'BA',
+        'nama_berkas' => 'Berkas Filter',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $securityLevel->id,
+        'kategori_arsip' => 'biasa',
+        'status' => 'active',
+    ]);
+
+    Archive::create([
+        'berkas_id' => $berkas->id,
+        'nomor_arsip' => 'BA/2026/WITH-BERKAS',
+        'kode_klasifikasi' => 'BA',
+        'judul_arsip' => 'Arsip Sudah Dalam Berkas',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $securityLevel->id,
+    ]);
+
+    $withoutBerkas = Archive::create([
+        'nomor_arsip' => 'BA/2026/WITHOUT-BERKAS',
+        'kode_klasifikasi' => 'BA',
+        'judul_arsip' => 'Arsip Tanpa Berkas',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $securityLevel->id,
+    ]);
+
+    $response = $this->actingAs($user)->get(route('admin.archives.index', ['tanpa_berkas' => 1]));
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('admin/archives/index')
+        ->has('archives.data', 1)
+        ->where('archives.data.0.id', $withoutBerkas->id)
+    );
+});
+
+test('create archive redirects to berkas create', function () {
     $user = User::where('email', 'superadmin@siadi.test')->first();
 
     $response = $this->actingAs($user)->get(route('admin.archives.create'));
 
-    $response->assertOk();
-    $response->assertInertia(fn (Assert $page) => $page->component('admin/archives/create')
-    );
+    $response->assertRedirect(route('admin.berkas.create'));
 });
 
 test('archive can be stored', function () {
@@ -60,6 +103,43 @@ test('archive can be stored', function () {
         'tahun' => 2026,
         'judul_arsip' => 'Arsip Test Siadi',
     ]);
+});
+
+test('archive attached to existing berkas inherits its category', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->first();
+    $securityLevel = SecurityLevel::first();
+    $location = StorageLocation::factory()->create();
+    $berkas = ArchiveBerkas::create([
+        'nomor_berkas' => 'B/BA/2026/998',
+        'nomor_urut' => 998,
+        'kode_klasifikasi' => 'BA',
+        'nama_berkas' => 'Berkas Vital',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $securityLevel->id,
+        'storage_location_id' => $location->id,
+        'kategori_arsip' => 'vital',
+        'status' => 'active',
+    ]);
+
+    $response = $this->actingAs($user)->post(route('admin.archives.store'), [
+        'nomor_arsip' => 'BA/2026/INHERIT-VITAL',
+        'berkas_id' => $berkas->id,
+        'kode_klasifikasi' => 'BA',
+        'judul_arsip' => 'Arsip Ikut Kategori Berkas',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $securityLevel->id,
+        'storage_location_id' => $location->id,
+        'jumlah_berkas' => 1,
+        'satuan' => 'berkas',
+    ]);
+
+    $response->assertRedirect(route('admin.archives.index'));
+
+    $archive = Archive::where('nomor_arsip', 'BA/2026/INHERIT-VITAL')->firstOrFail();
+    $this->assertSame($berkas->id, $archive->berkas_id);
+    $this->assertSame('vital', $archive->kategori_arsip);
 });
 
 test('archive can be shown', function () {

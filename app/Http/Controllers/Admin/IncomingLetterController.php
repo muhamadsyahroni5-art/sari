@@ -16,6 +16,7 @@ use App\Models\RetentionSchedule;
 use App\Models\SecurityLevel;
 use App\Models\Unit;
 use App\Services\ActivityLogService;
+use App\Services\ArchivePemberkasanService;
 use App\Services\NotificationService;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -35,6 +36,7 @@ class IncomingLetterController extends Controller
     public function __construct(
         private readonly ActivityLogService $activityLog,
         private readonly NotificationService $notification,
+        private readonly ArchivePemberkasanService $pemberkasan,
     ) {}
 
     private function defaultPerihal(?string $isiRingkas): string
@@ -305,20 +307,31 @@ class IncomingLetterController extends Controller
                 ->first()
             : null;
 
-        $archive = Archive::create([
+        $status = $schedule?->statusForYear($tahun)?->value ?? ArchiveStatus::Active->value;
+
+        $archiveData = [
             'kode_klasifikasi' => $incomingLetter->kode_klasifikasi,
             'judul_arsip' => $incomingLetter->perihal,
             'uraian' => $incomingLetter->isi_ringkas,
             'tahun' => $tahun,
             'kode_unit' => $incomingLetter->kode_unit_tujuan,
             'security_level_id' => SecurityLevel::idForLetter($incomingLetter->tingkat_keamanan),
-            'status' => $schedule?->statusForYear($tahun) ?? ArchiveStatus::Active,
+            'status' => $status,
             'retention_schedule_id' => $schedule?->id,
+            'kategori_arsip' => 'biasa',
             'jumlah_berkas' => 1,
             'satuan' => 'berkas',
             'keterangan' => 'Arsip dari surat masuk '.$incomingLetter->nomor_agenda,
             'created_by' => auth()->id(),
-        ]);
+        ];
+
+        $berkas = $this->pemberkasan->findOrCreateFromLetterData($archiveData, auth()->id());
+
+        $archive = Archive::create(array_merge($archiveData, [
+            'berkas_id' => $berkas->id,
+            'storage_location_id' => $berkas->storage_location_id,
+            'retention_schedule_id' => $berkas->retention_schedule_id ?? $schedule?->id,
+        ]));
 
         $incomingLetter->loadMissing('files');
 

@@ -14,6 +14,7 @@ use App\Models\RetentionSchedule;
 use App\Models\SecurityLevel;
 use App\Models\Unit;
 use App\Services\ActivityLogService;
+use App\Services\ArchivePemberkasanService;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Http\Request;
@@ -29,6 +30,7 @@ class OutgoingLetterController extends Controller
 {
     public function __construct(
         private readonly ActivityLogService $activityLog,
+        private readonly ArchivePemberkasanService $pemberkasan,
     ) {}
 
     private function defaultPerihal(?string $isiSurat): string
@@ -355,20 +357,31 @@ class OutgoingLetterController extends Controller
                 ->first()
             : null;
 
-        $archive = Archive::create([
+        $status = $schedule?->statusForYear($tahun)?->value ?? ArchiveStatus::Active->value;
+
+        $archiveData = [
             'kode_klasifikasi' => $outgoingLetter->kode_klasifikasi,
             'judul_arsip' => $outgoingLetter->perihal,
             'uraian' => $outgoingLetter->isi_surat,
             'tahun' => $tahun,
             'kode_unit' => $outgoingLetter->kode_unit_pengirim,
             'security_level_id' => SecurityLevel::idForLetter($outgoingLetter->tingkat_keamanan),
-            'status' => $schedule?->statusForYear($tahun) ?? ArchiveStatus::Active,
+            'status' => $status,
             'retention_schedule_id' => $schedule?->id,
+            'kategori_arsip' => 'biasa',
             'jumlah_berkas' => 1,
             'satuan' => 'berkas',
             'keterangan' => 'Arsip dari surat keluar '.$outgoingLetter->nomor_agenda,
             'created_by' => auth()->id(),
-        ]);
+        ];
+
+        $berkas = $this->pemberkasan->findOrCreateFromLetterData($archiveData, auth()->id());
+
+        $archive = Archive::create(array_merge($archiveData, [
+            'berkas_id' => $berkas->id,
+            'storage_location_id' => $berkas->storage_location_id,
+            'retention_schedule_id' => $berkas->retention_schedule_id ?? $schedule?->id,
+        ]));
 
         $outgoingLetter->loadMissing('files');
 
