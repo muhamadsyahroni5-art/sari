@@ -5,7 +5,7 @@
             "type": "local",
             "enabled": true,
             "command": [
-                "C:\\laragon\\bin\\php\\php-8.5.11-nts-Win32-vs17-x64\\php.exe",
+                "/usr/bin/php",
                 "artisan",
                 "boost:mcp"
             ]

@@ -147,6 +147,33 @@ storage/app -> /data/sari-data/      (symlink)
 public/storage -> storage/app/public  (symlink)
 ```
 
+> **Penting:** yang di-symlink adalah `storage/app`, **bukan** folder `storage`.
+> `ln -s /data/sari-data storage` salah — akibatnya `storage/app/public` menjadi
+> `/data/sari-data/app/public` (tidak ada) dan file upload tidak terbaca.
+
+### Verifikasi symlink
+
+```bash
+readlink -f /var/www/sari/storage/app      # harus: /data/sari-data
+readlink -f /var/www/sari/public/storage   # harus: /data/sari-data/public
+php artisan tinker --execute 'echo Storage::disk("public")->path("");'
+curl -I https://arsip.kemenaglebak.com/storage/uploads/settings/app_logo.webp  # harus 200
+```
+
+### Jika symlink rusak setelah deploy ulang
+
+Deploy yang menimpa folder project akan menghapus symlink `storage/app`.
+Pastikan `storage/app` hanya symlink (bukan folder berisi data), lalu buat ulang:
+
+```bash
+cd /var/www/sari
+rm -rf storage/app
+ln -s /data/sari-data storage/app
+php artisan storage:link
+sudo chown -R www-data:www-data storage /data/sari-data
+sudo chmod -R 775 storage /data/sari-data
+```
+
 ---
 
 ## 7. Database
@@ -346,8 +373,9 @@ sudo nginx -t
 curl -I https://arsip.kemenaglebak.com
 
 # Cek symlink storage
+readlink -f /var/www/sari/storage/app      # harus: /data/sari-data
+readlink -f /var/www/sari/public/storage   # harus: /data/sari-data/public
 ls -la /var/www/sari/storage
-ls -la /var/www/sari/public/storage
 
 # Cek Queue Worker
 sudo supervisorctl status
