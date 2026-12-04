@@ -54,12 +54,15 @@ test('form tambah berkas dapat diakses', function () {
 });
 
 test('berkas dapat disimpan dengan nomor otomatis', function () {
+    $location = StorageLocation::factory()->create();
+
     $response = $this->actingAs($this->user)->post(route('admin.berkas.store'), [
         'kode_klasifikasi' => 'BA',
         'nama_berkas' => 'Berkas Baru',
         'tahun' => 2026,
         'kode_unit' => 'UK-001',
         'security_level_id' => $this->securityLevel->id,
+        'storage_location_id' => $location->id,
         'kategori_arsip' => 'biasa',
         'status' => 'active',
     ]);
@@ -68,6 +71,30 @@ test('berkas dapat disimpan dengan nomor otomatis', function () {
 
     $response->assertRedirect(route('admin.berkas.show', $berkas));
     $this->assertSame('B/BA/2026/001', $berkas->nomor_berkas);
+});
+
+test('berkas aktif wajib memiliki lokasi simpan', function () {
+    $this->actingAs($this->user)->post(route('admin.berkas.store'), [
+        'kode_klasifikasi' => 'BA',
+        'nama_berkas' => 'Berkas Tanpa Lokasi',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $this->securityLevel->id,
+        'kategori_arsip' => 'biasa',
+        'status' => 'active',
+    ])->assertSessionHasErrors('storage_location_id');
+});
+
+test('berkas draft boleh belum memiliki lokasi simpan', function () {
+    $this->actingAs($this->user)->post(route('admin.berkas.store'), [
+        'kode_klasifikasi' => 'BA',
+        'nama_berkas' => 'Berkas Draft',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $this->securityLevel->id,
+        'kategori_arsip' => 'biasa',
+        'status' => 'draft',
+    ])->assertSessionHasNoErrors();
 });
 
 test('isi berkas dapat ditambahkan tanpa file untuk arsip biasa', function () {
@@ -167,7 +194,7 @@ test('daftar berkas dan daftar isi berkas dapat dicetak', function () {
 });
 
 test('label berkas dapat dicetak', function () {
-    $berkas = makeBerkas(['nomor_boks' => 'BOX-01']);
+    $berkas = makeBerkas(['storage_location_id' => StorageLocation::factory()->create()->id]);
 
     $this->actingAs($this->user)
         ->get(route('admin.berkas.label', $berkas))
@@ -268,6 +295,7 @@ test('identitas berkas terkunci setelah berkas memiliki isi', function () {
         'tahun' => 2020,
         'kode_unit' => 'UK-002',
         'security_level_id' => $this->securityLevel->id,
+        'storage_location_id' => StorageLocation::factory()->create()->id,
         'status' => 'active',
     ])->assertRedirect();
 
@@ -277,4 +305,34 @@ test('identitas berkas terkunci setelah berkas memiliki isi', function () {
     $this->assertSame('BA', $berkas->kode_klasifikasi);
     $this->assertSame(2026, $berkas->tahun);
     $this->assertSame('UK-001', $berkas->kode_unit);
+});
+
+test('pindah lokasi berkas mengikuti ke isi berkas dan tercatat', function () {
+    $locationA = StorageLocation::factory()->create();
+    $locationB = StorageLocation::factory()->create();
+    $berkas = makeBerkas(['storage_location_id' => $locationA->id]);
+
+    $this->actingAs($this->user)->post(route('admin.berkas.items.store', $berkas), [
+        'judul_arsip' => 'Isi Ikut Pindah',
+        'tanggal_naskah' => '2026-06-01',
+        'jumlah_berkas' => 1,
+        'satuan' => 'berkas',
+        'security_level_id' => $this->securityLevel->id,
+    ])->assertRedirect();
+
+    $item = $berkas->items()->firstOrFail();
+    $this->assertSame($locationA->id, $item->storage_location_id);
+
+    $this->actingAs($this->user)->put(route('admin.berkas.update', $berkas), [
+        'nama_berkas' => $berkas->nama_berkas,
+        'kode_klasifikasi' => $berkas->kode_klasifikasi,
+        'tahun' => $berkas->tahun,
+        'kode_unit' => $berkas->kode_unit,
+        'security_level_id' => $berkas->security_level_id,
+        'storage_location_id' => $locationB->id,
+        'status' => $berkas->status,
+    ])->assertRedirect();
+
+    expect($item->refresh()->storage_location_id)->toBe($locationB->id)
+        ->and($item->locations()->count())->toBe(2);
 });

@@ -28,7 +28,7 @@ class ArchiveTransferController extends Controller
         $query = ArchiveTransfer::withCount('archives')
             ->with([
                 'unit:kode_unit,nama_unit',
-                'destination:id,ruang,rak,box,map',
+                'destination:id,kode_boks,ruang,rak,box',
                 'creator:id,name',
                 'verifier:id,name',
                 'approver:id,name',
@@ -75,7 +75,7 @@ class ArchiveTransferController extends Controller
 
         return Inertia::render('admin/transfers/create', [
             'archives' => $archives,
-            'storageLocations' => StorageLocation::orderBy('ruang')->get(['id', 'ruang', 'rak', 'box', 'map', 'nomor_berkas']),
+            'storageLocations' => StorageLocation::orderBy('ruang')->get(['id', 'kode_boks', 'ruang', 'rak', 'box']),
         ]);
     }
 

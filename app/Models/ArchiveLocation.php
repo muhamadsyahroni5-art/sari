@@ -11,6 +11,7 @@ class ArchiveLocation extends Model
 
     protected $fillable = [
         'archive_id',
+        'storage_location_id',
         'gedung',
         'ruang',
         'rak',

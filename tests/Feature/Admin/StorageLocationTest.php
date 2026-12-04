@@ -2,6 +2,7 @@
 
 use App\Enums\ArchiveStatus;
 use App\Models\Archive;
+use App\Models\ArchiveBerkas;
 use App\Models\ArchiveClassification;
 use App\Models\SecurityLevel;
 use App\Models\StorageLocation;
@@ -35,31 +36,26 @@ test('location can be created with valid data', function () {
     $user = User::where('email', 'superadmin@siadi.test')->first();
 
     $response = $this->actingAs($user)->post(route('admin.storage-locations.store'), [
-        'kode_unit' => 'UK-001',
-        'tahun' => 2026,
-        'indeks' => 'Surat Keputusan PNS',
-        'kode_klasifikasi' => 'BA.00',
+        'kode_boks' => 'A.01.01',
         'box' => 'Box A-1',
-        'nomor_berkas' => '610/2026/001',
         'ruang' => 'Gedung A Lt. 1',
         'rak' => 'Rak 01',
-        'map' => 'Map 01',
         'keterangan' => 'Keterangan test',
     ]);
 
-    $location = StorageLocation::where('nomor_berkas', '610/2026/001')->firstOrFail();
+    $location = StorageLocation::where('kode_boks', 'A.01.01')->firstOrFail();
 
     $response->assertRedirect(route('admin.storage-locations.show', $location));
     $this->assertDatabaseHas('storage_locations', [
         'ruang' => 'Gedung A Lt. 1',
         'rak' => 'Rak 01',
-        'indeks' => 'Surat Keputusan PNS',
+        'kode_boks' => 'A.01.01',
     ]);
 });
 
 test('storage location label preview displayed', function () {
     $user = User::where('email', 'superadmin@siadi.test')->first();
-    $location = StorageLocation::factory()->create(['nomor_berkas' => '610/2026/001']);
+    $location = StorageLocation::factory()->create(['kode_boks' => 'BOKS-001']);
 
     $response = $this->actingAs($user)->get(route('admin.storage-locations.label', $location));
 
@@ -72,13 +68,13 @@ test('storage location label preview displayed', function () {
 
 test('storage location label pdf downloaded', function () {
     $user = User::where('email', 'superadmin@siadi.test')->first();
-    $location = StorageLocation::factory()->create(['nomor_berkas' => '610/2026/001']);
+    $location = StorageLocation::factory()->create(['kode_boks' => 'BOKS-001']);
 
     $response = $this->actingAs($user)->get(route('admin.storage-locations.label-download', $location));
 
     $response->assertOk();
     $response->assertHeader('Content-Type', 'application/pdf');
-    $response->assertHeader('Content-Disposition', 'attachment; filename="label-boks-610-2026-001.pdf"');
+    $response->assertHeader('Content-Disposition', 'attachment; filename="label-boks-BOKS-001.pdf"');
 });
 
 test('location can be updated', function () {
@@ -86,10 +82,10 @@ test('location can be updated', function () {
     $location = StorageLocation::factory()->create();
 
     $response = $this->actingAs($user)->put(route('admin.storage-locations.update', $location), [
+        'kode_boks' => $location->kode_boks,
         'ruang' => 'Updated Ruang',
         'rak' => 'Updated Rak',
         'box' => 'Updated Box',
-        'map' => 'Updated Map',
         'keterangan' => 'Updated Keterangan',
     ]);
 
@@ -107,7 +103,31 @@ test('location can be deleted', function () {
     $response = $this->actingAs($user)->delete(route('admin.storage-locations.destroy', $location));
 
     $response->assertRedirect(route('admin.storage-locations.index'));
-    $this->assertDatabaseMissing('storage_locations', ['id' => $location->id]);
+    $this->assertSoftDeleted('storage_locations', ['id' => $location->id]);
+});
+
+test('boks yang dihapus membebaskan kode dan kombinasi ruang rak box', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->first();
+    $location = StorageLocation::factory()->create([
+        'kode_boks' => 'A.01.01',
+        'ruang' => 'Ruang A',
+        'rak' => 'Rak 01',
+        'box' => 'Box 01',
+    ]);
+
+    $this->actingAs($user)->delete(route('admin.storage-locations.destroy', $location))
+        ->assertRedirect(route('admin.storage-locations.index'));
+
+    $this->assertSoftDeleted('storage_locations', ['id' => $location->id]);
+
+    $this->actingAs($user)->post(route('admin.storage-locations.store'), [
+        'kode_boks' => 'A.01.01',
+        'ruang' => 'Ruang A',
+        'rak' => 'Rak 01',
+        'box' => 'Box 01',
+    ])->assertSessionHasNoErrors();
+
+    expect(StorageLocation::where('kode_boks', 'A.01.01')->count())->toBe(1);
 });
 
 test('validation errors shown when creating location with invalid data', function () {
@@ -157,7 +177,7 @@ test('location cannot be deleted if it has archives', function () {
     $classification = ArchiveClassification::factory()->create();
     $securityLevel = SecurityLevel::first();
 
-    Archive::create([
+    $archive = Archive::create([
         'nomor_arsip' => 'NA-LOC-TEST-'.fake()->unique()->numerify('#####'),
         'judul_arsip' => 'Test Archive Location',
         'kode_klasifikasi' => $classification->kode_klasifikasi,
@@ -168,12 +188,82 @@ test('location cannot be deleted if it has archives', function () {
         'storage_location_id' => $location->id,
     ]);
 
+    $archive->delete();
+
     $response = $this->actingAs($user)->delete(route('admin.storage-locations.destroy', $location));
 
     $response->assertSessionHas('error');
     $this->assertDatabaseHas('storage_locations', [
         'id' => $location->id,
+        'deleted_at' => null,
     ]);
+});
+
+test('location cannot be deleted if it has berkas', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->first();
+    $location = StorageLocation::factory()->create();
+
+    ArchiveBerkas::create([
+        'nomor_berkas' => 'B/LOC/2026/'.fake()->unique()->numerify('####'),
+        'nomor_urut' => 1,
+        'kode_klasifikasi' => 'BA',
+        'nama_berkas' => 'Berkas di Boks',
+        'tahun' => (int) date('Y'),
+        'kode_unit' => 'UK-001',
+        'security_level_id' => SecurityLevel::first()->id,
+        'storage_location_id' => $location->id,
+        'kategori_arsip' => 'biasa',
+        'status' => 'active',
+    ]);
+
+    $response = $this->actingAs($user)->delete(route('admin.storage-locations.destroy', $location));
+
+    $response->assertSessionHas('error');
+    $this->assertDatabaseHas('storage_locations', [
+        'id' => $location->id,
+        'deleted_at' => null,
+    ]);
+});
+
+test('perubahan lokasi arsip dicatat di riwayat lokasi', function () {
+    $locationA = StorageLocation::factory()->create();
+    $locationB = StorageLocation::factory()->create();
+    $classification = ArchiveClassification::factory()->create();
+
+    $archive = Archive::create([
+        'nomor_arsip' => 'NA-HIST-'.fake()->unique()->numerify('#####'),
+        'judul_arsip' => 'Arsip Riwayat Lokasi',
+        'kode_klasifikasi' => $classification->kode_klasifikasi,
+        'kode_unit' => 'UK-001',
+        'tahun' => (int) date('Y'),
+        'status' => ArchiveStatus::Active,
+        'security_level_id' => SecurityLevel::first()->id,
+        'storage_location_id' => $locationA->id,
+    ]);
+
+    $this->assertDatabaseHas('archive_locations', [
+        'archive_id' => $archive->id,
+        'storage_location_id' => $locationA->id,
+    ]);
+
+    $archive->update(['storage_location_id' => $locationB->id]);
+
+    expect($archive->locations()->count())->toBe(2)
+        ->and($archive->locations()->latest('id')->first()->storage_location_id)->toBe($locationB->id);
+});
+
+test('kode boks must be unique', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->first();
+    StorageLocation::factory()->create(['kode_boks' => 'A.01.01']);
+
+    $response = $this->actingAs($user)->post(route('admin.storage-locations.store'), [
+        'kode_boks' => 'A.01.01',
+        'ruang' => 'Ruang Lain',
+        'rak' => 'Rak 02',
+        'box' => 'Box Lain',
+    ]);
+
+    $response->assertSessionHasErrors('kode_boks');
 });
 
 test('index shows stats and filters', function () {

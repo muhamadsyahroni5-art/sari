@@ -74,7 +74,7 @@ class VitalArchiveController extends Controller
         $this->authorize('create', VitalArchiveRegister::class);
 
         $archives = Archive::visibleForUser()->select(['id', 'nomor_arsip', 'judul_arsip', 'kode_klasifikasi', 'kode_unit', 'lokasi_fisik', 'storage_location_id', 'retention_schedule_id', 'tahun', 'jumlah_berkas', 'satuan'])
-            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'storageLocation' => fn ($q) => $q->select(['id', 'ruang', 'rak', 'box', 'map'])])
+            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'storageLocation' => fn ($q) => $q->select(['id', 'kode_boks', 'ruang', 'rak', 'box'])])
             ->where('status', ArchiveStatus::Active)
             ->whereDoesntHave('vitalRegister')
             ->orderBy('created_at', 'desc')

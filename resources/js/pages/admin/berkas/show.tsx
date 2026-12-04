@@ -34,8 +34,7 @@ interface Berkas {
     tahun: number;
     kategori_arsip: string;
     status: string;
-    nomor_rak: string | null;
-    nomor_boks: string | null;
+    nomor_map: string | null;
     keterangan: string | null;
     jumlah_item: number;
     akhir_retensi_aktif: number | null;
@@ -58,13 +57,7 @@ const kategoriLabel: Record<string, string> = {
     terjaga: 'Terjaga',
 };
 
-export default function BerkasShow({
-    berkas,
-    securityLevels,
-}: {
-    berkas: Berkas;
-    securityLevels: SecurityLevel[];
-}) {
+export default function BerkasShow({ berkas, securityLevels }: { berkas: Berkas; securityLevels: SecurityLevel[] }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
 
@@ -99,9 +92,7 @@ export default function BerkasShow({
     function toggleMetode(value: string) {
         setData(
             'metode_pelindungan',
-            data.metode_pelindungan.includes(value)
-                ? data.metode_pelindungan.filter((m) => m !== value)
-                : [...data.metode_pelindungan, value],
+            data.metode_pelindungan.includes(value) ? data.metode_pelindungan.filter((m) => m !== value) : [...data.metode_pelindungan, value],
         );
     }
 
@@ -134,7 +125,7 @@ export default function BerkasShow({
         ['Akhir Retensi Aktif', berkas.akhir_retensi_aktif ? String(berkas.akhir_retensi_aktif) : '—'],
         ['Unit Pengolah', berkas.unit?.nama_unit ?? '—'],
         ['Lokasi Simpan', berkas.storageLocation?.display_name ?? '—'],
-        ['Rak / Boks', `Rak ${berkas.nomor_rak ?? '—'} / Boks ${berkas.nomor_boks ?? '—'}`],
+        ['Nomor Map', berkas.nomor_map ?? '—'],
         ['Klasifikasi Keamanan', berkas.securityLevel?.nama_tingkat ?? '—'],
         ['Kategori Arsip', kategoriLabel[berkas.kategori_arsip] ?? berkas.kategori_arsip],
         ['Jumlah Isi Berkas', `${berkas.jumlah_item} item`],
@@ -147,7 +138,10 @@ export default function BerkasShow({
                 <CardBox>
                     <div className="flex flex-wrap items-center justify-between gap-4 p-6">
                         <div className="flex items-center gap-4">
-                            <Link href="/admin/berkas" className="hover:bg-lightprimary text-primary inline-flex size-10 items-center justify-center rounded-md">
+                            <Link
+                                href="/admin/berkas"
+                                className="hover:bg-lightprimary text-primary inline-flex size-10 items-center justify-center rounded-md"
+                            >
                                 <Icon icon="solar:arrow-left-linear" className="size-5" />
                             </Link>
                             <span className="from-primary/20 to-primary/5 text-primary flex size-14 items-center justify-center rounded-xl bg-gradient-to-br">
@@ -217,7 +211,9 @@ export default function BerkasShow({
                                         <tr className="border-b">
                                             <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">No</th>
                                             <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">No Item</th>
-                                            <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Uraian Informasi Arsip</th>
+                                            <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">
+                                                Uraian Informasi Arsip
+                                            </th>
                                             <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Tanggal Naskah</th>
                                             <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Jumlah</th>
                                             <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Keamanan</th>
@@ -229,7 +225,7 @@ export default function BerkasShow({
                                     <tbody className="divide-y">
                                         {berkas.items.map((item, index) => (
                                             <tr key={item.id} className="hover:bg-muted/20">
-                                                <td className="px-3 py-3 text-muted-foreground">{index + 1}</td>
+                                                <td className="text-muted-foreground px-3 py-3">{index + 1}</td>
                                                 <td className="px-3 py-3 font-mono text-xs">{item.nomor_item ?? '—'}</td>
                                                 <td className="px-3 py-3">
                                                     <Link href={`/admin/archives/${item.id}`} className="text-primary font-medium hover:underline">
@@ -494,9 +490,7 @@ export default function BerkasShow({
                             />
                             {errorMsg(errors.files)}
                             <p className="text-muted-foreground text-xs">
-                                {berkas.kategori_arsip === 'biasa'
-                                    ? 'Opsional untuk arsip biasa.'
-                                    : 'Wajib untuk arsip vital/terjaga.'}
+                                {berkas.kategori_arsip === 'biasa' ? 'Opsional untuk arsip biasa.' : 'Wajib untuk arsip vital/terjaga.'}
                             </p>
                         </div>
 

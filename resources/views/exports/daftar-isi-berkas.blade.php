@@ -26,8 +26,8 @@
         <span class="label">Unit Pengolah</span> : {{ $berkas->unit?->nama_unit ?? $berkas->kode_unit }}<br>
         <span class="label">Kurun Waktu</span> : {{ $berkas->tahun }}<br>
         <span class="label">Lokasi Simpan</span> : {{ $berkas->storageLocation?->display_name ?? '-' }}
-        @if ($berkas->nomor_rak || $berkas->nomor_boks)
-            (Rak {{ $berkas->nomor_rak ?? '-' }} / Boks {{ $berkas->nomor_boks ?? '-' }})
+        @if ($berkas->nomor_map)
+            (Map {{ $berkas->nomor_map }})
         @endif
     </p>
 

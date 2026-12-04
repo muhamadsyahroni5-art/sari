@@ -17,10 +17,10 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 interface Location {
     id: number;
+    kode_boks: string | null;
     ruang: string;
     rak: string | null;
     box: string | null;
-    map: string | null;
     keterangan: string | null;
     display_name: string;
     created_at: string;
@@ -65,7 +65,7 @@ export default function StorageLocationsIndex({
                             </span>
                             <div>
                                 <h1 className="card-title text-xl">Lokasi Penyimpanan</h1>
-                                <p className="text-muted-foreground mt-0.5 text-xs">Kelola master lokasi penyimpanan arsip (Ruang, Rak, Box, Map)</p>
+                                <p className="text-muted-foreground mt-0.5 text-xs">Kelola master boks penyimpanan arsip (Ruang, Rak, Boks)</p>
                             </div>
                         </div>
                     </div>
@@ -109,7 +109,7 @@ export default function StorageLocationsIndex({
                                     />
                                     <input
                                         type="text"
-                                        placeholder="Cari ruang, rak, box, map..."
+                                        placeholder="Cari kode boks, ruang, rak, box..."
                                         defaultValue={filters?.search ?? ''}
                                         onKeyDown={(e) => {
                                             if (e.key === 'Enter') applyFilter('search', (e.target as HTMLInputElement).value);
@@ -123,7 +123,7 @@ export default function StorageLocationsIndex({
                                 className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all"
                             >
                                 <Icon icon="solar:add-circle-linear" className="size-4" />
-                                Pemberkasan
+                                Tambah Boks
                             </Link>
                         </div>
 
@@ -135,14 +135,13 @@ export default function StorageLocationsIndex({
                                     <thead>
                                         <tr className="border-ld border-b">
                                             <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
-                                                Display Name
+                                                Kode Boks
                                             </th>
                                             <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
                                                 Ruang
                                             </th>
                                             <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Rak</th>
                                             <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Box</th>
-                                            <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">Map</th>
                                             <th className="text-muted-foreground px-6 py-3.5 text-xs font-semibold tracking-wider uppercase">
                                                 Tanggal Dibuat
                                             </th>
@@ -159,13 +158,12 @@ export default function StorageLocationsIndex({
                                                         href={`/admin/storage-locations/${loc.id}`}
                                                         className="text-primary font-medium hover:underline"
                                                     >
-                                                        {loc.display_name}
+                                                        {loc.kode_boks ?? '-'}
                                                     </Link>
                                                 </td>
                                                 <td className="text-muted-foreground px-6 py-3.5">{loc.ruang}</td>
                                                 <td className="text-muted-foreground px-6 py-3.5">{loc.rak ?? '-'}</td>
                                                 <td className="text-muted-foreground px-6 py-3.5">{loc.box ?? '-'}</td>
-                                                <td className="text-muted-foreground px-6 py-3.5">{loc.map ?? '-'}</td>
                                                 <td className="text-muted-foreground px-6 py-3.5 text-xs">{formatDate(loc.created_at)}</td>
                                                 <td className="px-6 py-3.5 text-right">
                                                     <TooltipProvider>
@@ -221,8 +219,8 @@ export default function StorageLocationsIndex({
                             <EmptyState
                                 icon={() => <Icon icon="solar:map-point-linear" className="text-muted-foreground/50 size-10" />}
                                 title="Belum ada data"
-                                description="Belum ada lokasi penyimpanan yang terdaftar"
-                                actionLabel="Pemberkasan"
+                                description="Belum ada boks penyimpanan yang terdaftar"
+                                actionLabel="Tambah Boks"
                                 actionHref="/admin/storage-locations/create"
                             />
                         )}

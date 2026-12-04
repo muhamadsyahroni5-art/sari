@@ -43,7 +43,7 @@ interface Transfer {
     completed_at: string | null;
     jumlah_arsip: number;
     unit: { nama_unit: string } | null;
-    destination: { ruang: string; rak: string; box: string; map: string | null } | null;
+    destination: { ruang: string; rak: string; box: string } | null;
     creator: UserRef | null;
     verifier: UserRef | null;
     approver: UserRef | null;
@@ -65,7 +65,7 @@ const steps = ['draft', 'submitted', 'verified', 'approved', 'completed'];
 export default function TransferShow({ transfer }: { transfer: Transfer }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
-    const permissions = ((props.auth as { permissions?: string[] } | undefined)?.permissions) ?? [];
+    const permissions = (props.auth as { permissions?: string[] } | undefined)?.permissions ?? [];
 
     const canSubmit = transfer.status === 'draft' && permissions.includes('archives.create');
     const canVerify = transfer.status === 'submitted' && permissions.includes('archives.verify');
@@ -83,7 +83,7 @@ export default function TransferShow({ transfer }: { transfer: Transfer }) {
     }
 
     const destination = transfer.destination
-        ? [transfer.destination.ruang, transfer.destination.rak, transfer.destination.box, transfer.destination.map].filter(Boolean).join(' / ')
+        ? [transfer.destination.ruang, transfer.destination.rak, transfer.destination.box].filter(Boolean).join(' / ')
         : '—';
 
     const currentStep = steps.indexOf(transfer.status);
@@ -95,7 +95,10 @@ export default function TransferShow({ transfer }: { transfer: Transfer }) {
                 <CardBox>
                     <div className="flex flex-wrap items-center justify-between gap-4 p-6">
                         <div className="flex items-center gap-4">
-                            <Link href="/admin/inaktif-transfers" className="hover:bg-lightprimary text-primary inline-flex size-10 items-center justify-center rounded-md">
+                            <Link
+                                href="/admin/inaktif-transfers"
+                                className="hover:bg-lightprimary text-primary inline-flex size-10 items-center justify-center rounded-md"
+                            >
                                 <ArrowLeft className="size-5" />
                             </Link>
                             <div>
@@ -179,7 +182,9 @@ export default function TransferShow({ transfer }: { transfer: Transfer }) {
                                                         {archive.judul_arsip}
                                                     </Link>
                                                 </td>
-                                                <td className="px-3 py-3 text-xs">{archive.classification?.nama_klasifikasi ?? archive.kode_klasifikasi}</td>
+                                                <td className="px-3 py-3 text-xs">
+                                                    {archive.classification?.nama_klasifikasi ?? archive.kode_klasifikasi}
+                                                </td>
                                                 <td className="px-3 py-3 text-xs">{archive.tahun}</td>
                                                 <td className="px-3 py-3 text-xs">
                                                     {archive.jumlah_berkas} {archive.satuan}
@@ -207,11 +212,29 @@ export default function TransferShow({ transfer }: { transfer: Transfer }) {
                                                 {active ? <Check className="size-3.5" /> : <span className="text-[10px]">{index + 1}</span>}
                                             </span>
                                             <div>
-                                                <p className={`text-sm font-medium ${active ? 'text-foreground' : 'text-muted-foreground'}`}>{statusLabel[step]}</p>
-                                                {step === 'submitted' && transfer.created_at && <p className="text-muted-foreground text-[11px]">{new Date(transfer.created_at).toLocaleDateString('id-ID')}</p>}
-                                                {step === 'verified' && transfer.verified_at && <p className="text-muted-foreground text-[11px]">{new Date(transfer.verified_at).toLocaleDateString('id-ID')}</p>}
-                                                {step === 'approved' && transfer.approved_at && <p className="text-muted-foreground text-[11px]">{new Date(transfer.approved_at).toLocaleDateString('id-ID')}</p>}
-                                                {step === 'completed' && transfer.completed_at && <p className="text-muted-foreground text-[11px]">{new Date(transfer.completed_at).toLocaleDateString('id-ID')}</p>}
+                                                <p className={`text-sm font-medium ${active ? 'text-foreground' : 'text-muted-foreground'}`}>
+                                                    {statusLabel[step]}
+                                                </p>
+                                                {step === 'submitted' && transfer.created_at && (
+                                                    <p className="text-muted-foreground text-[11px]">
+                                                        {new Date(transfer.created_at).toLocaleDateString('id-ID')}
+                                                    </p>
+                                                )}
+                                                {step === 'verified' && transfer.verified_at && (
+                                                    <p className="text-muted-foreground text-[11px]">
+                                                        {new Date(transfer.verified_at).toLocaleDateString('id-ID')}
+                                                    </p>
+                                                )}
+                                                {step === 'approved' && transfer.approved_at && (
+                                                    <p className="text-muted-foreground text-[11px]">
+                                                        {new Date(transfer.approved_at).toLocaleDateString('id-ID')}
+                                                    </p>
+                                                )}
+                                                {step === 'completed' && transfer.completed_at && (
+                                                    <p className="text-muted-foreground text-[11px]">
+                                                        {new Date(transfer.completed_at).toLocaleDateString('id-ID')}
+                                                    </p>
+                                                )}
                                             </div>
                                         </div>
                                     );
@@ -225,27 +248,42 @@ export default function TransferShow({ transfer }: { transfer: Transfer }) {
                         <CardBox title="Aksi">
                             <div className="flex flex-col gap-2 p-6">
                                 {canSubmit && (
-                                    <button onClick={() => runAction('submit')} className="bg-primary text-primary-foreground inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium">
+                                    <button
+                                        onClick={() => runAction('submit')}
+                                        className="bg-primary text-primary-foreground inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium"
+                                    >
                                         <Send className="size-4" /> Ajukan Usulan
                                     </button>
                                 )}
                                 {canVerify && (
-                                    <button onClick={() => runAction('verify')} className="bg-primary text-primary-foreground inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium">
+                                    <button
+                                        onClick={() => runAction('verify')}
+                                        className="bg-primary text-primary-foreground inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium"
+                                    >
                                         <CheckCircle2 className="size-4" /> Verifikasi
                                     </button>
                                 )}
                                 {canApprove && (
-                                    <button onClick={() => runAction('approve')} className="bg-primary text-primary-foreground inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium">
+                                    <button
+                                        onClick={() => runAction('approve')}
+                                        className="bg-primary text-primary-foreground inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium"
+                                    >
                                         <ThumbsUp className="size-4" /> Setujui
                                     </button>
                                 )}
                                 {canComplete && (
-                                    <button onClick={() => runAction('complete')} className="bg-primary text-primary-foreground inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium">
+                                    <button
+                                        onClick={() => runAction('complete')}
+                                        className="bg-primary text-primary-foreground inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium"
+                                    >
                                         <CheckCircle2 className="size-4" /> Laksanakan Pemindahan
                                     </button>
                                 )}
                                 {canReject && (
-                                    <button onClick={reject} className="border-error text-error hover:bg-error/10 inline-flex items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-medium">
+                                    <button
+                                        onClick={reject}
+                                        className="border-error text-error hover:bg-error/10 inline-flex items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-medium"
+                                    >
                                         <X className="size-4" /> Tolak
                                     </button>
                                 )}

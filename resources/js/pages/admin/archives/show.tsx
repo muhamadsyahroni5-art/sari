@@ -2,9 +2,9 @@ import ConfirmDialog from '@/components/confirm-dialog';
 import FlashMessages from '@/components/flash-messages';
 import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
+import { formatDateTime } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { formatDateTime } from '@/lib/utils';
 import {
     ArrowLeft,
     BookOpen,
@@ -65,7 +65,6 @@ interface StorageLocation {
     ruang: string;
     rak: string | null;
     box: string | null;
-    map: string | null;
     display_name: string;
 }
 interface RetentionScheduleInfo {
@@ -136,8 +135,6 @@ interface Archive {
     status: string;
     tahun: string;
     lokasi_fisik: string | null;
-    nomor_boks: string | null;
-    nomor_rak: string | null;
     jumlah_berkas: number;
     keterangan: string | null;
     created_by: number;
@@ -265,9 +262,13 @@ export default function ArchivesShow({ archive, can, berkasOptions }: { archive:
     function handleAttachBerkas() {
         if (!selectedBerkas) return;
         setAttaching(true);
-        router.post(`/admin/archives/${archive.id}/berkas`, { berkas_id: selectedBerkas }, {
-            onFinish: () => setAttaching(false),
-        });
+        router.post(
+            `/admin/archives/${archive.id}/berkas`,
+            { berkas_id: selectedBerkas },
+            {
+                onFinish: () => setAttaching(false),
+            },
+        );
     }
 
     async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -457,7 +458,7 @@ export default function ArchivesShow({ archive, can, berkasOptions }: { archive:
                             {can.vital_create && archive.status === 'active' && !archive.vital_register && (
                                 <Link
                                     href={`/admin/vital-archives/create?archive_id=${archive.id}`}
-                                    className="bg-purple-600 text-white hover:bg-purple-700 inline-flex items-center gap-2 rounded-md px-5 py-2 text-sm font-medium transition-all"
+                                    className="inline-flex items-center gap-2 rounded-md bg-purple-600 px-5 py-2 text-sm font-medium text-white transition-all hover:bg-purple-700"
                                 >
                                     <ShieldCheck className="size-4" />
                                     Daftarkan sebagai Vital
@@ -576,19 +577,11 @@ export default function ArchivesShow({ archive, can, berkasOptions }: { archive:
                                                 {archive.storage_location.ruang && <span>Ruang: {archive.storage_location.ruang}</span>}
                                                 {archive.storage_location.rak && <span>Rak: {archive.storage_location.rak}</span>}
                                                 {archive.storage_location.box && <span>Box: {archive.storage_location.box}</span>}
-                                                {archive.storage_location.map && <span>Map: {archive.storage_location.map}</span>}
                                             </div>
                                         </div>
                                     ) : (
                                         <div className="space-y-0.5">
                                             <p className="text-sm font-medium">{archive.lokasi_fisik}</p>
-                                            {(archive.nomor_boks || archive.nomor_rak) && (
-                                                <div className="text-muted-foreground text-[10px]">
-                                                    {archive.nomor_boks && <span>Boks: {archive.nomor_boks}</span>}
-                                                    {archive.nomor_boks && archive.nomor_rak && <span> | </span>}
-                                                    {archive.nomor_rak && <span>Rak: {archive.nomor_rak}</span>}
-                                                </div>
-                                            )}
                                         </div>
                                     )}
                                 </div>
@@ -599,10 +592,7 @@ export default function ArchivesShow({ archive, can, berkasOptions }: { archive:
                     <div className="border-ld border-t px-6 py-5">
                         <p className="text-muted-foreground mb-4 text-[11px] font-semibold tracking-[0.1em] uppercase">Pemberkasan</p>
                         {archive.berkas ? (
-                            <Link
-                                href={`/admin/berkas/${archive.berkas.id}`}
-                                className="text-primary text-sm font-medium hover:underline"
-                            >
+                            <Link href={`/admin/berkas/${archive.berkas.id}`} className="text-primary text-sm font-medium hover:underline">
                                 {archive.berkas.nomor_berkas} — {archive.berkas.nama_berkas}
                             </Link>
                         ) : (
@@ -613,7 +603,7 @@ export default function ArchivesShow({ archive, can, berkasOptions }: { archive:
                                         <select
                                             value={selectedBerkas}
                                             onChange={(e) => setSelectedBerkas(e.target.value)}
-                                            className="border-input bg-transparent w-full rounded-md border px-3 py-2 text-sm sm:max-w-md"
+                                            className="border-input w-full rounded-md border bg-transparent px-3 py-2 text-sm sm:max-w-md"
                                         >
                                             <option value="">Pilih berkas…</option>
                                             {berkasOptions.map((berkas) => (
@@ -638,7 +628,9 @@ export default function ArchivesShow({ archive, can, berkasOptions }: { archive:
 
                     {archive.retention_schedule && (
                         <div className="border-ld border-t px-6 py-5">
-                            <p className="text-muted-foreground mb-4 text-[11px] font-semibold tracking-[0.1em] uppercase">JRA — Jadwal Retensi Arsip</p>
+                            <p className="text-muted-foreground mb-4 text-[11px] font-semibold tracking-[0.1em] uppercase">
+                                JRA — Jadwal Retensi Arsip
+                            </p>
                             <div className="flex flex-wrap gap-3">
                                 <span className="bg-lightprimary text-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
                                     Aktif: {archive.retention_schedule.retensi_aktif_tahun} thn
@@ -793,7 +785,7 @@ export default function ArchivesShow({ archive, can, berkasOptions }: { archive:
                                             type="file"
                                             onChange={handleUpload}
                                             disabled={uploading}
-                                            className="text-muted-foreground file:bg-lightprimary file:text-primary hover:file:bg-primary hover:file:text-primary-foreground block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-1.5 file:text-sm file:medium"
+                                            className="text-muted-foreground file:bg-lightprimary file:text-primary hover:file:bg-primary hover:file:text-primary-foreground file:medium block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-1.5 file:text-sm"
                                         />
                                         {uploading && <span className="text-muted-foreground shrink-0 text-sm">Mengunggah...</span>}
                                         {!uploading && <Upload className="text-muted-foreground size-4 shrink-0" />}

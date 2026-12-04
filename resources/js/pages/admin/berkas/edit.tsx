@@ -21,8 +21,7 @@ interface Berkas {
     security_level_id: number;
     storage_location_id: number | null;
     retention_schedule_id: number | null;
-    nomor_rak: string | null;
-    nomor_boks: string | null;
+    nomor_map: string | null;
     kategori_arsip: string;
     status: string;
     keterangan: string | null;
@@ -73,8 +72,7 @@ export default function BerkasEdit({
         security_level_id: String(berkas.security_level_id),
         storage_location_id: berkas.storage_location_id ? String(berkas.storage_location_id) : '',
         retention_schedule_id: berkas.retention_schedule_id ? String(berkas.retention_schedule_id) : '',
-        nomor_rak: berkas.nomor_rak ?? '',
-        nomor_boks: berkas.nomor_boks ?? '',
+        nomor_map: berkas.nomor_map ?? '',
         kategori_arsip: berkas.kategori_arsip,
         status: berkas.status,
         keterangan: berkas.keterangan ?? '',
@@ -112,7 +110,10 @@ export default function BerkasEdit({
             <Head title="Edit Berkas" />
             <div className="flex flex-col gap-6">
                 <div className="flex items-center gap-4">
-                    <Link href={`/admin/berkas/${berkas.id}`} className="hover:bg-lightprimary text-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium">
+                    <Link
+                        href={`/admin/berkas/${berkas.id}`}
+                        className="hover:bg-lightprimary text-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium"
+                    >
                         <Icon icon="solar:arrow-left-linear" className="size-4" />
                         Kembali
                     </Link>
@@ -127,7 +128,8 @@ export default function BerkasEdit({
                 <form onSubmit={submit} className="space-y-6">
                     {hasItems && (
                         <div className="border-border bg-muted text-muted-foreground rounded-lg border px-4 py-3 text-xs">
-                            Klasifikasi, tahun, JRA, dan unit pengolah terkunci karena berkas sudah memiliki isi. Ubah isi berkas terlebih dahulu jika perlu menyesuaikannya.
+                            Klasifikasi, tahun, JRA, dan unit pengolah terkunci karena berkas sudah memiliki isi. Ubah isi berkas terlebih dahulu jika
+                            perlu menyesuaikannya.
                         </div>
                     )}
                     <CardBox title="Identitas Berkas" subtitle="Informasi dasar berkas arsip">
@@ -182,7 +184,8 @@ export default function BerkasEdit({
                                         <option value="">Tanpa JRA</option>
                                         {matchingJra.map((jra) => (
                                             <option key={jra.id} value={jra.id}>
-                                                {jra.jenis_arsip} — aktif {jra.retensi_aktif_tahun} th, inaktif {jra.retensi_inaktif_tahun} th, {jra.nasib_akhir}
+                                                {jra.jenis_arsip} — aktif {jra.retensi_aktif_tahun} th, inaktif {jra.retensi_inaktif_tahun} th,{' '}
+                                                {jra.nasib_akhir}
                                             </option>
                                         ))}
                                     </select>
@@ -264,24 +267,14 @@ export default function BerkasEdit({
                                     {errorMsg(errors.storage_location_id)}
                                 </div>
                                 <div className="space-y-2">
-                                    {label('Nomor Rak', false)}
+                                    {label('Nomor Map', false)}
                                     <input
                                         type="text"
-                                        value={data.nomor_rak}
-                                        onChange={(e) => setData('nomor_rak', e.target.value)}
-                                        className={inputClass(errors.nomor_rak)}
+                                        value={data.nomor_map}
+                                        onChange={(e) => setData('nomor_map', e.target.value)}
+                                        className={inputClass(errors.nomor_map)}
                                     />
-                                    {errorMsg(errors.nomor_rak)}
-                                </div>
-                                <div className="space-y-2">
-                                    {label('Nomor Boks', false)}
-                                    <input
-                                        type="text"
-                                        value={data.nomor_boks}
-                                        onChange={(e) => setData('nomor_boks', e.target.value)}
-                                        className={inputClass(errors.nomor_boks)}
-                                    />
-                                    {errorMsg(errors.nomor_boks)}
+                                    {errorMsg(errors.nomor_map)}
                                 </div>
                                 <div className="space-y-2">
                                     {label('Status', true)}
@@ -290,6 +283,7 @@ export default function BerkasEdit({
                                         onChange={(e) => setData('status', e.target.value)}
                                         className={inputClass(errors.status)}
                                     >
+                                        <option value="draft">Draft</option>
                                         <option value="active">Aktif</option>
                                         <option value="inactive">Inaktif</option>
                                     </select>
@@ -318,7 +312,10 @@ export default function BerkasEdit({
                             <Icon icon="solar:diskette-linear" className="size-4" />
                             {processing ? 'Menyimpan...' : 'Simpan Perubahan'}
                         </button>
-                        <Link href={`/admin/berkas/${berkas.id}`} className="hover:bg-lightprimary text-primary inline-flex items-center gap-2 rounded-md px-5 py-2.5 text-sm font-medium">
+                        <Link
+                            href={`/admin/berkas/${berkas.id}`}
+                            className="hover:bg-lightprimary text-primary inline-flex items-center gap-2 rounded-md px-5 py-2.5 text-sm font-medium"
+                        >
                             Batal
                         </Link>
                     </div>

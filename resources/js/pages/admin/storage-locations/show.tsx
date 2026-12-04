@@ -9,20 +9,13 @@ import { useState } from 'react';
 
 interface LocationData {
     id: number;
-    kode_unit: string | null;
-    tahun: number | null;
-    indeks: string | null;
-    kode_klasifikasi: string | null;
-    nomor_berkas: string | null;
+    kode_boks: string | null;
     ruang: string;
     rak: string | null;
     box: string | null;
-    map: string | null;
     keterangan: string | null;
     display_name: string;
     created_at: string;
-    unit?: { nama_unit: string } | null;
-    classification?: { nama_klasifikasi: string } | null;
 }
 
 interface ArchiveData {
@@ -31,13 +24,21 @@ interface ArchiveData {
     judul_arsip: string;
 }
 
+interface BerkasData {
+    id: number;
+    nomor_berkas: string;
+    nama_berkas: string;
+    tahun: number;
+    nomor_map: string | null;
+}
+
 export default function StorageLocationsShow({
     location,
     stats,
     archives,
 }: {
-    location: LocationData;
-    stats: { archive_count: number };
+    location: LocationData & { berkas: BerkasData[] };
+    stats: { archive_count: number; berkas_count: number };
     archives: ArchiveData[];
 }) {
     const breadcrumbs: BreadcrumbItem[] = [
@@ -60,10 +61,10 @@ export default function StorageLocationsShow({
                                     <Icon icon="solar:map-point-linear" className="size-7" />
                                 </span>
                                 <div>
-                                    <h1 className="card-title text-xl">{location.display_name}</h1>
+                                    <h1 className="card-title text-xl">{location.kode_boks ?? location.display_name}</h1>
                                     <div className="mt-1 flex items-center gap-2">
                                         <code className="bg-muted/50 text-muted-foreground rounded px-2 py-0.5 font-mono text-xs">
-                                            {location.ruang}
+                                            {location.display_name}
                                         </code>
                                     </div>
                                 </div>
@@ -156,10 +157,10 @@ export default function StorageLocationsShow({
                                         </div>
                                     </div>
                                     <div className="flex items-start gap-3">
-                                        <Icon icon="solar:document-linear" className="text-muted-foreground mt-0.5 size-4" />
+                                        <Icon icon="solar:box-linear" className="text-muted-foreground mt-0.5 size-4" />
                                         <div>
-                                            <p className="text-muted-foreground text-xs">Map</p>
-                                            <p className="text-sm">{location.map ?? '-'}</p>
+                                            <p className="text-muted-foreground text-xs">Jumlah Berkas</p>
+                                            <p className="text-sm">{stats.berkas_count}</p>
                                         </div>
                                     </div>
                                     <div className="flex items-start gap-3">
@@ -213,29 +214,42 @@ export default function StorageLocationsShow({
 
                 <CardBox>
                     <div className="border-ld border-b px-6 py-4">
-                        <p className="card-title">Data Pemberkasan</p>
-                        <p className="text-muted-foreground mt-0.5 text-xs">Urutan data sesuai label boks arsip</p>
+                        <p className="card-title">Berkas di Boks Ini</p>
+                        <p className="text-muted-foreground mt-0.5 text-xs">{stats.berkas_count} berkas</p>
                     </div>
-                    <div className="grid grid-cols-1 gap-x-8 gap-y-4 p-6 sm:grid-cols-2">
-                        {[
-                            ['Unit Pengolah', location.unit?.nama_unit ?? location.kode_unit],
-                            ['Tahun', location.tahun],
-                            ['Indeks', location.indeks],
-                            [
-                                'Klasifikasi',
-                                location.kode_klasifikasi
-                                    ? `${location.kode_klasifikasi}${location.classification ? ' - ' + location.classification.nama_klasifikasi : ''}`
-                                    : null,
-                            ],
-                            ['Nomor Boks', location.box],
-                            ['Nomor Berkas', location.nomor_berkas],
-                            ['Lokasi Simpan', [location.ruang, location.rak, location.map].filter(Boolean).join(' / ')],
-                        ].map(([label, value]) => (
-                            <div key={String(label)}>
-                                <p className="text-muted-foreground text-xs">{label}</p>
-                                <p className="text-sm font-medium">{value || '-'}</p>
-                            </div>
-                        ))}
+                    <div className="overflow-x-auto">
+                        {location.berkas.length > 0 ? (
+                            <table className="w-full text-left text-sm">
+                                <thead>
+                                    <tr className="border-ld border-b">
+                                        <th className="text-muted-foreground px-6 py-3 text-xs font-semibold tracking-wider uppercase">
+                                            Nomor Berkas
+                                        </th>
+                                        <th className="text-muted-foreground px-6 py-3 text-xs font-semibold tracking-wider uppercase">
+                                            Nama Berkas
+                                        </th>
+                                        <th className="text-muted-foreground px-6 py-3 text-xs font-semibold tracking-wider uppercase">Tahun</th>
+                                        <th className="text-muted-foreground px-6 py-3 text-xs font-semibold tracking-wider uppercase">Map</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-ld divide-y">
+                                    {location.berkas.map((berkas) => (
+                                        <tr key={berkas.id} className="hover:bg-muted/20 transition-colors">
+                                            <td className="px-6 py-3">
+                                                <Link href={`/admin/berkas/${berkas.id}`} className="text-primary font-medium hover:underline">
+                                                    {berkas.nomor_berkas}
+                                                </Link>
+                                            </td>
+                                            <td className="px-6 py-3">{berkas.nama_berkas}</td>
+                                            <td className="text-muted-foreground px-6 py-3">{berkas.tahun}</td>
+                                            <td className="text-muted-foreground px-6 py-3">{berkas.nomor_map ?? '-'}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        ) : (
+                            <p className="text-muted-foreground p-6 text-sm">Belum ada berkas di boks ini.</p>
+                        )}
                     </div>
                 </CardBox>
 

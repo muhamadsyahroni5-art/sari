@@ -40,7 +40,7 @@ class ArchiveBerkasController extends Controller
                 'classification:id,kode_klasifikasi,nama_klasifikasi',
                 'unit:kode_unit,nama_unit',
                 'securityLevel:id,nama_tingkat',
-                'storageLocation:id,ruang,rak,box,map',
+                'storageLocation:id,kode_boks,ruang,rak,box',
                 'retentionSchedule',
             ])
             ->visibleForUser()
@@ -135,12 +135,15 @@ class ArchiveBerkasController extends Controller
             'tahun' => ['required', 'integer', 'min:1900', 'max:'.(date('Y') + 1)],
             'kode_unit' => ['required', 'string', 'exists:units,kode_unit'],
             'security_level_id' => ['required', 'exists:security_levels,id'],
-            'storage_location_id' => ['nullable', 'exists:storage_locations,id'],
+            'storage_location_id' => [
+                Rule::requiredIf(fn () => ($request->input('status') ?? 'active') !== 'draft'),
+                'nullable',
+                'exists:storage_locations,id',
+            ],
             'retention_schedule_id' => ['nullable', 'exists:retention_schedules,id'],
-            'nomor_rak' => ['nullable', 'string', 'max:100'],
-            'nomor_boks' => ['nullable', 'string', 'max:100'],
+            'nomor_map' => ['nullable', 'string', 'max:100'],
             'kategori_arsip' => ['nullable', 'string', 'in:biasa,vital,terjaga'],
-            'status' => ['nullable', 'string', 'in:active,inactive'],
+            'status' => ['nullable', 'string', 'in:draft,active,inactive'],
             'keterangan' => ['nullable', 'string'],
         ]);
 
@@ -212,16 +215,26 @@ class ArchiveBerkasController extends Controller
             'tahun' => ['required', 'integer', 'min:1900', 'max:'.(date('Y') + 1)],
             'kode_unit' => ['required', 'string', 'exists:units,kode_unit'],
             'security_level_id' => ['required', 'exists:security_levels,id'],
-            'storage_location_id' => ['nullable', 'exists:storage_locations,id'],
+            'storage_location_id' => [
+                Rule::requiredIf(fn () => ($request->input('status') ?? $berkas->status) !== 'draft'),
+                'nullable',
+                'exists:storage_locations,id',
+            ],
             'retention_schedule_id' => ['nullable', 'exists:retention_schedules,id'],
-            'nomor_rak' => ['nullable', 'string', 'max:100'],
-            'nomor_boks' => ['nullable', 'string', 'max:100'],
+            'nomor_map' => ['nullable', 'string', 'max:100'],
             'kategori_arsip' => ['nullable', 'string', 'in:biasa,vital,terjaga'],
-            'status' => ['nullable', 'string', 'in:active,inactive'],
+            'status' => ['nullable', 'string', 'in:draft,active,inactive'],
             'keterangan' => ['nullable', 'string'],
         ]);
 
         $berkas->update($validated);
+
+        if ($berkas->wasChanged('storage_location_id')) {
+            $berkas->items()->each(fn (Archive $item) => $item->update([
+                'storage_location_id' => $berkas->storage_location_id,
+            ]));
+        }
+
         $this->activityLog->log('update', 'archive_berkas', $berkas, 'Berkas '.$berkas->nomor_berkas.' updated');
 
         return redirect()->route('admin.berkas.show', $berkas)

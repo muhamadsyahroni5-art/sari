@@ -30,17 +30,11 @@ interface StorageLocation {
     ruang: string;
     rak: string;
     box: string;
-    map: string | null;
+    kode_boks: string | null;
     nomor_berkas: string | null;
 }
 
-export default function TransferCreate({
-    archives,
-    storageLocations,
-}: {
-    archives: ArchiveOption[];
-    storageLocations: StorageLocation[];
-}) {
+export default function TransferCreate({ archives, storageLocations }: { archives: ArchiveOption[]; storageLocations: StorageLocation[] }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
 
@@ -70,7 +64,10 @@ export default function TransferCreate({
             <Head title="Buat Usulan Pemindahan" />
             <form onSubmit={submit} className="flex flex-col gap-6">
                 <div className="flex items-center gap-4">
-                    <Link href="/admin/inaktif-transfers" className="hover:bg-lightprimary text-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium">
+                    <Link
+                        href="/admin/inaktif-transfers"
+                        className="hover:bg-lightprimary text-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium"
+                    >
                         <ArrowLeft className="size-4" />
                         Kembali
                     </Link>
@@ -118,10 +115,14 @@ export default function TransferCreate({
                                                         {archive.jumlah_berkas} {archive.satuan}
                                                     </span>
                                                 </td>
-                                                <td className="px-3 py-3 text-xs">{archive.classification?.nama_klasifikasi ?? archive.kode_klasifikasi}</td>
+                                                <td className="px-3 py-3 text-xs">
+                                                    {archive.classification?.nama_klasifikasi ?? archive.kode_klasifikasi}
+                                                </td>
                                                 <td className="px-3 py-3 text-xs">{archive.tahun}</td>
                                                 <td className="px-3 py-3 text-xs">
-                                                    {archive.retention_schedule ? archive.tahun + archive.retention_schedule.retensi_aktif_tahun : '—'}
+                                                    {archive.retention_schedule
+                                                        ? archive.tahun + archive.retention_schedule.retensi_aktif_tahun
+                                                        : '—'}
                                                 </td>
                                                 <td className="px-3 py-3 text-xs">{archive.unit?.nama_unit ?? archive.kode_unit}</td>
                                             </tr>
@@ -152,7 +153,7 @@ export default function TransferCreate({
                                 <option value="">Pilih lokasi tujuan</option>
                                 {storageLocations.map((location) => (
                                     <option key={location.id} value={location.id}>
-                                        {[location.ruang, location.rak, location.box, location.map].filter(Boolean).join(' / ')}
+                                        {[location.kode_boks, location.ruang, location.rak, location.box].filter(Boolean).join(' / ')}
                                         {location.nomor_berkas ? ` — ${location.nomor_berkas}` : ''}
                                     </option>
                                 ))}
@@ -182,7 +183,10 @@ export default function TransferCreate({
                         <Save className="size-4" />
                         {processing ? 'Menyimpan...' : 'Simpan Usulan'}
                     </button>
-                    <Link href="/admin/inaktif-transfers" className="hover:bg-lightprimary text-primary inline-flex items-center gap-2 rounded-md px-5 py-2.5 text-sm font-medium">
+                    <Link
+                        href="/admin/inaktif-transfers"
+                        className="hover:bg-lightprimary text-primary inline-flex items-center gap-2 rounded-md px-5 py-2.5 text-sm font-medium"
+                    >
                         Batal
                     </Link>
                 </div>

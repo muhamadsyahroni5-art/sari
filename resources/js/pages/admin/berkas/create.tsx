@@ -65,8 +65,7 @@ export default function BerkasCreate({
         security_level_id: '',
         storage_location_id: '',
         retention_schedule_id: '',
-        nomor_rak: '',
-        nomor_boks: '',
+        nomor_map: '',
         kategori_arsip: 'biasa',
         status: 'active',
         keterangan: '',
@@ -104,7 +103,10 @@ export default function BerkasCreate({
             <Head title="Tambah Berkas" />
             <div className="flex flex-col gap-6">
                 <div className="flex items-center gap-4">
-                    <Link href="/admin/berkas" className="hover:bg-lightprimary text-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium">
+                    <Link
+                        href="/admin/berkas"
+                        className="hover:bg-lightprimary text-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium"
+                    >
                         <Icon icon="solar:arrow-left-linear" className="size-4" />
                         Kembali
                     </Link>
@@ -167,7 +169,8 @@ export default function BerkasCreate({
                                         <option value="">Tanpa JRA</option>
                                         {matchingJra.map((jra) => (
                                             <option key={jra.id} value={jra.id}>
-                                                {jra.jenis_arsip} — aktif {jra.retensi_aktif_tahun} th, inaktif {jra.retensi_inaktif_tahun} th, {jra.nasib_akhir}
+                                                {jra.jenis_arsip} — aktif {jra.retensi_aktif_tahun} th, inaktif {jra.retensi_inaktif_tahun} th,{' '}
+                                                {jra.nasib_akhir}
                                             </option>
                                         ))}
                                     </select>
@@ -248,24 +251,14 @@ export default function BerkasCreate({
                                     {errorMsg(errors.storage_location_id)}
                                 </div>
                                 <div className="space-y-2">
-                                    {label('Nomor Rak', false)}
+                                    {label('Nomor Map', false)}
                                     <input
                                         type="text"
-                                        value={data.nomor_rak}
-                                        onChange={(e) => setData('nomor_rak', e.target.value)}
-                                        className={inputClass(errors.nomor_rak)}
+                                        value={data.nomor_map}
+                                        onChange={(e) => setData('nomor_map', e.target.value)}
+                                        className={inputClass(errors.nomor_map)}
                                     />
-                                    {errorMsg(errors.nomor_rak)}
-                                </div>
-                                <div className="space-y-2">
-                                    {label('Nomor Boks', false)}
-                                    <input
-                                        type="text"
-                                        value={data.nomor_boks}
-                                        onChange={(e) => setData('nomor_boks', e.target.value)}
-                                        className={inputClass(errors.nomor_boks)}
-                                    />
-                                    {errorMsg(errors.nomor_boks)}
+                                    {errorMsg(errors.nomor_map)}
                                 </div>
                                 <div className="space-y-2">
                                     {label('Status', true)}
@@ -274,6 +267,7 @@ export default function BerkasCreate({
                                         onChange={(e) => setData('status', e.target.value)}
                                         className={inputClass(errors.status)}
                                     >
+                                        <option value="draft">Draft</option>
                                         <option value="active">Aktif</option>
                                         <option value="inactive">Inaktif</option>
                                     </select>
@@ -302,7 +296,10 @@ export default function BerkasCreate({
                             <Icon icon="solar:diskette-linear" className="size-4" />
                             {processing ? 'Menyimpan...' : 'Simpan Berkas'}
                         </button>
-                        <Link href="/admin/berkas" className="hover:bg-lightprimary text-primary inline-flex items-center gap-2 rounded-md px-5 py-2.5 text-sm font-medium">
+                        <Link
+                            href="/admin/berkas"
+                            className="hover:bg-lightprimary text-primary inline-flex items-center gap-2 rounded-md px-5 py-2.5 text-sm font-medium"
+                        >
                             Batal
                         </Link>
                     </div>

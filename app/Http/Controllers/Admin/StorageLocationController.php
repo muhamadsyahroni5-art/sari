@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Archive;
-use App\Models\ArchiveClassification;
 use App\Models\StorageLocation;
-use App\Models\Unit;
 use App\Services\ActivityLogService;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class StorageLocationController extends Controller
@@ -22,30 +22,28 @@ class StorageLocationController extends Controller
     public function index()
     {
         $this->authorize('viewAny', StorageLocation::class);
-        $query = StorageLocation::query();
+        $query = StorageLocation::query()->withCount(['archives', 'berkas']);
 
         if ($search = request('search')) {
             $query->where(function ($q) use ($search) {
-                $q->where('ruang', 'like', "%{$search}%")
+                $q->where('kode_boks', 'like', "%{$search}%")
+                    ->orWhere('ruang', 'like', "%{$search}%")
                     ->orWhere('rak', 'like', "%{$search}%")
                     ->orWhere('box', 'like', "%{$search}%")
-                    ->orWhere('map', 'like', "%{$search}%")
                     ->orWhere('keterangan', 'like', "%{$search}%");
             });
         }
 
         $locations = $query->orderBy('ruang')
             ->orderBy('rak')
+            ->orderBy('box')
             ->paginate(20)->withQueryString();
-
-        $totalLocations = StorageLocation::count();
-        $totalArchives = Archive::count();
 
         return Inertia::render('admin/storage-locations/index', [
             'locations' => $locations,
             'stats' => [
-                'total_locations' => $totalLocations,
-                'total_archives' => $totalArchives,
+                'total_locations' => StorageLocation::count(),
+                'total_archives' => Archive::visibleForUser()->count(),
             ],
             'filters' => request()->only(['search']),
         ]);
@@ -54,14 +52,18 @@ class StorageLocationController extends Controller
     public function show(StorageLocation $storageLocation)
     {
         $this->authorize('view', $storageLocation);
-        $storageLocation->load(['unit', 'classification']);
-        $archiveCount = $storageLocation->archives()->visibleForUser()->count();
+        $storageLocation->load(['berkas' => fn ($query) => $query
+            ->with(['classification:id,kode_klasifikasi,nama_klasifikasi', 'unit:kode_unit,nama_unit'])
+            ->orderBy('nomor_berkas')]);
+
+        $archiveCount = $storageLocation->archives()->withTrashed()->visibleForUser()->count();
         $archives = $storageLocation->archives()->visibleForUser()->latest()->take(10)->get();
 
         return Inertia::render('admin/storage-locations/show', [
             'location' => $storageLocation,
             'stats' => [
                 'archive_count' => $archiveCount,
+                'berkas_count' => $storageLocation->berkas->count(),
             ],
             'archives' => $archives,
         ]);
@@ -71,21 +73,21 @@ class StorageLocationController extends Controller
     {
         $this->authorize('create', StorageLocation::class);
 
-        return Inertia::render('admin/storage-locations/create', [
-            'units' => Unit::where('status', 'aktif')->orderBy('nama_unit')->get(['kode_unit', 'nama_unit']),
-            'classifications' => ArchiveClassification::where('is_active', true)->orderBy('kode_klasifikasi')->get(['id', 'kode_klasifikasi', 'nama_klasifikasi']),
-        ]);
+        return Inertia::render('admin/storage-locations/create');
     }
 
     public function store(Request $request)
     {
         $this->authorize('create', StorageLocation::class);
-        $location = StorageLocation::create($request->validate($this->rules()));
+        $validated = $request->validate($this->rules());
+        $this->ensureUniqueBox($validated);
 
-        $this->activityLog->log('create', 'storage_locations', $location, 'Lokasi penyimpanan '.$location->display_name.' created');
+        $location = StorageLocation::create($validated);
+
+        $this->activityLog->log('create', 'storage_locations', $location, 'Boks '.$location->kode_boks.' created');
 
         return redirect()->route('admin.storage-locations.show', $location)
-            ->with('success', 'Pemberkasan & lokasi penyimpanan berhasil disimpan');
+            ->with('success', 'Boks penyimpanan berhasil disimpan');
     }
 
     public function edit(StorageLocation $storageLocation)
@@ -94,27 +96,30 @@ class StorageLocationController extends Controller
 
         return Inertia::render('admin/storage-locations/edit', [
             'location' => $storageLocation,
-            'units' => Unit::where('status', 'aktif')->orderBy('nama_unit')->get(['kode_unit', 'nama_unit']),
-            'classifications' => ArchiveClassification::where('is_active', true)->orderBy('kode_klasifikasi')->get(['id', 'kode_klasifikasi', 'nama_klasifikasi']),
         ]);
     }
 
     public function update(Request $request, StorageLocation $storageLocation)
     {
         $this->authorize('update', $storageLocation);
-        $old = $storageLocation->toArray();
-        $storageLocation->update($request->validate($this->rules()));
+        $validated = $request->validate($this->rules($storageLocation));
+        $this->ensureUniqueBox($validated, $storageLocation);
 
-        $this->activityLog->log('update', 'storage_locations', $storageLocation, 'Lokasi penyimpanan updated', $old, $storageLocation->toArray());
+        $old = $storageLocation->toArray();
+        $storageLocation->update($validated);
+
+        $this->activityLog->log('update', 'storage_locations', $storageLocation, 'Boks '.$storageLocation->kode_boks.' updated', $old, $storageLocation->toArray());
 
         return redirect()->route('admin.storage-locations.show', $storageLocation)
-            ->with('success', 'Pemberkasan & lokasi penyimpanan berhasil diperbarui');
+            ->with('success', 'Boks penyimpanan berhasil diperbarui');
     }
 
     public function label(StorageLocation $storageLocation)
     {
         $this->authorize('view', $storageLocation);
-        $storageLocation->loadMissing(['unit', 'classification']);
+        $storageLocation->load(['berkas' => fn ($query) => $query
+            ->with(['classification:id,kode_klasifikasi,nama_klasifikasi', 'unit:kode_unit,nama_unit'])
+            ->orderBy('nomor_berkas')]);
 
         return Inertia::render('admin/storage-locations/label', [
             'location' => $storageLocation,
@@ -124,7 +129,9 @@ class StorageLocationController extends Controller
     public function downloadLabel(StorageLocation $storageLocation)
     {
         $this->authorize('view', $storageLocation);
-        $storageLocation->loadMissing(['unit', 'classification']);
+        $storageLocation->load(['berkas' => fn ($query) => $query
+            ->with(['classification:id,kode_klasifikasi,nama_klasifikasi', 'unit:kode_unit,nama_unit'])
+            ->orderBy('nomor_berkas')]);
 
         $html = view('exports.storage-location-label', ['location' => $storageLocation])->render();
 
@@ -137,7 +144,7 @@ class StorageLocationController extends Controller
         $dompdf->setPaper([0, 0, 425.2, 283.5], 'landscape');
         $dompdf->render();
 
-        $filename = 'label-boks-'.preg_replace('/[^A-Za-z0-9_-]/', '-', $storageLocation->nomor_berkas ?: (string) $storageLocation->id).'.pdf';
+        $filename = 'label-boks-'.preg_replace('/[^A-Za-z0-9_-]/', '-', $storageLocation->kode_boks ?: (string) $storageLocation->id).'.pdf';
         $output = $dompdf->output();
 
         return response($output, 200, [
@@ -147,35 +154,64 @@ class StorageLocationController extends Controller
     }
 
     /**
-     * @return array<string, array<int, string>>
+     * @param  array<string, mixed>  $data
      */
-    private function rules(): array
+    private function ensureUniqueBox(array $data, ?StorageLocation $ignore = null): void
+    {
+        $exists = StorageLocation::query()
+            ->where('ruang', $data['ruang'])
+            ->where('rak', $data['rak'])
+            ->where('box', $data['box'])
+            ->when($ignore, fn ($query) => $query->whereKeyNot($ignore->id))
+            ->exists();
+
+        if ($exists) {
+            throw ValidationException::withMessages([
+                'box' => 'Kombinasi ruang, rak, dan boks sudah terdaftar.',
+            ]);
+        }
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    private function rules(?StorageLocation $storageLocation = null): array
     {
         return [
-            'kode_unit' => 'nullable|string|exists:units,kode_unit',
-            'tahun' => 'nullable|integer|min:1900|max:'.(date('Y') + 1),
-            'indeks' => 'nullable|string|max:255',
-            'kode_klasifikasi' => 'nullable|string|exists:archive_classifications,kode_klasifikasi',
-            'nomor_berkas' => 'nullable|string|max:100',
-            'ruang' => 'required|string|max:100',
-            'rak' => 'nullable|string|max:100',
-            'box' => 'nullable|string|max:100',
-            'map' => 'nullable|string|max:100',
-            'keterangan' => 'nullable|string',
+            'kode_boks' => [
+                'required',
+                'string',
+                'max:50',
+                'regex:/^[A-Za-z0-9._\/-]+$/',
+                Rule::unique('storage_locations', 'kode_boks')->ignore($storageLocation?->id),
+            ],
+            'ruang' => ['required', 'string', 'max:100'],
+            'rak' => ['required', 'string', 'max:100'],
+            'box' => ['required', 'string', 'max:100'],
+            'keterangan' => ['nullable', 'string'],
         ];
     }
 
     public function destroy(StorageLocation $storageLocation)
     {
         $this->authorize('delete', $storageLocation);
-        if ($storageLocation->archives()->exists()) {
-            return back()->with('error', 'Tidak dapat menghapus lokasi yang masih digunakan oleh arsip');
+
+        if ($storageLocation->archives()->withTrashed()->exists()) {
+            return back()->with('error', 'Tidak dapat menghapus boks yang masih digunakan oleh arsip, termasuk arsip yang sudah dihapus.');
         }
 
-        $this->activityLog->log('delete', 'storage_locations', $storageLocation, 'Lokasi penyimpanan '.$storageLocation->display_name.' deleted');
+        if ($storageLocation->berkas()->withTrashed()->exists()) {
+            return back()->with('error', 'Tidak dapat menghapus boks yang masih digunakan oleh berkas.');
+        }
+
+        if ($storageLocation->transfers()->withTrashed()->exists()) {
+            return back()->with('error', 'Tidak dapat menghapus boks yang masih menjadi tujuan pemindahan arsip.');
+        }
+
+        $this->activityLog->log('delete', 'storage_locations', $storageLocation, 'Boks '.$storageLocation->kode_boks.' deleted');
         $storageLocation->delete();
 
         return redirect()->route('admin.storage-locations.index')
-            ->with('success', 'Lokasi penyimpanan berhasil dihapus');
+            ->with('success', 'Boks penyimpanan berhasil dihapus');
     }
 }

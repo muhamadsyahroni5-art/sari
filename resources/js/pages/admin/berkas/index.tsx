@@ -21,8 +21,7 @@ interface Berkas {
     status: string;
     jumlah_item: number;
     akhir_retensi_aktif: number | null;
-    nomor_rak: string | null;
-    nomor_boks: string | null;
+    nomor_map: string | null;
     classification: { nama_klasifikasi: string } | null;
     unit: { nama_unit: string } | null;
     securityLevel: { nama_tingkat: string } | null;
@@ -228,7 +227,7 @@ export default function BerkasIndex({
                                     <tbody className="divide-y">
                                         {berkas.data.map((item, index) => (
                                             <tr key={item.id} className="hover:bg-muted/20 transition-colors">
-                                                <td className="px-4 py-3 text-muted-foreground">{berkas.from + index}</td>
+                                                <td className="text-muted-foreground px-4 py-3">{berkas.from + index}</td>
                                                 <td className="px-4 py-3">
                                                     <code className="bg-muted/50 rounded px-2 py-0.5 font-mono text-xs">{item.kode_klasifikasi}</code>
                                                 </td>
@@ -241,7 +240,9 @@ export default function BerkasIndex({
                                                         <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px]">
                                                             {kategoriLabel[item.kategori_arsip] ?? item.kategori_arsip}
                                                         </span>
-                                                        <span className="text-muted-foreground text-[10px]">{statusLabel[item.status] ?? item.status}</span>
+                                                        <span className="text-muted-foreground text-[10px]">
+                                                            {statusLabel[item.status] ?? item.status}
+                                                        </span>
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-3 text-xs">{item.tahun}</td>
@@ -250,10 +251,8 @@ export default function BerkasIndex({
                                                 <td className="px-4 py-3 text-xs">{item.unit?.nama_unit ?? '—'}</td>
                                                 <td className="px-4 py-3 text-xs">
                                                     {item.storageLocation?.display_name ?? '—'}
-                                                    {(item.nomor_rak || item.nomor_boks) && (
-                                                        <span className="text-muted-foreground block text-[10px]">
-                                                            Rak {item.nomor_rak ?? '—'} / Boks {item.nomor_boks ?? '—'}
-                                                        </span>
+                                                    {item.nomor_map && (
+                                                        <span className="text-muted-foreground block text-[10px]">Map {item.nomor_map}</span>
                                                     )}
                                                 </td>
                                                 <td className="px-4 py-3 text-xs">{item.securityLevel?.nama_tingkat ?? '—'}</td>

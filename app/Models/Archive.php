@@ -19,6 +19,37 @@ class Archive extends Model
                 $archive->nomor_item = (int) static::withTrashed()->where('berkas_id', $archive->berkas_id)->max('nomor_item') + 1;
             }
         });
+
+        static::created(function (Archive $archive) {
+            $archive->recordLocationHistory();
+        });
+
+        static::updated(function (Archive $archive) {
+            if ($archive->wasChanged('storage_location_id')) {
+                $archive->recordLocationHistory();
+            }
+        });
+    }
+
+    public function recordLocationHistory(): void
+    {
+        if (! $this->storage_location_id) {
+            return;
+        }
+
+        $location = StorageLocation::withTrashed()->find($this->storage_location_id);
+
+        if (! $location) {
+            return;
+        }
+
+        $this->locations()->create([
+            'storage_location_id' => $location->id,
+            'ruang' => $location->ruang,
+            'rak' => $location->rak,
+            'boks' => $location->box,
+            'tanggal_masuk' => now(),
+        ]);
     }
 
     protected $fillable = [
@@ -42,8 +73,6 @@ class Archive extends Model
         'kategori_terjaga',
         'dasar_penetapan',
         'lokasi_fisik',
-        'nomor_boks',
-        'nomor_rak',
         'storage_location_id',
         'retention_schedule_id',
         'jumlah_berkas',
@@ -116,7 +145,7 @@ class Archive extends Model
 
     public function storageLocation()
     {
-        return $this->belongsTo(StorageLocation::class);
+        return $this->belongsTo(StorageLocation::class)->withTrashed();
     }
 
     public function retentionSchedule()

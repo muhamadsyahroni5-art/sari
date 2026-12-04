@@ -41,9 +41,9 @@
                 <td>{{ $berkas->nomor_berkas }}</td>
             </tr>
             <tr>
-                <td class="key">Nomor Boks</td>
+                <td class="key">Nomor Map</td>
                 <td class="sep">:</td>
-                <td>{{ $berkas->nomor_boks ?? '-' }}</td>
+                <td>{{ $berkas->nomor_map ?? '-' }}</td>
             </tr>
             <tr>
                 <td class="key">Lokasi Simpan</td>

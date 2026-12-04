@@ -3,7 +3,7 @@ import SearchableSelect from '@/components/ui/searchable-select';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, Clock, Download, Eye, FileArchive, FileText, Save, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, Clock, Download, Eye, FileArchive, Save, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -41,7 +41,6 @@ interface StorageLocation {
     ruang: string;
     rak: string | null;
     box: string | null;
-    map: string | null;
     display_name: string;
 }
 
@@ -59,6 +58,7 @@ interface RetentionSchedule {
 
 interface ArchiveData {
     id: number;
+    berkas_id?: number | null;
     nomor_arsip: string;
     judul_arsip: string;
     uraian: string | null;
@@ -68,8 +68,6 @@ interface ArchiveData {
     status: string;
     tahun: string;
     lokasi_fisik: string | null;
-    nomor_boks: string | null;
-    nomor_rak: string | null;
     jumlah_berkas: number;
     satuan: string;
     keterangan: string | null;
@@ -116,6 +114,9 @@ export default function ArchivesEdit({
         keterangan: archive.keterangan ?? '',
         selected_classification_id: initialClassification?.id.toString() ?? '',
     });
+
+    const currentLocationName = storageLocations.find((loc) => String(loc.id) === data.storage_location_id)?.display_name;
+    const locationLockedByBerkas = Boolean(archive.berkas_id && archive.storage_location_id);
 
     const [uploading, setUploading] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
@@ -176,37 +177,41 @@ export default function ArchivesEdit({
     );
 
     const searchableClassificationOptions = useMemo(
-        () => classifications.map((c) => ({
-            value: c.id.toString(),
-            label: `${c.kode_klasifikasi} - ${c.nama_klasifikasi}`,
-        })),
+        () =>
+            classifications.map((c) => ({
+                value: c.id.toString(),
+                label: `${c.kode_klasifikasi} - ${c.nama_klasifikasi}`,
+            })),
         [classifications],
     );
 
     const unitOptions = useMemo(
-        () => units.map((u) => (
-            <option key={u.kode_unit} value={u.kode_unit}>
-                {u.nama_unit}
-            </option>
-        )),
+        () =>
+            units.map((u) => (
+                <option key={u.kode_unit} value={u.kode_unit}>
+                    {u.nama_unit}
+                </option>
+            )),
         [units],
     );
 
     const securityLevelOptions = useMemo(
-        () => securityLevels.map((s) => (
-            <option key={s.id} value={s.id}>
-                {s.nama_tingkat}
-            </option>
-        )),
+        () =>
+            securityLevels.map((s) => (
+                <option key={s.id} value={s.id}>
+                    {s.nama_tingkat}
+                </option>
+            )),
         [securityLevels],
     );
 
     const storageLocationOptions = useMemo(
-        () => storageLocations.map((loc) => (
-            <option key={loc.id} value={loc.id}>
-                {loc.display_name}
-            </option>
-        )),
+        () =>
+            storageLocations.map((loc) => (
+                <option key={loc.id} value={loc.id}>
+                    {loc.display_name}
+                </option>
+            )),
         [storageLocations],
     );
 
@@ -604,29 +609,38 @@ export default function ArchivesEdit({
                                     <label htmlFor="storage_location_id" className="text-sm font-medium">
                                         Lokasi Penyimpanan <span className="text-error">*</span>
                                     </label>
-                                    <div className="flex items-start gap-2">
-                                        <select
-                                            id="storage_location_id"
-                                            value={data.storage_location_id}
-                                            onChange={(e) => setData('storage_location_id', e.target.value)}
-                                            className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-                                            required
-                                        >
-                                            <option value="">Pilih lokasi</option>
-                                            {storageLocationOptions}
-                                        </select>
-                                        <Link
-                                            href="/admin/storage-locations/create"
-                                            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-all active:scale-95"
-                                        >
-                                            + Baru
-                                        </Link>
-                                    </div>
-                                    {errors.storage_location_id && (
-                                        <p className="flex items-center gap-1 text-xs text-red-500">
-                                            <span className="inline-block size-1 rounded-full bg-red-500" />
-                                            {errors.storage_location_id}
-                                        </p>
+                                    {locationLockedByBerkas ? (
+                                        <div className="border-input bg-muted/30 rounded-lg border px-3 py-2">
+                                            <p className="text-sm">{currentLocationName ?? '-'}</p>
+                                            <p className="text-muted-foreground text-[11px]">Lokasi mengikuti berkas. Ubah dari halaman berkas.</p>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <div className="flex items-start gap-2">
+                                                <select
+                                                    id="storage_location_id"
+                                                    value={data.storage_location_id}
+                                                    onChange={(e) => setData('storage_location_id', e.target.value)}
+                                                    className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-sm transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                                                    required
+                                                >
+                                                    <option value="">Pilih lokasi</option>
+                                                    {storageLocationOptions}
+                                                </select>
+                                                <Link
+                                                    href="/admin/storage-locations/create"
+                                                    className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-all active:scale-95"
+                                                >
+                                                    + Baru
+                                                </Link>
+                                            </div>
+                                            {errors.storage_location_id && (
+                                                <p className="flex items-center gap-1 text-xs text-red-500">
+                                                    <span className="inline-block size-1 rounded-full bg-red-500" />
+                                                    {errors.storage_location_id}
+                                                </p>
+                                            )}
+                                        </>
                                     )}
                                 </div>
                                 <div className="space-y-2">

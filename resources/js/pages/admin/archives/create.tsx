@@ -33,7 +33,6 @@ interface StorageLocation {
     ruang: string;
     rak: string | null;
     box: string | null;
-    map: string | null;
     display_name: string;
 }
 interface RetentionSchedule {
@@ -109,9 +108,7 @@ export default function ArchivesCreate({
     }
 
     function toggleMetodePelindungan(value: string) {
-        setMetodePelindungan((prev) =>
-            prev.includes(value) ? prev.filter((m) => m !== value) : [...prev, value],
-        );
+        setMetodePelindungan((prev) => (prev.includes(value) ? prev.filter((m) => m !== value) : [...prev, value]));
         setErrors((prev) => ({ ...prev, metode_pelindungan: '' }));
     }
 
@@ -121,37 +118,41 @@ export default function ArchivesCreate({
     );
 
     const searchableClassificationOptions = useMemo(
-        () => classifications.map((c) => ({
-            value: c.id.toString(),
-            label: `${c.kode_klasifikasi} - ${c.nama_klasifikasi}`,
-        })),
+        () =>
+            classifications.map((c) => ({
+                value: c.id.toString(),
+                label: `${c.kode_klasifikasi} - ${c.nama_klasifikasi}`,
+            })),
         [classifications],
     );
 
     const unitOptions = useMemo(
-        () => units.map((u) => (
-            <option key={u.kode_unit} value={u.kode_unit}>
-                {u.nama_unit}
-            </option>
-        )),
+        () =>
+            units.map((u) => (
+                <option key={u.kode_unit} value={u.kode_unit}>
+                    {u.nama_unit}
+                </option>
+            )),
         [units],
     );
 
     const securityLevelOptions = useMemo(
-        () => securityLevels.map((s) => (
-            <option key={s.id} value={s.id}>
-                {s.nama_tingkat}
-            </option>
-        )),
+        () =>
+            securityLevels.map((s) => (
+                <option key={s.id} value={s.id}>
+                    {s.nama_tingkat}
+                </option>
+            )),
         [securityLevels],
     );
 
     const storageLocationOptions = useMemo(
-        () => storageLocations.map((loc) => (
-            <option key={loc.id} value={loc.id}>
-                {loc.display_name}
-            </option>
-        )),
+        () =>
+            storageLocations.map((loc) => (
+                <option key={loc.id} value={loc.id}>
+                    {loc.display_name}
+                </option>
+            )),
         [storageLocations],
     );
 
@@ -180,9 +181,7 @@ export default function ArchivesCreate({
         if (!baseName.trim()) return files;
         return files.map((file, i) => {
             const ext = file.name.includes('.') ? file.name.split('.').pop() : '';
-            const newName = files.length > 1
-                ? `${baseName}_${i + 1}${ext ? '.' + ext : ''}`
-                : `${baseName}${ext ? '.' + ext : ''}`;
+            const newName = files.length > 1 ? `${baseName}_${i + 1}${ext ? '.' + ext : ''}` : `${baseName}${ext ? '.' + ext : ''}`;
             return new File([file], newName, { type: file.type, lastModified: file.lastModified });
         });
     }
@@ -190,9 +189,7 @@ export default function ArchivesCreate({
     function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
         if (e.target.files) {
             const incoming = Array.from(e.target.files!);
-            const renamed = formData.judul_arsip.trim()
-                ? renameFiles(incoming, formData.judul_arsip)
-                : incoming;
+            const renamed = formData.judul_arsip.trim() ? renameFiles(incoming, formData.judul_arsip) : incoming;
             setFiles((prev) => [...prev, ...renamed]);
         }
         e.target.value = '';
@@ -213,9 +210,7 @@ export default function ArchivesCreate({
         setProcessing(true);
         setErrors({});
 
-        const renamedFiles = formData.judul_arsip.trim()
-            ? renameFiles(files, formData.judul_arsip)
-            : files;
+        const renamedFiles = formData.judul_arsip.trim() ? renameFiles(files, formData.judul_arsip) : files;
 
         const fd = new FormData();
         for (const [key, value] of Object.entries(formData)) {
@@ -512,8 +507,8 @@ export default function ArchivesCreate({
                                     { value: 'vital', title: 'Arsip Vital', desc: 'Wajib upload salinan digital dan data pelindungan.' },
                                     { value: 'terjaga', title: 'Arsip Terjaga', desc: 'Wajib upload salinan digital dan dasar penetapan.' },
                                 ].map((option) => {
-                                    const disabled = (option.value === 'vital' && !canCreateVital)
-                                        || (option.value === 'terjaga' && !canCreateGuarded);
+                                    const disabled =
+                                        (option.value === 'vital' && !canCreateVital) || (option.value === 'terjaga' && !canCreateGuarded);
                                     return (
                                         <label
                                             key={option.value}
@@ -539,7 +534,7 @@ export default function ArchivesCreate({
                             {errorMsg(errors.kategori_arsip)}
 
                             {formData.kategori_arsip === 'vital' && (
-                                <div className="mt-6 space-y-5 border-t border-input pt-5">
+                                <div className="border-input mt-6 space-y-5 border-t pt-5">
                                     <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-2">
                                         <div className="space-y-2">
                                             {label('Media Simpan', true)}
@@ -619,7 +614,7 @@ export default function ArchivesCreate({
                             )}
 
                             {formData.kategori_arsip === 'terjaga' && (
-                                <div className="mt-6 space-y-5 border-t border-input pt-5">
+                                <div className="border-input mt-6 space-y-5 border-t pt-5">
                                     <div className="space-y-2">
                                         {label('Kategori Arsip Terjaga', true)}
                                         <select

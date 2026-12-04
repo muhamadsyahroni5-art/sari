@@ -4,20 +4,24 @@ import { type BreadcrumbItem } from '@/types';
 import { Icon } from '@iconify/react';
 import { Head, Link } from '@inertiajs/react';
 
+interface BerkasData {
+    id: number;
+    nomor_berkas: string;
+    nama_berkas: string;
+    kode_klasifikasi: string;
+    tahun: number;
+    nomor_map: string | null;
+}
+
 interface LocationData {
     id: number;
-    kode_unit: string | null;
-    tahun: number | null;
-    indeks: string | null;
-    kode_klasifikasi: string | null;
-    nomor_berkas: string | null;
+    kode_boks: string | null;
     ruang: string;
     rak: string | null;
     box: string | null;
-    map: string | null;
+    keterangan: string | null;
     display_name: string;
-    unit?: { nama_unit: string } | null;
-    classification?: { nama_klasifikasi: string } | null;
+    berkas: BerkasData[];
 }
 
 export default function StorageLocationsLabel({ location }: { location: LocationData }) {
@@ -28,18 +32,10 @@ export default function StorageLocationsLabel({ location }: { location: Location
     ];
 
     const rows = [
-        ['Unit Pengolah', location.unit?.nama_unit ?? location.kode_unit],
-        ['Tahun', location.tahun],
-        ['Indeks', location.indeks],
-        [
-            'Klasifikasi',
-            location.kode_klasifikasi
-                ? `${location.kode_klasifikasi}${location.classification ? ' - ' + location.classification.nama_klasifikasi : ''}`
-                : null,
-        ],
-        ['Nomor Boks', location.box],
-        ['Nomor Berkas', location.nomor_berkas],
-        ['Lokasi Simpan', [location.ruang, location.rak, location.map].filter(Boolean).join(' / ')],
+        ['Kode Boks', location.kode_boks],
+        ['Lokasi Simpan', location.display_name],
+        ['Jumlah Berkas', location.berkas.length],
+        ['Keterangan', location.keterangan],
     ];
 
     return (
@@ -90,6 +86,24 @@ export default function StorageLocationsLabel({ location }: { location: Location
                                             <td className="w-[32%] py-1 pr-1 align-top font-bold">{label}</td>
                                             <td className="w-[3%] py-1 text-center align-top">:</td>
                                             <td className="w-[65%] py-1 align-top">{value || '-'}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                            <table className="mt-2 w-full border-collapse text-[7pt]">
+                                <thead>
+                                    <tr>
+                                        <th className="border border-black px-1 text-left">Nomor</th>
+                                        <th className="border border-black px-1 text-left">Nama Berkas</th>
+                                        <th className="border border-black px-1 text-left">Map</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {location.berkas.map((berkas) => (
+                                        <tr key={berkas.id}>
+                                            <td className="border border-black px-1">{berkas.nomor_berkas}</td>
+                                            <td className="border border-black px-1">{berkas.nama_berkas}</td>
+                                            <td className="border border-black px-1">{berkas.nomor_map ?? '-'}</td>
                                         </tr>
                                     ))}
                                 </tbody>

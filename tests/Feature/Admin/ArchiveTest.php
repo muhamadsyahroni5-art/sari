@@ -579,3 +579,54 @@ test('sinkronisasi retensi mengirim notifikasi JRA ke unit pengolah', function (
         'notifiable_type' => User::class,
     ]);
 });
+
+test('pindah lokasi satu isi berkas memindahkan seluruh berkas', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
+    $securityLevel = SecurityLevel::firstOrFail();
+    $locationA = StorageLocation::factory()->create();
+    $locationB = StorageLocation::factory()->create();
+
+    $berkas = ArchiveBerkas::create([
+        'nomor_berkas' => 'B/BA/2026/PINDAH',
+        'nomor_urut' => 1,
+        'kode_klasifikasi' => 'BA',
+        'nama_berkas' => 'Berkas Pindah',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $securityLevel->id,
+        'storage_location_id' => $locationA->id,
+        'kategori_arsip' => 'biasa',
+        'status' => 'active',
+    ]);
+
+    $makeItem = fn (string $nomor) => Archive::create([
+        'berkas_id' => $berkas->id,
+        'nomor_arsip' => $nomor,
+        'kode_klasifikasi' => 'BA',
+        'judul_arsip' => $nomor,
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $securityLevel->id,
+        'storage_location_id' => $locationA->id,
+    ]);
+
+    $archive = $makeItem('BA/2026/PINDAH-1');
+    $sibling = $makeItem('BA/2026/PINDAH-2');
+
+    $this->actingAs($user)->put(route('admin.archives.update', $archive), [
+        'nomor_arsip' => $archive->nomor_arsip,
+        'kode_klasifikasi' => 'BA',
+        'judul_arsip' => $archive->judul_arsip,
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $securityLevel->id,
+        'status' => 'active',
+        'storage_location_id' => $locationB->id,
+        'jumlah_berkas' => 1,
+        'satuan' => 'berkas',
+    ])->assertRedirect();
+
+    expect($archive->fresh()->storage_location_id)->toBe($locationB->id)
+        ->and($sibling->fresh()->storage_location_id)->toBe($locationB->id)
+        ->and($berkas->fresh()->storage_location_id)->toBe($locationB->id);
+});

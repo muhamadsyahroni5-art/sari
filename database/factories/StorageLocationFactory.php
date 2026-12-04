@@ -13,10 +13,10 @@ class StorageLocationFactory extends Factory
     public function definition(): array
     {
         return [
+            'kode_boks' => fake()->unique()->bothify('BOKS-###'),
             'ruang' => fake()->unique()->bothify('Gedung ? Lantai #'),
             'rak' => fake()->bothify('Rak-##'),
-            'box' => fake()->bothify('Box-?-###'),
-            'map' => fake()->bothify('Map-##'),
+            'box' => fake()->unique()->bothify('Box-?-###'),
             'keterangan' => fake()->optional(0.3)->sentence(),
         ];
     }
@@ -27,7 +27,6 @@ class StorageLocationFactory extends Factory
             'ruang' => fake()->unique()->bothify('Ruang-#####'),
             'rak' => null,
             'box' => null,
-            'map' => null,
             'keterangan' => null,
         ]);
     }

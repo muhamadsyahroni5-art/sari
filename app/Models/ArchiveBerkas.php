@@ -23,8 +23,7 @@ class ArchiveBerkas extends Model
         'kode_unit',
         'security_level_id',
         'storage_location_id',
-        'nomor_rak',
-        'nomor_boks',
+        'nomor_map',
         'kategori_arsip',
         'status',
         'keterangan',
@@ -63,7 +62,7 @@ class ArchiveBerkas extends Model
 
     public function storageLocation()
     {
-        return $this->belongsTo(StorageLocation::class);
+        return $this->belongsTo(StorageLocation::class)->withTrashed();
     }
 
     public function retentionSchedule()

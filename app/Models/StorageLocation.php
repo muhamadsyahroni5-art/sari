@@ -4,52 +4,54 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class StorageLocation extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'kode_unit',
-        'tahun',
-        'indeks',
-        'kode_klasifikasi',
-        'nomor_berkas',
+        'kode_boks',
         'ruang',
         'rak',
         'box',
-        'map',
         'keterangan',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'tahun' => 'integer',
-        ];
-    }
-
     protected $appends = ['display_name'];
+
+    protected static function booted(): void
+    {
+        static::deleting(function (StorageLocation $location) {
+            if ($location->isForceDeleting()) {
+                return;
+            }
+
+            // Soft-deleted rows still occupy unique indexes, so free the code and box for reuse.
+            $suffix = '-dihapus-'.$location->id;
+            $location->kode_boks = mb_substr($location->kode_boks ?: 'BOKS', 0, 50 - strlen($suffix)).$suffix;
+            $location->box = mb_substr($location->box ?: 'Boks', 0, 100 - strlen($suffix)).$suffix;
+            $location->saveQuietly();
+        });
+    }
 
     public function archives()
     {
         return $this->hasMany(Archive::class);
     }
 
-    public function unit()
+    public function berkas()
     {
-        return $this->belongsTo(Unit::class, 'kode_unit', 'kode_unit');
+        return $this->hasMany(ArchiveBerkas::class);
     }
 
-    public function classification()
+    public function transfers()
     {
-        return $this->belongsTo(ArchiveClassification::class, 'kode_klasifikasi', 'kode_klasifikasi');
+        return $this->hasMany(ArchiveTransfer::class, 'tujuan_storage_location_id');
     }
 
     public function getDisplayNameAttribute(): string
     {
-        $parts = collect([$this->ruang, $this->rak, $this->box, $this->map])->filter()->values();
-
-        return $parts->implode(' / ');
+        return collect([$this->ruang, $this->rak, $this->box])->filter()->implode(' / ');
     }
 }

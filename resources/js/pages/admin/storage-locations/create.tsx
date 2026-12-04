@@ -1,6 +1,5 @@
 import FlashMessages from '@/components/flash-messages';
 import CardBox from '@/components/shared/CardBox';
-import SearchableSelect from '@/components/ui/searchable-select';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Icon } from '@iconify/react';
@@ -9,36 +8,20 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Master Data', href: '/admin/storage-locations' },
     { title: 'Lokasi Penyimpanan', href: '/admin/storage-locations' },
-    { title: 'Pemberkasan', href: '/admin/storage-locations/create' },
+    { title: 'Tambah Boks', href: '/admin/storage-locations/create' },
 ];
-
-interface Unit {
-    kode_unit: string;
-    nama_unit: string;
-}
-
-interface Classification {
-    id: number;
-    kode_klasifikasi: string;
-    nama_klasifikasi: string;
-}
 
 const inputClass =
     'border-input bg-background ring-offset-background placeholder:text-muted-foreground flex h-10 w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none';
 
-export default function StorageLocationsCreate({ units, classifications }: { units: Unit[]; classifications: Classification[] }) {
+export default function StorageLocationsCreate() {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
     const { data, setData, post, processing, errors } = useForm({
-        kode_unit: '',
-        tahun: '',
-        indeks: '',
-        kode_klasifikasi: '',
-        box: '',
-        nomor_berkas: '',
+        kode_boks: '',
         ruang: '',
         rak: '',
-        map: '',
+        box: '',
         keterangan: '',
     });
 
@@ -58,7 +41,7 @@ export default function StorageLocationsCreate({ units, classifications }: { uni
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Pemberkasan & Lokasi Penyimpanan" />
+            <Head title="Tambah Boks Penyimpanan" />
             <div className="flex flex-col gap-6">
                 <CardBox>
                     <div className="p-6">
@@ -71,12 +54,12 @@ export default function StorageLocationsCreate({ units, classifications }: { uni
                                 Kembali
                             </Link>
                             <span className="from-primary/20 to-primary/5 text-primary flex size-14 items-center justify-center rounded-xl bg-gradient-to-br">
-                                <Icon icon="solar:folder-with-files-linear" className="size-7" />
+                                <Icon icon="solar:box-linear" className="size-7" />
                             </span>
                             <div>
-                                <h1 className="card-title text-xl">Pemberkasan &amp; Lokasi Penyimpanan</h1>
+                                <h1 className="card-title text-xl">Tambah Boks Penyimpanan</h1>
                                 <p className="text-muted-foreground mt-0.5 text-xs">
-                                    Atur berkas dan lokasi penyimpanan, lalu cetak label untuk boks arsip
+                                    Boks adalah wadah fisik. Berkas ditautkan ke boks dari halaman berkas.
                                 </p>
                             </div>
                         </div>
@@ -87,85 +70,25 @@ export default function StorageLocationsCreate({ units, classifications }: { uni
 
                 <form onSubmit={submit}>
                     <CardBox>
-                        <div className="border-ld border-b p-6">
-                            <div className="flex items-center gap-3">
-                                <span className="from-primary/20 to-primary/5 flex size-10 items-center justify-center rounded-lg bg-gradient-to-br">
-                                    <Icon icon="solar:folder-with-files-linear" className="text-primary size-5" />
-                                </span>
-                                <div>
-                                    <h2 className="font-semibold">Data Pemberkasan</h2>
-                                    <p className="text-muted-foreground text-xs">Isi sesuai urutan data pada label boks arsip</p>
-                                </div>
-                            </div>
-                        </div>
                         <div className="space-y-5 p-6">
                             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                                 <div className="space-y-2">
-                                    <label htmlFor="kode_unit" className="text-sm font-medium">
-                                        Unit Pengolah
-                                    </label>
-                                    <select
-                                        id="kode_unit"
-                                        value={data.kode_unit}
-                                        onChange={(e) => setData('kode_unit', e.target.value)}
-                                        className={inputClass}
-                                    >
-                                        <option value="">Pilih unit</option>
-                                        {units.map((u) => (
-                                            <option key={u.kode_unit} value={u.kode_unit}>
-                                                {u.nama_unit}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {errorMsg('kode_unit')}
-                                </div>
-                                <div className="space-y-2">
-                                    <label htmlFor="tahun" className="text-sm font-medium">
-                                        Tahun
+                                    <label htmlFor="kode_boks" className="text-sm font-medium">
+                                        Kode Boks <span className="text-destructive">*</span>
                                     </label>
                                     <input
-                                        id="tahun"
-                                        type="number"
-                                        value={data.tahun}
-                                        onChange={(e) => setData('tahun', e.target.value)}
-                                        className={inputClass}
-                                        placeholder="Contoh: 2026"
-                                    />
-                                    {errorMsg('tahun')}
-                                </div>
-                                <div className="space-y-2 sm:col-span-2">
-                                    <label htmlFor="indeks" className="text-sm font-medium">
-                                        Indeks
-                                    </label>
-                                    <input
-                                        id="indeks"
+                                        id="kode_boks"
                                         type="text"
-                                        value={data.indeks}
-                                        onChange={(e) => setData('indeks', e.target.value)}
+                                        value={data.kode_boks}
+                                        onChange={(e) => setData('kode_boks', e.target.value)}
                                         className={inputClass}
-                                        placeholder="Contoh: Surat Keputusan PNS"
+                                        placeholder="Contoh: A.01.01"
                                     />
-                                    {errorMsg('indeks')}
-                                </div>
-                                <div className="space-y-2 sm:col-span-2">
-                                    <label htmlFor="kode_klasifikasi" className="text-sm font-medium">
-                                        Klasifikasi
-                                    </label>
-                                    <SearchableSelect
-                                        options={classifications.map((c) => ({
-                                            value: c.kode_klasifikasi,
-                                            label: `${c.kode_klasifikasi} - ${c.nama_klasifikasi}`,
-                                        }))}
-                                        value={data.kode_klasifikasi}
-                                        onChange={(value) => setData('kode_klasifikasi', value)}
-                                        placeholder="Cari kode atau nama klasifikasi..."
-                                        inputClassName={inputClass}
-                                        error={errors.kode_klasifikasi}
-                                    />
+                                    {errorMsg('kode_boks')}
                                 </div>
                                 <div className="space-y-2">
                                     <label htmlFor="box" className="text-sm font-medium">
-                                        Nomor Boks
+                                        Nomor Boks <span className="text-destructive">*</span>
                                     </label>
                                     <input
                                         id="box"
@@ -178,66 +101,32 @@ export default function StorageLocationsCreate({ units, classifications }: { uni
                                     {errorMsg('box')}
                                 </div>
                                 <div className="space-y-2">
-                                    <label htmlFor="nomor_berkas" className="text-sm font-medium">
-                                        Nomor Berkas
+                                    <label htmlFor="ruang" className="text-sm font-medium">
+                                        Ruang <span className="text-destructive">*</span>
                                     </label>
                                     <input
-                                        id="nomor_berkas"
+                                        id="ruang"
                                         type="text"
-                                        value={data.nomor_berkas}
-                                        onChange={(e) => setData('nomor_berkas', e.target.value)}
+                                        value={data.ruang}
+                                        onChange={(e) => setData('ruang', e.target.value)}
                                         className={inputClass}
-                                        placeholder="Contoh: 610/2026/001"
+                                        placeholder="Gedung A Lt. 2 / Ruang 201"
                                     />
-                                    {errorMsg('nomor_berkas')}
+                                    {errorMsg('ruang')}
                                 </div>
-                            </div>
-
-                            <div className="space-y-3 border-t pt-5">
-                                <p className="text-sm font-medium">Lokasi Simpan</p>
-                                <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-                                    <div className="space-y-2">
-                                        <label htmlFor="ruang" className="text-sm font-medium">
-                                            Ruang <span className="text-destructive">*</span>
-                                        </label>
-                                        <input
-                                            id="ruang"
-                                            type="text"
-                                            value={data.ruang}
-                                            onChange={(e) => setData('ruang', e.target.value)}
-                                            className={inputClass}
-                                            placeholder="Gedung A Lt. 2 / Ruang 201"
-                                        />
-                                        {errorMsg('ruang')}
-                                    </div>
-                                    <div className="space-y-2">
-                                        <label htmlFor="rak" className="text-sm font-medium">
-                                            Rak
-                                        </label>
-                                        <input
-                                            id="rak"
-                                            type="text"
-                                            value={data.rak}
-                                            onChange={(e) => setData('rak', e.target.value)}
-                                            className={inputClass}
-                                            placeholder="Rak 01"
-                                        />
-                                        {errorMsg('rak')}
-                                    </div>
-                                    <div className="space-y-2">
-                                        <label htmlFor="map" className="text-sm font-medium">
-                                            Map
-                                        </label>
-                                        <input
-                                            id="map"
-                                            type="text"
-                                            value={data.map}
-                                            onChange={(e) => setData('map', e.target.value)}
-                                            className={inputClass}
-                                            placeholder="Map 01"
-                                        />
-                                        {errorMsg('map')}
-                                    </div>
+                                <div className="space-y-2">
+                                    <label htmlFor="rak" className="text-sm font-medium">
+                                        Rak <span className="text-destructive">*</span>
+                                    </label>
+                                    <input
+                                        id="rak"
+                                        type="text"
+                                        value={data.rak}
+                                        onChange={(e) => setData('rak', e.target.value)}
+                                        className={inputClass}
+                                        placeholder="Rak 01"
+                                    />
+                                    {errorMsg('rak')}
                                 </div>
                             </div>
 

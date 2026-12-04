@@ -58,8 +58,8 @@
                     <td>{{ $b->unit?->nama_unit ?? $b->kode_unit }}</td>
                     <td>
                         {{ $b->storageLocation?->display_name ?? '-' }}
-                        @if ($b->nomor_rak || $b->nomor_boks)
-                            <br><span style="color:#555;">Rak {{ $b->nomor_rak ?? '-' }} / Boks {{ $b->nomor_boks ?? '-' }}</span>
+                        @if ($b->nomor_map)
+                            <br><span style="color:#555;">Map {{ $b->nomor_map }}</span>
                         @endif
                     </td>
                     <td>{{ $b->securityLevel?->nama_tingkat ?? '-' }}</td>

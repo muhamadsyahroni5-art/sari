@@ -99,7 +99,7 @@ class ArchiveController extends Controller
                 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']),
                 'securityLevel' => fn ($q) => $q->select(['id', 'nama_tingkat']),
                 'creator' => fn ($q) => $q->select(['id', 'name']),
-                'storageLocation' => fn ($q) => $q->select(['id', 'ruang', 'rak', 'box', 'map']),
+                'storageLocation' => fn ($q) => $q->select(['id', 'kode_boks', 'ruang', 'rak', 'box']),
                 'berkas' => fn ($q) => $q->select(['id', 'nomor_berkas', 'nama_berkas']),
                 'retentionSchedule' => fn ($q) => $q->select(['id', 'retensi_aktif_tahun']),
             ]);
@@ -181,7 +181,7 @@ class ArchiveController extends Controller
     {
         $query = Archive::select(['id', 'nomor_arsip', 'judul_arsip', 'status', 'tahun', 'kode_klasifikasi', 'kode_unit', 'created_by', 'storage_location_id', 'jumlah_berkas', 'satuan', 'keterangan', 'created_at', 'deleted_at'])
             ->where('status', ArchiveStatus::Active)
-            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'securityLevel' => fn ($q) => $q->select(['id', 'nama_tingkat']), 'creator' => fn ($q) => $q->select(['id', 'name']), 'storageLocation' => fn ($q) => $q->select(['id', 'ruang', 'rak', 'box', 'map'])])
+            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'securityLevel' => fn ($q) => $q->select(['id', 'nama_tingkat']), 'creator' => fn ($q) => $q->select(['id', 'name']), 'storageLocation' => fn ($q) => $q->select(['id', 'kode_boks', 'ruang', 'rak', 'box'])])
             ->orderBy('created_at', 'desc');
         $this->applyArchiveVisibilityScope($query);
 
@@ -212,7 +212,7 @@ class ArchiveController extends Controller
     {
         $query = Archive::select(['id', 'nomor_arsip', 'judul_arsip', 'status', 'tahun', 'kode_klasifikasi', 'kode_unit', 'created_by', 'storage_location_id', 'jumlah_berkas', 'satuan', 'keterangan', 'created_at', 'deleted_at'])
             ->where('status', ArchiveStatus::Inactive)
-            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'securityLevel' => fn ($q) => $q->select(['id', 'nama_tingkat']), 'creator' => fn ($q) => $q->select(['id', 'name']), 'storageLocation' => fn ($q) => $q->select(['id', 'ruang', 'rak', 'box', 'map'])])
+            ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit']), 'securityLevel' => fn ($q) => $q->select(['id', 'nama_tingkat']), 'creator' => fn ($q) => $q->select(['id', 'name']), 'storageLocation' => fn ($q) => $q->select(['id', 'kode_boks', 'ruang', 'rak', 'box'])])
             ->orderBy('created_at', 'desc');
         $this->applyArchiveVisibilityScope($query);
 
@@ -501,8 +501,24 @@ class ArchiveController extends Controller
 
     public function update(UpdateArchiveRequest $request, Archive $archive)
     {
+        $data = $this->resolveRetentionStatus($request->validated());
         $old = $archive->toArray();
-        $archive->update($this->resolveRetentionStatus($request->validated()));
+
+        DB::transaction(function () use ($archive, $data) {
+            $berkas = $archive->berkas_id
+                ? ArchiveBerkas::withTrashed()->find($archive->berkas_id)
+                : null;
+
+            if ($berkas && (int) $data['storage_location_id'] !== (int) $berkas->storage_location_id) {
+                $berkas->update(['storage_location_id' => $data['storage_location_id']]);
+                $berkas->items()->whereKeyNot($archive->id)->each(
+                    fn (Archive $item) => $item->update(['storage_location_id' => $data['storage_location_id']])
+                );
+            }
+
+            $archive->update($data);
+        });
+
         $this->activityLog->log('update', 'archives', $archive, 'Arsip updated', $old, $archive->toArray());
 
         return redirect()->route('admin.archives.index')

@@ -20,7 +20,7 @@ interface Transfer {
     jumlah_arsip: number;
     created_at: string;
     unit: { nama_unit: string } | null;
-    destination: { ruang: string; rak: string; box: string; map: string | null } | null;
+    destination: { ruang: string; rak: string; box: string } | null;
     creator: { name: string } | null;
 }
 
@@ -158,7 +158,10 @@ export default function TransfersIndex({
                                             <tr key={transfer.id} className="hover:bg-muted/20">
                                                 <td className="text-muted-foreground px-4 py-3">{transfers.from + index}</td>
                                                 <td className="px-4 py-3">
-                                                    <Link href={`/admin/inaktif-transfers/${transfer.id}`} className="text-primary font-mono text-xs hover:underline">
+                                                    <Link
+                                                        href={`/admin/inaktif-transfers/${transfer.id}`}
+                                                        className="text-primary font-mono text-xs hover:underline"
+                                                    >
                                                         {transfer.nomor_berita_acara}
                                                     </Link>
                                                 </td>
@@ -166,11 +169,15 @@ export default function TransfersIndex({
                                                 <td className="px-4 py-3 text-xs">{transfer.jumlah_arsip} arsip</td>
                                                 <td className="px-4 py-3 text-xs">
                                                     {transfer.destination
-                                                        ? [transfer.destination.ruang, transfer.destination.rak, transfer.destination.box, transfer.destination.map].filter(Boolean).join(' / ')
+                                                        ? [transfer.destination.ruang, transfer.destination.rak, transfer.destination.box]
+                                                              .filter(Boolean)
+                                                              .join(' / ')
                                                         : '—'}
                                                 </td>
                                                 <td className="px-4 py-3">
-                                                    <span className={`rounded px-2 py-0.5 text-[10px] font-medium ${statusClass[transfer.status] ?? 'bg-muted text-muted-foreground'}`}>
+                                                    <span
+                                                        className={`rounded px-2 py-0.5 text-[10px] font-medium ${statusClass[transfer.status] ?? 'bg-muted text-muted-foreground'}`}
+                                                    >
                                                         {statusLabel[transfer.status] ?? transfer.status}
                                                     </span>
                                                 </td>
@@ -200,7 +207,12 @@ export default function TransfersIndex({
                                 </table>
                             </div>
                         ) : (
-                            <EmptyState title="Belum ada usulan pemindahan" description="Buat usulan pemindahan arsip aktif yang sudah habis retensi." actionLabel="Buat Usulan" actionHref="/admin/inaktif-transfers/create" />
+                            <EmptyState
+                                title="Belum ada usulan pemindahan"
+                                description="Buat usulan pemindahan arsip aktif yang sudah habis retensi."
+                                actionLabel="Buat Usulan"
+                                actionHref="/admin/inaktif-transfers/create"
+                            />
                         )}
 
                         {transfers.last_page > 1 && (
@@ -214,7 +226,9 @@ export default function TransfersIndex({
                                             key={page}
                                             href={`/admin/inaktif-transfers?page=${page}`}
                                             className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium ${
-                                                page === transfers.current_page ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-lightprimary hover:text-primary'
+                                                page === transfers.current_page
+                                                    ? 'bg-primary text-primary-foreground'
+                                                    : 'text-muted-foreground hover:bg-lightprimary hover:text-primary'
                                             }`}
                                         >
                                             {page}
