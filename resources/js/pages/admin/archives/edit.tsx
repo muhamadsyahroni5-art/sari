@@ -41,6 +41,7 @@ interface StorageLocation {
     ruang: string;
     rak: string | null;
     box: string | null;
+    jenis_lokasi: string;
     display_name: string;
 }
 
@@ -67,7 +68,6 @@ interface ArchiveData {
     security_level_id: number;
     status: string;
     tahun: string;
-    lokasi_fisik: string | null;
     jumlah_berkas: number;
     satuan: string;
     keterangan: string | null;
@@ -205,15 +205,27 @@ export default function ArchivesEdit({
         [securityLevels],
     );
 
+    const availableLocations = useMemo(
+        () => storageLocations.filter((loc) => !['active', 'inactive'].includes(data.status) || loc.jenis_lokasi === data.status),
+        [storageLocations, data.status],
+    );
+
     const storageLocationOptions = useMemo(
         () =>
-            storageLocations.map((loc) => (
+            availableLocations.map((loc) => (
                 <option key={loc.id} value={loc.id}>
-                    {loc.display_name}
+                    {loc.display_name} — {loc.jenis_lokasi === 'inactive' ? 'Inaktif' : 'Aktif'}
                 </option>
             )),
-        [storageLocations],
+        [availableLocations],
     );
+
+    function changeStatus(status: string) {
+        setData('status', status);
+        if (!locationLockedByBerkas) {
+            setData('storage_location_id', '');
+        }
+    }
 
     useEffect(() => {
         if (matchingJra.length === 1 && data.retention_schedule_id !== String(matchingJra[0].id)) {
@@ -230,7 +242,7 @@ export default function ArchivesEdit({
         if (!jra || !tahun) return;
 
         const autoStatus = new Date().getFullYear() >= tahun + jra.retensi_aktif_tahun ? 'inactive' : 'active';
-        if (data.status !== autoStatus) setData('status', autoStatus);
+        if (data.status !== autoStatus) changeStatus(autoStatus);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [data.retention_schedule_id, data.tahun, retentionSchedules]);
 
@@ -544,7 +556,7 @@ export default function ArchivesEdit({
                                         name="status"
                                         value="draft"
                                         checked={data.status === 'draft'}
-                                        onChange={(e) => setData('status', e.target.value)}
+                                        onChange={(e) => changeStatus(e.target.value)}
                                         className="mt-1 size-4 accent-gray-600"
                                     />
                                     <div>
@@ -560,7 +572,7 @@ export default function ArchivesEdit({
                                         name="status"
                                         value="active"
                                         checked={data.status === 'active'}
-                                        onChange={(e) => setData('status', e.target.value)}
+                                        onChange={(e) => changeStatus(e.target.value)}
                                         className="mt-1 size-4 accent-green-600"
                                     />
                                     <div>
@@ -576,7 +588,7 @@ export default function ArchivesEdit({
                                         name="status"
                                         value="inactive"
                                         checked={data.status === 'inactive'}
-                                        onChange={(e) => setData('status', e.target.value)}
+                                        onChange={(e) => changeStatus(e.target.value)}
                                         className="mt-1 size-4 accent-amber-600"
                                     />
                                     <div>

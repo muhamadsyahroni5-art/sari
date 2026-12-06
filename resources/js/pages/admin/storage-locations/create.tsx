@@ -22,6 +22,7 @@ export default function StorageLocationsCreate() {
         ruang: '',
         rak: '',
         box: '',
+        jenis_lokasi: 'active',
         keterangan: '',
     });
 
@@ -128,6 +129,22 @@ export default function StorageLocationsCreate() {
                                     />
                                     {errorMsg('rak')}
                                 </div>
+                            </div>
+
+                            <div className="space-y-2">
+                                <label htmlFor="jenis_lokasi" className="text-sm font-medium">
+                                    Jenis Lokasi <span className="text-destructive">*</span>
+                                </label>
+                                <select
+                                    id="jenis_lokasi"
+                                    value={data.jenis_lokasi}
+                                    onChange={(e) => setData('jenis_lokasi', e.target.value)}
+                                    className={inputClass}
+                                >
+                                    <option value="active">Arsip Aktif (central file)</option>
+                                    <option value="inactive">Arsip Inaktif (records center)</option>
+                                </select>
+                                {errorMsg('jenis_lokasi')}
                             </div>
 
                             <div className="space-y-2">

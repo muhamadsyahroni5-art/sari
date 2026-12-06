@@ -16,6 +16,13 @@ class ArchivePemberkasanService
     {
         $tahun = (int) $data['tahun'];
         $kodeKlasifikasi = $data['kode_klasifikasi'];
+        $storageLocationId = $data['storage_location_id'] ?? null;
+        $status = $this->normalizeStatus($data['status'] ?? null);
+
+        // Berkas non-draft wajib punya boks; surat yang belum ditempatkan tetap draft.
+        if ($status !== 'draft' && ! $storageLocationId) {
+            $status = 'draft';
+        }
 
         return ArchiveBerkas::create(array_merge(
             ArchiveBerkas::generateNomor($kodeKlasifikasi, $tahun),
@@ -25,10 +32,10 @@ class ArchivePemberkasanService
                 'tahun' => $tahun,
                 'kode_unit' => $data['kode_unit'],
                 'security_level_id' => $data['security_level_id'],
-                'storage_location_id' => $data['storage_location_id'] ?? null,
+                'storage_location_id' => $storageLocationId,
                 'retention_schedule_id' => $data['retention_schedule_id'] ?? null,
                 'kategori_arsip' => $data['kategori_arsip'] ?? 'biasa',
-                'status' => $this->normalizeStatus($data['status'] ?? null),
+                'status' => $status,
                 'keterangan' => $data['keterangan'] ?? null,
                 'created_by' => $createdBy,
             ]

@@ -713,6 +713,20 @@ test('incoming letter can be archived with retention schedule and files', functi
     ]);
 });
 
+test('surat yang diarsipkan tanpa lokasi membuat berkas draft', function () {
+    $letter = makeIncomingLetter();
+
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.incoming-letters.archive', $letter))
+        ->assertRedirect();
+
+    $archive = Archive::findOrFail($letter->fresh()->archive_id);
+
+    expect($archive->berkas)->not->toBeNull()
+        ->and($archive->berkas->status)->toBe('draft')
+        ->and($archive->berkas->storage_location_id)->toBeNull();
+});
+
 test('incoming letter cannot be archived twice', function () {
     $letter = makeIncomingLetter();
 

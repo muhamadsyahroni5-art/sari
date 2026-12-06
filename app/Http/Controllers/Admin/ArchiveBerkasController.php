@@ -19,6 +19,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
@@ -147,6 +148,8 @@ class ArchiveBerkasController extends Controller
             'keterangan' => ['nullable', 'string'],
         ]);
 
+        $this->ensureLocationMatchesStatus($validated['status'] ?? 'active', $validated['storage_location_id'] ?? null);
+
         $berkas = ArchiveBerkas::create(array_merge(
             ArchiveBerkas::generateNomor($validated['kode_klasifikasi'], (int) $validated['tahun']),
             $validated,
@@ -227,13 +230,9 @@ class ArchiveBerkasController extends Controller
             'keterangan' => ['nullable', 'string'],
         ]);
 
-        $berkas->update($validated);
+        $this->ensureLocationMatchesStatus($validated['status'] ?? $berkas->status, $validated['storage_location_id'] ?? null);
 
-        if ($berkas->wasChanged('storage_location_id')) {
-            $berkas->items()->each(fn (Archive $item) => $item->update([
-                'storage_location_id' => $berkas->storage_location_id,
-            ]));
-        }
+        $berkas->update($validated);
 
         $this->activityLog->log('update', 'archive_berkas', $berkas, 'Berkas '.$berkas->nomor_berkas.' updated');
 
@@ -532,6 +531,27 @@ class ArchiveBerkasController extends Controller
             'userUnit' => $user->kode_unit,
             'canChangeUnit' => $user->can('archives.view_all'),
         ];
+    }
+
+    private function ensureLocationMatchesStatus(string $status, ?int $storageLocationId): void
+    {
+        if ($status === 'draft' || ! $storageLocationId) {
+            return;
+        }
+
+        $jenis = StorageLocation::whereKey($storageLocationId)->value('jenis_lokasi');
+
+        if ($jenis === $status) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'storage_location_id' => match ($jenis) {
+                'active' => 'Berkas inaktif harus disimpan di boks arsip inaktif.',
+                'inactive' => 'Berkas aktif harus disimpan di boks arsip aktif.',
+                default => 'Lokasi simpan tidak valid.',
+            },
+        ]);
     }
 
     private function ensureVisible(Request $request, ArchiveBerkas $berkas): void

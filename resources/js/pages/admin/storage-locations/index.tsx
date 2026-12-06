@@ -21,6 +21,7 @@ interface Location {
     ruang: string;
     rak: string | null;
     box: string | null;
+    jenis_lokasi: string;
     keterangan: string | null;
     display_name: string;
     created_at: string;
@@ -160,6 +161,9 @@ export default function StorageLocationsIndex({
                                                     >
                                                         {loc.kode_boks ?? '-'}
                                                     </Link>
+                                                    <div className="text-muted-foreground text-[11px]">
+                                                        {loc.jenis_lokasi === 'inactive' ? 'Inaktif' : 'Aktif'}
+                                                    </div>
                                                 </td>
                                                 <td className="text-muted-foreground px-6 py-3.5">{loc.ruang}</td>
                                                 <td className="text-muted-foreground px-6 py-3.5">{loc.rak ?? '-'}</td>

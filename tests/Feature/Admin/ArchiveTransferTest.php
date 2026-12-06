@@ -48,7 +48,7 @@ function makeExpiredArchive(string $nomor, int $tahun = 2020, string $unit = 'UK
 
 test('usulan pemindahan inaktif dapat dibuat dengan multi arsip', function () {
     $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
-    $destination = StorageLocation::factory()->create();
+    $destination = StorageLocation::factory()->inactive()->create();
     $first = makeExpiredArchive('BA/2020/TRF-1');
     $second = makeExpiredArchive('BA/2020/TRF-2');
 
@@ -65,9 +65,25 @@ test('usulan pemindahan inaktif dapat dibuat dengan multi arsip', function () {
     $this->assertSame('draft', $transfer->status->value);
 });
 
-test('alur pemindahan inaktif lengkap mengubah status arsip dan lokasi', function () {
+test('tujuan pemindahan harus boks inaktif', function () {
     $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
     $destination = StorageLocation::factory()->create();
+    $archive = makeExpiredArchive('BA/2020/TRF-AKTIF');
+
+    $this->actingAs($user)
+        ->from(route('admin.transfers.create'))
+        ->post(route('admin.transfers.store'), [
+            'archive_ids' => [$archive->id],
+            'tujuan_storage_location_id' => $destination->id,
+        ])
+        ->assertSessionHasErrors('tujuan_storage_location_id');
+
+    $this->assertDatabaseCount('archive_transfers', 0);
+});
+
+test('alur pemindahan inaktif lengkap mengubah status arsip dan lokasi', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
+    $destination = StorageLocation::factory()->inactive()->create();
     $archive = makeExpiredArchive('BA/2020/TRF-FLOW');
 
     $this->actingAs($user)->post(route('admin.transfers.store'), [
@@ -99,7 +115,7 @@ test('alur pemindahan inaktif lengkap mengubah status arsip dan lokasi', functio
 
 test('arsip dari unit berbeda ditolak', function () {
     $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
-    $destination = StorageLocation::factory()->create();
+    $destination = StorageLocation::factory()->inactive()->create();
     $first = makeExpiredArchive('BA/2020/TRF-U1', 2020, 'UK-001');
     $second = makeExpiredArchive('BA/2020/TRF-U2', 2020, 'UK-008');
 
@@ -116,7 +132,7 @@ test('arsip dari unit berbeda ditolak', function () {
 
 test('berita acara pemindahan dapat dicetak', function () {
     $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
-    $destination = StorageLocation::factory()->create();
+    $destination = StorageLocation::factory()->inactive()->create();
     $archive = makeExpiredArchive('BA/2020/TRF-PDF');
 
     $this->actingAs($user)->post(route('admin.transfers.store'), [

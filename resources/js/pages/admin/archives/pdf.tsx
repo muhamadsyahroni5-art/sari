@@ -70,7 +70,6 @@ interface Archive {
     kode_unit: string;
     status: string;
     tahun: string;
-    lokasi_fisik: string | null;
     jumlah_berkas: number;
     satuan: string;
     created_at: string;
@@ -175,15 +174,7 @@ export default function ArchivesPdf({ archive }: { archive: Archive }) {
                         <tbody>
                             <tr className="border">
                                 <td className="bg-muted/50 text-muted-foreground w-1/4 px-3 py-1.5 font-semibold">Lokasi Penyimpanan</td>
-                                <td className="px-3 py-1.5">
-                                    {archive.storageLocation ? (
-                                        <span>{archive.storageLocation.display_name}</span>
-                                    ) : archive.lokasi_fisik ? (
-                                        archive.lokasi_fisik
-                                    ) : (
-                                        '-'
-                                    )}
-                                </td>
+                                <td className="px-3 py-1.5">{archive.storageLocation ? <span>{archive.storageLocation.display_name}</span> : '-'}</td>
                             </tr>
                             <tr className="border">
                                 <td className="bg-muted/50 text-muted-foreground w-1/4 px-3 py-1.5 font-semibold">Jumlah Berkas</td>

@@ -32,6 +32,19 @@ class ArchiveBerkas extends Model
 
     protected $appends = ['jumlah_item', 'akhir_retensi_aktif'];
 
+    protected static function booted(): void
+    {
+        static::updated(function (ArchiveBerkas $berkas) {
+            if (! $berkas->wasChanged('storage_location_id')) {
+                return;
+            }
+
+            $berkas->items()->get()->each(
+                fn (Archive $item) => $item->update(['storage_location_id' => $berkas->storage_location_id])
+            );
+        });
+    }
+
     protected function casts(): array
     {
         return [

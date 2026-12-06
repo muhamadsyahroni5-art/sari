@@ -97,6 +97,52 @@ test('berkas draft boleh belum memiliki lokasi simpan', function () {
     ])->assertSessionHasNoErrors();
 });
 
+test('berkas aktif tidak boleh memakai boks inaktif', function () {
+    $location = StorageLocation::factory()->inactive()->create();
+
+    $this->actingAs($this->user)->post(route('admin.berkas.store'), [
+        'kode_klasifikasi' => 'BA',
+        'nama_berkas' => 'Berkas Salah Ruang',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $this->securityLevel->id,
+        'storage_location_id' => $location->id,
+        'kategori_arsip' => 'biasa',
+        'status' => 'active',
+    ])->assertSessionHasErrors('storage_location_id');
+});
+
+test('berkas inaktif tidak boleh memakai boks aktif', function () {
+    $location = StorageLocation::factory()->create();
+
+    $this->actingAs($this->user)->post(route('admin.berkas.store'), [
+        'kode_klasifikasi' => 'BA',
+        'nama_berkas' => 'Berkas Inaktif Salah Ruang',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => $this->securityLevel->id,
+        'storage_location_id' => $location->id,
+        'kategori_arsip' => 'biasa',
+        'status' => 'inactive',
+    ])->assertSessionHasErrors('storage_location_id');
+});
+
+test('berkas yang diubah menjadi inaktif wajib pindah ke boks inaktif', function () {
+    $location = StorageLocation::factory()->create();
+    $berkas = makeBerkas(['storage_location_id' => $location->id, 'status' => 'active']);
+
+    $this->actingAs($this->user)->put(route('admin.berkas.update', $berkas), [
+        'kode_klasifikasi' => $berkas->kode_klasifikasi,
+        'nama_berkas' => $berkas->nama_berkas,
+        'tahun' => $berkas->tahun,
+        'kode_unit' => $berkas->kode_unit,
+        'security_level_id' => $berkas->security_level_id,
+        'storage_location_id' => $location->id,
+        'kategori_arsip' => $berkas->kategori_arsip,
+        'status' => 'inactive',
+    ])->assertSessionHasErrors('storage_location_id');
+});
+
 test('isi berkas dapat ditambahkan tanpa file untuk arsip biasa', function () {
     $berkas = makeBerkas();
 

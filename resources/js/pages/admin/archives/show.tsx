@@ -134,7 +134,6 @@ interface Archive {
     security_level_id: number;
     status: string;
     tahun: string;
-    lokasi_fisik: string | null;
     jumlah_berkas: number;
     keterangan: string | null;
     created_by: number;
@@ -567,23 +566,17 @@ export default function ArchivesShow({ archive, can, berkasOptions }: { archive:
                                     {archive.jumlah_berkas ? `${archive.jumlah_berkas} ${archive.satuan ?? 'Berkas'}` : '-'}
                                 </p>
                             </div>
-                            {(archive.storage_location || archive.lokasi_fisik) && (
+                            {archive.storage_location && (
                                 <div className="space-y-1 sm:col-span-3">
                                     <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Lokasi Penyimpanan</p>
-                                    {archive.storage_location ? (
-                                        <div className="space-y-0.5">
-                                            <p className="text-sm font-medium">{archive.storage_location.display_name}</p>
-                                            <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-0.5 text-[10px]">
-                                                {archive.storage_location.ruang && <span>Ruang: {archive.storage_location.ruang}</span>}
-                                                {archive.storage_location.rak && <span>Rak: {archive.storage_location.rak}</span>}
-                                                {archive.storage_location.box && <span>Box: {archive.storage_location.box}</span>}
-                                            </div>
+                                    <div className="space-y-0.5">
+                                        <p className="text-sm font-medium">{archive.storage_location.display_name}</p>
+                                        <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-0.5 text-[10px]">
+                                            {archive.storage_location.ruang && <span>Ruang: {archive.storage_location.ruang}</span>}
+                                            {archive.storage_location.rak && <span>Rak: {archive.storage_location.rak}</span>}
+                                            {archive.storage_location.box && <span>Box: {archive.storage_location.box}</span>}
                                         </div>
-                                    ) : (
-                                        <div className="space-y-0.5">
-                                            <p className="text-sm font-medium">{archive.lokasi_fisik}</p>
-                                        </div>
-                                    )}
+                                    </div>
                                 </div>
                             )}
                         </div>

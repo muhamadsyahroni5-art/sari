@@ -509,14 +509,12 @@ class ArchiveController extends Controller
                 ? ArchiveBerkas::withTrashed()->find($archive->berkas_id)
                 : null;
 
+            // Update this item first so the berkas observer does not record its history twice.
+            $archive->update($data);
+
             if ($berkas && (int) $data['storage_location_id'] !== (int) $berkas->storage_location_id) {
                 $berkas->update(['storage_location_id' => $data['storage_location_id']]);
-                $berkas->items()->whereKeyNot($archive->id)->each(
-                    fn (Archive $item) => $item->update(['storage_location_id' => $data['storage_location_id']])
-                );
             }
-
-            $archive->update($data);
         });
 
         $this->activityLog->log('update', 'archives', $archive, 'Arsip updated', $old, $archive->toArray());

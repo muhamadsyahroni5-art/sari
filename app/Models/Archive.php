@@ -72,7 +72,6 @@ class Archive extends Model
         'jangka_simpan',
         'kategori_terjaga',
         'dasar_penetapan',
-        'lokasi_fisik',
         'storage_location_id',
         'retention_schedule_id',
         'jumlah_berkas',

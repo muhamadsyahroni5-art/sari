@@ -35,6 +35,7 @@ interface Option {
     kode_unit?: string;
     nama_unit?: string;
     display_name?: string;
+    jenis_lokasi?: string;
     jenis_arsip?: string;
     retensi_aktif_tahun?: number;
     retensi_inaktif_tahun?: number;
@@ -81,6 +82,11 @@ export default function BerkasEdit({
     const matchingJra = useMemo(
         () => retentionSchedules.filter((rs) => rs.kode_klasifikasi === data.kode_klasifikasi),
         [retentionSchedules, data.kode_klasifikasi],
+    );
+
+    const availableLocations = useMemo(
+        () => storageLocations.filter((loc) => data.status === 'draft' || loc.jenis_lokasi === data.status),
+        [storageLocations, data.status],
     );
 
     function submit(e: React.FormEvent) {
@@ -258,9 +264,9 @@ export default function BerkasEdit({
                                         className={inputClass(errors.storage_location_id)}
                                     >
                                         <option value="">Pilih lokasi</option>
-                                        {storageLocations.map((loc) => (
+                                        {availableLocations.map((loc) => (
                                             <option key={loc.id} value={loc.id}>
-                                                {loc.display_name}
+                                                {loc.display_name} — {loc.jenis_lokasi === 'inactive' ? 'Inaktif' : 'Aktif'}
                                             </option>
                                         ))}
                                     </select>
@@ -280,7 +286,10 @@ export default function BerkasEdit({
                                     {label('Status', true)}
                                     <select
                                         value={data.status}
-                                        onChange={(e) => setData('status', e.target.value)}
+                                        onChange={(e) => {
+                                            setData('status', e.target.value);
+                                            setData('storage_location_id', '');
+                                        }}
                                         className={inputClass(errors.status)}
                                     >
                                         <option value="draft">Draft</option>

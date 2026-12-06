@@ -212,7 +212,7 @@
                 $archive->storageLocation->box,
                 $archive->storageLocation->map,
             ])->filter()->values()->implode(' / ')
-            : ($archive->lokasi_fisik ?? '-');
+            : '-';
     @endphp
 
     <div class="kop">

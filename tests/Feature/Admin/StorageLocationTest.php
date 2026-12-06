@@ -53,6 +53,23 @@ test('location can be created with valid data', function () {
     ]);
 });
 
+test('jenis lokasi inaktif tersimpan saat membuat boks', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->first();
+
+    $this->actingAs($user)->post(route('admin.storage-locations.store'), [
+        'kode_boks' => 'INA.01.01',
+        'box' => 'Box INA-1',
+        'ruang' => 'Ruang Inaktif',
+        'rak' => 'Rak 01',
+        'jenis_lokasi' => 'inactive',
+    ])->assertRedirect();
+
+    $this->assertDatabaseHas('storage_locations', [
+        'kode_boks' => 'INA.01.01',
+        'jenis_lokasi' => 'inactive',
+    ]);
+});
+
 test('storage location label preview displayed', function () {
     $user = User::where('email', 'superadmin@siadi.test')->first();
     $location = StorageLocation::factory()->create(['kode_boks' => 'BOKS-001']);
@@ -94,6 +111,34 @@ test('location can be updated', function () {
         'id' => $location->id,
         'ruang' => 'Updated Ruang',
     ]);
+});
+
+test('jenis boks tidak dapat diubah jika masih berisi berkas aktif', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->first();
+    $location = StorageLocation::factory()->create();
+
+    ArchiveBerkas::create([
+        'nomor_berkas' => 'B/BA/2026/987',
+        'nomor_urut' => 1,
+        'kode_klasifikasi' => 'BA',
+        'nama_berkas' => 'Berkas Aktif',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => SecurityLevel::first()->id,
+        'storage_location_id' => $location->id,
+        'kategori_arsip' => 'biasa',
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($user)->put(route('admin.storage-locations.update', $location), [
+        'kode_boks' => $location->kode_boks,
+        'ruang' => $location->ruang,
+        'rak' => $location->rak,
+        'box' => $location->box,
+        'jenis_lokasi' => 'inactive',
+    ])->assertSessionHasErrors('jenis_lokasi');
+
+    expect($location->fresh()->jenis_lokasi)->toBe('active');
 });
 
 test('location can be deleted', function () {

@@ -15,6 +15,7 @@ class StorageLocation extends Model
         'ruang',
         'rak',
         'box',
+        'jenis_lokasi',
         'keterangan',
     ];
 

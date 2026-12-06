@@ -81,6 +81,7 @@ class StorageLocationController extends Controller
         $this->authorize('create', StorageLocation::class);
         $validated = $request->validate($this->rules());
         $this->ensureUniqueBox($validated);
+        $validated['jenis_lokasi'] ??= 'active';
 
         $location = StorageLocation::create($validated);
 
@@ -104,6 +105,7 @@ class StorageLocationController extends Controller
         $this->authorize('update', $storageLocation);
         $validated = $request->validate($this->rules($storageLocation));
         $this->ensureUniqueBox($validated, $storageLocation);
+        $this->ensureJenisLokasiMatchesBerkas($storageLocation, $validated['jenis_lokasi'] ?? $storageLocation->jenis_lokasi);
 
         $old = $storageLocation->toArray();
         $storageLocation->update($validated);
@@ -172,6 +174,25 @@ class StorageLocationController extends Controller
         }
     }
 
+    private function ensureJenisLokasiMatchesBerkas(StorageLocation $location, string $jenis): void
+    {
+        if ($jenis === $location->jenis_lokasi) {
+            return;
+        }
+
+        $berkasStatus = $jenis === 'inactive' ? 'active' : 'inactive';
+
+        if (! $location->berkas()->where('status', $berkasStatus)->exists()) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'jenis_lokasi' => $berkasStatus === 'active'
+                ? 'Boks masih berisi berkas aktif. Pindahkan berkas aktif terlebih dahulu.'
+                : 'Boks masih berisi berkas inaktif. Pindahkan berkas inaktif terlebih dahulu.',
+        ]);
+    }
+
     /**
      * @return array<string, array<int, mixed>>
      */
@@ -188,6 +209,7 @@ class StorageLocationController extends Controller
             'ruang' => ['required', 'string', 'max:100'],
             'rak' => ['required', 'string', 'max:100'],
             'box' => ['required', 'string', 'max:100'],
+            'jenis_lokasi' => ['nullable', 'in:active,inactive'],
             'keterangan' => ['nullable', 'string'],
         ];
     }

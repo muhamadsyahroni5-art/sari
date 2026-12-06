@@ -17,8 +17,16 @@ class StorageLocationFactory extends Factory
             'ruang' => fake()->unique()->bothify('Gedung ? Lantai #'),
             'rak' => fake()->bothify('Rak-##'),
             'box' => fake()->unique()->bothify('Box-?-###'),
+            'jenis_lokasi' => 'active',
             'keterangan' => fake()->optional(0.3)->sentence(),
         ];
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'jenis_lokasi' => 'inactive',
+        ]);
     }
 
     public function minimal(): static

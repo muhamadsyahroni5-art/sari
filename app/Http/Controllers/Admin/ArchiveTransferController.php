@@ -6,12 +6,14 @@ use App\Enums\ArchiveStatus;
 use App\Enums\TransferStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Archive;
+use App\Models\ArchiveBerkas;
 use App\Models\ArchiveTransfer;
 use App\Models\StorageLocation;
 use App\Services\ActivityLogService;
 use Dompdf\Dompdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -75,7 +77,7 @@ class ArchiveTransferController extends Controller
 
         return Inertia::render('admin/transfers/create', [
             'archives' => $archives,
-            'storageLocations' => StorageLocation::orderBy('ruang')->get(['id', 'kode_boks', 'ruang', 'rak', 'box']),
+            'storageLocations' => StorageLocation::where('jenis_lokasi', 'inactive')->orderBy('ruang')->get(['id', 'kode_boks', 'ruang', 'rak', 'box']),
         ]);
     }
 
@@ -86,8 +88,13 @@ class ArchiveTransferController extends Controller
         $validated = $request->validate([
             'archive_ids' => ['required', 'array', 'min:1'],
             'archive_ids.*' => ['integer', 'exists:archives,id'],
-            'tujuan_storage_location_id' => ['required', 'exists:storage_locations,id'],
+            'tujuan_storage_location_id' => [
+                'required',
+                Rule::exists('storage_locations', 'id')->where('jenis_lokasi', 'inactive'),
+            ],
             'catatan' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'tujuan_storage_location_id.exists' => 'Tujuan pemindahan harus boks arsip inaktif.',
         ]);
 
         $transfer = DB::transaction(function () use ($validated) {
@@ -218,12 +225,14 @@ class ArchiveTransferController extends Controller
                     'status' => ArchiveStatus::Inactive,
                     'storage_location_id' => $transfer->tujuan_storage_location_id,
                 ]);
+            }
 
-                $archive->berkas?->update([
+            $transfer->archives->pluck('berkas')->filter()->unique('id')->each(
+                fn (ArchiveBerkas $berkas) => $berkas->update([
                     'status' => 'inactive',
                     'storage_location_id' => $transfer->tujuan_storage_location_id,
-                ]);
-            }
+                ])
+            );
 
             $transfer->update([
                 'status' => TransferStatus::Completed->value,
