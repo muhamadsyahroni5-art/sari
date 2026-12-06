@@ -343,9 +343,9 @@ class ArchiveBerkasController extends Controller
 
     public function destroyItem(Request $request, ArchiveBerkas $berkas, Archive $archive)
     {
-        abort_unless($request->user()->can('archives.delete'), 403);
         $this->ensureVisible($request, $berkas);
         abort_unless($archive->berkas_id === $berkas->id, 404);
+        $this->authorize('delete', $archive);
 
         foreach ($archive->files as $file) {
             Storage::disk($file->disk ?? config('filesystems.default'))->delete($file->file_path);

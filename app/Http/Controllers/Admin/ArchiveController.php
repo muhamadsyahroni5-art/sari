@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\ArchiveStatus;
-use App\Enums\RetentionFinalAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreArchiveRequest;
 use App\Http\Requests\UpdateArchiveRequest;
@@ -571,21 +570,9 @@ class ArchiveController extends Controller
     {
         $this->authorize('changeStatus', $archive);
 
-        $validStatuses = array_column(ArchiveStatus::cases(), 'value');
-        if (! in_array($status, $validStatuses)) {
-            return back()->with('error', 'Status tidak valid');
-        }
-
-        if ($status === ArchiveStatus::Vital->value) {
-            $archive->load('retentionSchedule');
-
-            if (! $archive->retentionSchedule) {
-                return back()->with('error', 'Arsip belum memiliki JRA, tidak dapat diubah menjadi Vital.');
-            }
-
-            if ($archive->retentionSchedule->nasib_akhir === RetentionFinalAction::Musnah) {
-                return back()->with('error', 'Arsip tidak dapat dijadikan Vital karena JRA menetapkan nasib akhir musnah.');
-            }
+        // Pemusnahan dan penyerahan hanya lewat alur disposal, bukan ubah status manual.
+        if (! in_array($status, [ArchiveStatus::Active->value, ArchiveStatus::Inactive->value], true)) {
+            return back()->with('error', 'Status arsip hanya dapat diubah antara aktif dan inaktif.');
         }
 
         $archive->update(['status' => $status]);

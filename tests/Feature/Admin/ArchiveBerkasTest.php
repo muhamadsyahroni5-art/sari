@@ -297,7 +297,7 @@ test('registrasi arsip biasa otomatis membuat berkas', function () {
 });
 
 test('nomor item tidak bentrok setelah isi berkas dihapus', function () {
-    $berkas = makeBerkas();
+    $berkas = makeBerkas(['status' => 'draft']);
 
     $this->actingAs($this->user)->post(route('admin.berkas.items.store', $berkas), [
         'judul_arsip' => 'Item Pertama',
@@ -322,6 +322,26 @@ test('nomor item tidak bentrok setelah isi berkas dihapus', function () {
     ])->assertRedirect();
 
     $this->assertSame(2, Archive::where('judul_arsip', 'Item Kedua')->firstOrFail()->nomor_item);
+});
+
+test('isi berkas non-draft tidak dapat dihapus', function () {
+    $berkas = makeBerkas(['status' => 'active']);
+
+    $this->actingAs($this->user)->post(route('admin.berkas.items.store', $berkas), [
+        'judul_arsip' => 'Item Aktif',
+        'tanggal_naskah' => '2026-06-01',
+        'jumlah_berkas' => 1,
+        'satuan' => 'berkas',
+        'security_level_id' => $this->securityLevel->id,
+    ])->assertRedirect();
+
+    $item = Archive::where('judul_arsip', 'Item Aktif')->firstOrFail();
+
+    $this->actingAs($this->user)
+        ->delete(route('admin.berkas.items.destroy', [$berkas, $item]))
+        ->assertForbidden();
+
+    expect(Archive::find($item->id))->not->toBeNull();
 });
 
 test('identitas berkas terkunci setelah berkas memiliki isi', function () {

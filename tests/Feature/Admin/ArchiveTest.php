@@ -630,3 +630,15 @@ test('pindah lokasi satu isi berkas memindahkan seluruh berkas', function () {
         ->and($sibling->fresh()->storage_location_id)->toBe($locationB->id)
         ->and($berkas->fresh()->storage_location_id)->toBe($locationB->id);
 });
+
+test('status arsip tidak dapat diubah menjadi dimusnahkan lewat ubah status manual', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
+    $archive = Archive::factory()->active()->create();
+
+    $this->actingAs($user)
+        ->post(route('admin.archives.change-status', [$archive, 'destroyed']))
+        ->assertRedirect()
+        ->assertSessionHas('error');
+
+    expect($archive->fresh()->status->value)->toBe('active');
+});

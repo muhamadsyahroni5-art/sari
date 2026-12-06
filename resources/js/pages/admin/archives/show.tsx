@@ -221,7 +221,7 @@ const DIGITIZATION_META: Record<string, { class: string; label: string }> = {
     rejected: { class: 'bg-lighterror text-error-emphasis', label: 'Ditolak' },
 };
 
-const AVAILABLE_STATUSES = ['draft', 'verification', 'active', 'inactive', 'vital', 'permanent', 'destroyed'];
+const AVAILABLE_STATUSES = ['active', 'inactive'];
 
 export default function ArchivesShow({ archive, can, berkasOptions }: { archive: Archive; can: Can; berkasOptions: BerkasOption[] }) {
     const { props } = usePage();
