@@ -23,6 +23,7 @@ use chillerlan\QRCode\QROptions;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -316,11 +317,8 @@ class ArchiveController extends Controller
                 'storage_location_id' => $berkas->storage_location_id ?? $data['storage_location_id'],
             ]);
 
-            if (! empty($validated['berkas_id'])) {
-                // Isi berkas mewarisi status wadahnya saat ditautkan ke berkas yang sudah ada.
-                $data['status'] = $berkas->status;
-            }
-
+            // Isi berkas selalu mengikuti status wadahnya, termasuk saat berkas baru dibuat.
+            $data['status'] = $berkas->status;
             $archive = Archive::create(array_merge(
                 $data,
                 [
@@ -507,11 +505,15 @@ class ArchiveController extends Controller
         $data = $this->resolveRetentionStatus($request->validated());
         $old = $archive->toArray();
 
-        DB::transaction(function () use ($archive, $data) {
-            $berkas = $archive->berkas_id
-                ? ArchiveBerkas::withTrashed()->find($archive->berkas_id)
-                : null;
+        $berkas = $archive->berkas_id
+            ? ArchiveBerkas::withTrashed()->find($archive->berkas_id)
+            : null;
 
+        if ($berkas) {
+            $data['status'] = $berkas->status;
+        }
+
+        DB::transaction(function () use ($archive, $data, $berkas) {
             // Update this item first so the berkas observer does not record its history twice.
             $archive->update($data);
 
@@ -539,6 +541,11 @@ class ArchiveController extends Controller
     public function verify(Archive $archive)
     {
         $this->authorize('verify', $archive);
+
+        if ($blocked = $this->statusChangeBlockedByBerkas($archive)) {
+            return $blocked;
+        }
+
         $archive->update([
             'status' => ArchiveStatus::Verification,
             'verified_by' => auth()->id(),
@@ -553,6 +560,11 @@ class ArchiveController extends Controller
     public function approve(Archive $archive)
     {
         $this->authorize('approve', $archive);
+
+        if ($blocked = $this->statusChangeBlockedByBerkas($archive)) {
+            return $blocked;
+        }
+
         $archive->update(['status' => ArchiveStatus::Active]);
         $this->activityLog->log('approve', 'archives', $archive, 'Arsip '.$archive->nomor_arsip.' approved');
         $this->notification->archiveApproved($archive);
@@ -563,6 +575,11 @@ class ArchiveController extends Controller
     public function reject(Archive $archive)
     {
         $this->authorize('approve', $archive);
+
+        if ($blocked = $this->statusChangeBlockedByBerkas($archive)) {
+            return $blocked;
+        }
+
         $archive->update(['status' => ArchiveStatus::Draft]);
         $this->activityLog->log('reject', 'archives', $archive, 'Arsip '.$archive->nomor_arsip.' rejected');
         $this->notification->archiveRejected($archive);
@@ -573,6 +590,10 @@ class ArchiveController extends Controller
     public function changeStatus(Archive $archive, string $status)
     {
         $this->authorize('changeStatus', $archive);
+
+        if ($blocked = $this->statusChangeBlockedByBerkas($archive)) {
+            return $blocked;
+        }
 
         // Pemusnahan dan penyerahan hanya lewat alur disposal, bukan ubah status manual.
         if (! in_array($status, [ArchiveStatus::Active->value, ArchiveStatus::Inactive->value], true)) {
@@ -665,6 +686,15 @@ class ArchiveController extends Controller
     private function applyArchiveVisibilityScope($query)
     {
         $query->visibleForUser();
+    }
+
+    private function statusChangeBlockedByBerkas(Archive $archive): ?RedirectResponse
+    {
+        if (! $archive->berkas_id) {
+            return null;
+        }
+
+        return back()->with('error', 'Status arsip mengikuti berkas induk. Ubah status melalui halaman berkas.');
     }
 
     /**

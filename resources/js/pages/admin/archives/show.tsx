@@ -395,7 +395,7 @@ export default function ArchivesShow({ archive, can, berkasOptions }: { archive:
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3">
-                            {can.verify && archive.status === 'draft' && (
+                            {can.verify && !archive.berkas_id && archive.status === 'draft' && (
                                 <button
                                     onClick={handleVerify}
                                     className="bg-primary text-primary-foreground hover:bg-primary-emphasis inline-flex items-center gap-2 rounded-md px-5 py-2 text-sm font-medium transition-all"
@@ -404,7 +404,7 @@ export default function ArchivesShow({ archive, can, berkasOptions }: { archive:
                                     Verifikasi
                                 </button>
                             )}
-                            {can.approve && archive.status === 'verification' && (
+                            {can.approve && !archive.berkas_id && archive.status === 'verification' && (
                                 <button
                                     onClick={handleApprove}
                                     className="bg-success hover:bg-success-emphasis inline-flex items-center gap-2 rounded-md px-5 py-2 text-sm font-medium text-white transition-all"
@@ -413,7 +413,7 @@ export default function ArchivesShow({ archive, can, berkasOptions }: { archive:
                                     Setujui
                                 </button>
                             )}
-                            {can.reject && archive.status === 'verification' && (
+                            {can.reject && !archive.berkas_id && archive.status === 'verification' && (
                                 <button
                                     onClick={handleReject}
                                     className="bg-error hover:bg-error-emphasis inline-flex items-center gap-2 rounded-md px-5 py-2 text-sm font-medium text-white transition-all"
@@ -463,7 +463,7 @@ export default function ArchivesShow({ archive, can, berkasOptions }: { archive:
                                     Daftarkan sebagai Vital
                                 </Link>
                             )}
-                            {can.changeStatus && (
+                            {can.changeStatus && !archive.berkas_id && (
                                 <div className="relative">
                                     <button
                                         onClick={() => setChangeStatusOpen(!changeStatusOpen)}

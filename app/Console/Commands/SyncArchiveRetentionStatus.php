@@ -26,13 +26,14 @@ class SyncArchiveRetentionStatus extends Command
             ->whereIn('status', [ArchiveStatus::Active->value, ArchiveStatus::Inactive->value])
             ->whereNotNull('retention_schedule_id')
             ->whereNotNull('tahun')
-            ->with('retentionSchedule')
+            ->with(['retentionSchedule', 'berkas'])
             ->chunkById(200, function ($archives) use (&$changed) {
                 foreach ($archives as $archive) {
                     $status = $archive->retentionSchedule?->statusForYear($archive->tahun);
+                    $target = $archive->berkas ?? $archive;
 
-                    if ($status !== null && $status !== $archive->status) {
-                        $archive->update(['status' => $status]);
+                    if ($status !== null && $status !== $target->status) {
+                        $target->update(['status' => $status]);
                         $changed++;
 
                         if ($status === ArchiveStatus::Inactive) {

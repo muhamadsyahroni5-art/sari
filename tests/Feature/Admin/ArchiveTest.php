@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ArchiveStatus;
 use App\Models\Archive;
 use App\Models\ArchiveBerkas;
 use App\Models\ArchiveClassification;
@@ -102,6 +103,7 @@ test('archive can be stored', function () {
         'kode_klasifikasi' => 'BA',
         'tahun' => 2026,
         'judul_arsip' => 'Arsip Test Siadi',
+        'status' => 'active',
     ]);
 });
 
@@ -641,4 +643,70 @@ test('status arsip tidak dapat diubah menjadi dimusnahkan lewat ubah status manu
         ->assertSessionHas('error');
 
     expect($archive->fresh()->status->value)->toBe('active');
+});
+
+function makeStatusBerkas(string $status = 'active'): ArchiveBerkas
+{
+    return ArchiveBerkas::create([
+        'nomor_berkas' => 'B/BA/2026/'.fake()->unique()->randomNumber(4),
+        'nomor_urut' => 1,
+        'kode_klasifikasi' => 'BA',
+        'nama_berkas' => 'Berkas Status',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => SecurityLevel::firstOrFail()->id,
+        'status' => $status,
+    ]);
+}
+
+test('status arsip dalam berkas tidak dapat diubah per item', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
+    $berkas = makeStatusBerkas();
+    $archive = Archive::factory()->active()->create(['berkas_id' => $berkas->id]);
+
+    $this->actingAs($user)
+        ->post(route('admin.archives.change-status', [$archive, 'inactive']))
+        ->assertRedirect()
+        ->assertSessionHas('error');
+
+    expect($archive->fresh()->status)->toBe(ArchiveStatus::Active);
+});
+
+test('edit arsip dalam berkas tidak dapat mengubah status', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
+    $location = StorageLocation::factory()->create();
+    $berkas = makeStatusBerkas();
+    $berkas->update(['storage_location_id' => $location->id]);
+    $archive = Archive::factory()->active()->create([
+        'berkas_id' => $berkas->id,
+        'storage_location_id' => $location->id,
+    ]);
+
+    $this->actingAs($user)->put(route('admin.archives.update', $archive), [
+        'nomor_arsip' => $archive->nomor_arsip,
+        'kode_klasifikasi' => $archive->kode_klasifikasi,
+        'judul_arsip' => $archive->judul_arsip,
+        'tahun' => $archive->tahun,
+        'kode_unit' => $archive->kode_unit,
+        'security_level_id' => $archive->security_level_id,
+        'status' => 'inactive',
+        'storage_location_id' => $location->id,
+        'jumlah_berkas' => $archive->jumlah_berkas,
+        'satuan' => $archive->satuan,
+    ])->assertRedirect();
+
+    expect($archive->fresh()->status)->toBe(ArchiveStatus::Active);
+});
+
+test('perintah normalisasi menyamakan status arsip dengan berkas', function () {
+    $berkas = makeStatusBerkas();
+    $archive = Archive::factory()->draft()->create(['berkas_id' => $berkas->id]);
+
+    $this->artisan('app:normalize-archive-status', ['--dry-run' => true])->assertSuccessful();
+
+    expect($archive->fresh()->status)->toBe(ArchiveStatus::Draft);
+
+    $this->artisan('app:normalize-archive-status')->assertSuccessful();
+
+    expect($archive->fresh()->status)->toBe(ArchiveStatus::Active);
 });

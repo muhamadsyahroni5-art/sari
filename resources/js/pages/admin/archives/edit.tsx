@@ -117,6 +117,7 @@ export default function ArchivesEdit({
 
     const currentLocationName = storageLocations.find((loc) => String(loc.id) === data.storage_location_id)?.display_name;
     const locationLockedByBerkas = Boolean(archive.berkas_id && archive.storage_location_id);
+    const statusLockedByBerkas = Boolean(archive.berkas_id);
 
     const [uploading, setUploading] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
@@ -235,7 +236,7 @@ export default function ArchivesEdit({
 
     // Status aktif/inaktif mengikuti masa retensi aktif JRA (sama dengan RetentionSchedule::statusForYear).
     useEffect(() => {
-        if (!['active', 'inactive'].includes(data.status)) return;
+        if (statusLockedByBerkas || !['active', 'inactive'].includes(data.status)) return;
 
         const jra = retentionSchedules.find((rs) => String(rs.id) === data.retention_schedule_id);
         const tahun = parseInt(data.tahun, 10);
@@ -244,7 +245,7 @@ export default function ArchivesEdit({
         const autoStatus = new Date().getFullYear() >= tahun + jra.retensi_aktif_tahun ? 'inactive' : 'active';
         if (data.status !== autoStatus) changeStatus(autoStatus);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [data.retention_schedule_id, data.tahun, retentionSchedules]);
+    }, [data.retention_schedule_id, data.tahun, retentionSchedules, statusLockedByBerkas]);
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
@@ -544,7 +545,9 @@ export default function ArchivesEdit({
                                 </div>
                                 <div>
                                     <p className="text-sm font-semibold">Status Arsip</p>
-                                    <p className="text-muted-foreground text-xs">Ubah status sesuai kondisi terkini arsip</p>
+                                    <p className="text-muted-foreground text-xs">
+                                        {statusLockedByBerkas ? 'Status mengikuti berkas induk.' : 'Ubah status sesuai kondisi terkini arsip'}
+                                    </p>
                                 </div>
                             </div>
                             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -556,6 +559,7 @@ export default function ArchivesEdit({
                                         name="status"
                                         value="draft"
                                         checked={data.status === 'draft'}
+                                        disabled={statusLockedByBerkas}
                                         onChange={(e) => changeStatus(e.target.value)}
                                         className="mt-1 size-4 accent-gray-600"
                                     />
@@ -572,6 +576,7 @@ export default function ArchivesEdit({
                                         name="status"
                                         value="active"
                                         checked={data.status === 'active'}
+                                        disabled={statusLockedByBerkas}
                                         onChange={(e) => changeStatus(e.target.value)}
                                         className="mt-1 size-4 accent-green-600"
                                     />
@@ -588,6 +593,7 @@ export default function ArchivesEdit({
                                         name="status"
                                         value="inactive"
                                         checked={data.status === 'inactive'}
+                                        disabled={statusLockedByBerkas}
                                         onChange={(e) => changeStatus(e.target.value)}
                                         className="mt-1 size-4 accent-amber-600"
                                     />

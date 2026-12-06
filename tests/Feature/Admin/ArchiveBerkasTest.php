@@ -403,3 +403,13 @@ test('pindah lokasi berkas mengikuti ke isi berkas dan tercatat', function () {
     expect($item->refresh()->storage_location_id)->toBe($locationB->id)
         ->and($item->locations()->count())->toBe(2);
 });
+
+test('ubah status berkas menyinkronkan status seluruh isinya', function () {
+    $berkas = makeBerkas(['status' => 'active']);
+    $items = Archive::factory()->count(2)->active()->create(['berkas_id' => $berkas->id]);
+
+    $berkas->update(['status' => 'inactive']);
+
+    expect($items->map(fn (Archive $item) => $item->fresh()->status->value)->all())
+        ->toBe(['inactive', 'inactive']);
+});
