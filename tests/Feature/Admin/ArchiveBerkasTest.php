@@ -198,7 +198,8 @@ test('isi berkas vital membuat register vital otomatis', function () {
 
     $item = Archive::where('judul_arsip', 'Surat Vital Digital')->firstOrFail();
 
-    $this->assertSame('vital', $item->status->value);
+    $this->assertSame('active', $item->status->value);
+    $this->assertSame('vital', $item->kategori_arsip);
     $this->assertDatabaseHas('vital_archive_registers', [
         'archive_id' => $item->id,
         'jenis_item_series' => 'Surat Vital Digital',

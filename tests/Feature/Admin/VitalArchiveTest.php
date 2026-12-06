@@ -331,7 +331,8 @@ test('vital archive can be stored', function () {
     ]);
     $this->assertDatabaseHas('archives', [
         'id' => $archive->id,
-        'status' => ArchiveStatus::Vital,
+        'status' => ArchiveStatus::Active,
+        'kategori_arsip' => 'vital',
     ]);
 });
 
@@ -608,6 +609,17 @@ test('vital archive can be destroyed by super_admin', function () {
         'id' => $register->archive_id,
         'status' => ArchiveStatus::Active,
     ]);
+});
+
+test('hapus registrasi vital tidak mengubah status siklus hidup arsip', function () {
+    $register = makeVitalRegister();
+    $register->archive->update(['status' => ArchiveStatus::Inactive]);
+
+    $this->actingAs($this->superAdmin)
+        ->delete(route('admin.vital-archives.destroy', $register))
+        ->assertRedirect(route('admin.vital-archives.index'));
+
+    expect($register->archive->fresh()->status)->toBe(ArchiveStatus::Inactive);
 });
 
 test('vital archive cannot be destroyed when verified by non-super-admin', function () {
@@ -973,4 +985,29 @@ test('vital archive export excel by pimpinan', function () {
 
     $response->assertOk();
     $response->assertHeader('Content-Type', 'text/csv; charset=utf-8');
+});
+
+test('perintah normalisasi memindahkan status vital lama ke kategori', function () {
+    $schedule = $this->retentionSchedule;
+    $archive = Archive::create([
+        'nomor_arsip' => 'VR-NORMALIZE-'.Str::random(6),
+        'kode_klasifikasi' => '610',
+        'judul_arsip' => 'Arsip Vital Lama',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => SecurityLevel::first()->id,
+        'retention_schedule_id' => $schedule->id,
+        'status' => ArchiveStatus::Vital,
+        'created_by' => $this->superAdmin->id,
+    ]);
+
+    $this->artisan('app:normalize-archive-vital', ['--dry-run' => true])->assertSuccessful();
+
+    expect($archive->fresh()->status)->toBe(ArchiveStatus::Vital)
+        ->and($archive->fresh()->kategori_arsip)->toBe('biasa');
+
+    $this->artisan('app:normalize-archive-vital')->assertSuccessful();
+
+    expect($archive->fresh()->kategori_arsip)->toBe('vital')
+        ->and($archive->fresh()->status->value)->toBe($schedule->statusForYear(2026)->value);
 });

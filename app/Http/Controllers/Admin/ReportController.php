@@ -143,10 +143,10 @@ class ReportController extends Controller
         $archiveFilter = $status ? match ($status) {
             'aktif' => ['active'],
             'inaktif' => ['inactive'],
-            'vital' => ['vital'],
+            'vital' => null,
             'permanen' => ['permanent'],
             'diproses' => ['verification'],
-            'selesai' => ['active', 'inactive', 'vital', 'permanent'],
+            'selesai' => ['active', 'inactive', 'permanent'],
             'ditolak' => ['destroyed'],
             default => [$status],
         } : null;
@@ -176,6 +176,7 @@ class ReportController extends Controller
             'archives' => Archive::visibleForUser()->select(['nomor_arsip', 'judul_arsip', 'kode_klasifikasi', 'kode_unit', 'status', 'tahun'])
                 ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit'])])
                 ->when($archiveFilter, fn ($q) => $q->whereIn('status', $archiveFilter))
+                ->when($status === 'vital', fn ($q) => $q->where('kategori_arsip', 'vital'))
                 ->when($dateFrom, fn ($q) => $q->whereDate('created_at', '>=', $dateFrom))
                 ->when($dateTo, fn ($q) => $q->whereDate('created_at', '<=', $dateTo))
                 ->get()

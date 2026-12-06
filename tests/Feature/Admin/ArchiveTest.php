@@ -500,7 +500,7 @@ test('arsip vital dibuatkan register otomatis dari form utama', function () {
 
     $archive = Archive::where('nomor_arsip', 'BA/2026/VITAL-001')->firstOrFail();
     $this->assertSame('vital', $archive->kategori_arsip);
-    $this->assertSame('vital', $archive->status->value);
+    $this->assertNotSame('vital', $archive->status->value);
 
     $register = VitalArchiveRegister::where('archive_id', $archive->id)->firstOrFail();
     $this->assertSame('Arsip Vital Otomatis', $register->jenis_item_series);

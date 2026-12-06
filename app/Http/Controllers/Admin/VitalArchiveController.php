@@ -129,7 +129,7 @@ class VitalArchiveController extends Controller
             $register = VitalArchiveRegister::create($data);
 
             $archive->update([
-                'status' => ArchiveStatus::Vital,
+                'kategori_arsip' => 'vital',
                 'kriteria_vital' => ['tidak_tergantikan', 'nilai_guna_kesaksian'],
                 'tgl_penetapan_vital' => now()->toDateString(),
             ]);
@@ -235,7 +235,6 @@ class VitalArchiveController extends Controller
             $vitalArchiveRegister->delete();
 
             $archive->update([
-                'status' => ArchiveStatus::Active,
                 'kriteria_vital' => null,
                 'tgl_penetapan_vital' => null,
                 'dasar_penetapan_vital' => null,

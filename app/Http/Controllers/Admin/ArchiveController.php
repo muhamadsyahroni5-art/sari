@@ -109,7 +109,11 @@ class ArchiveController extends Controller
         }
 
         if ($status = request('status')) {
-            $query->where('status', $status);
+            if ($status === 'vital') {
+                $query->where('kategori_arsip', 'vital');
+            } else {
+                $query->where('status', $status);
+            }
         }
 
         if ($unit = request('unit')) {
@@ -698,13 +702,13 @@ class ArchiveController extends Controller
                 sum(case when status = ? then 1 else 0 end) as inactive,
                 sum(case when status = ? then 1 else 0 end) as draft,
                 sum(case when status = ? then 1 else 0 end) as verification,
-                sum(case when status = ? then 1 else 0 end) as vital
+                sum(case when kategori_arsip = ? then 1 else 0 end) as vital
             ', [
             ArchiveStatus::Active->value,
             ArchiveStatus::Inactive->value,
             ArchiveStatus::Draft->value,
             ArchiveStatus::Verification->value,
-            ArchiveStatus::Vital->value,
+            'vital',
         ]);
         $this->applyArchiveVisibilityScope($query);
         $counts = $query->first();
