@@ -115,6 +115,9 @@ class ArchiveController extends Controller
             } else {
                 $query->where('status', $status);
             }
+        } else {
+            // Arsip permanen sudah diserahkan dan tidak lagi dihitung sebagai stok aktif.
+            $query->where('status', '!=', ArchiveStatus::Permanent->value);
         }
 
         if ($unit = request('unit')) {
@@ -754,13 +757,14 @@ class ArchiveController extends Controller
     private function archiveStats(): array
     {
         $query = Archive::selectRaw('
-                count(*) as total,
+                sum(case when status != ? then 1 else 0 end) as total,
                 sum(case when status = ? then 1 else 0 end) as active,
                 sum(case when status = ? then 1 else 0 end) as inactive,
                 sum(case when status = ? then 1 else 0 end) as draft,
                 sum(case when status = ? then 1 else 0 end) as verification,
                 sum(case when kategori_arsip = ? then 1 else 0 end) as vital
             ', [
+            ArchiveStatus::Permanent->value,
             ArchiveStatus::Active->value,
             ArchiveStatus::Inactive->value,
             ArchiveStatus::Draft->value,

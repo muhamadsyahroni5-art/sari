@@ -749,3 +749,25 @@ test('edit arsip ditolak jika status dan lokasi simpan tidak cocok', function ()
 
     expect($archive->fresh()->status)->toBe(ArchiveStatus::Active);
 });
+
+test('daftar arsip default menyembunyikan arsip permanen', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
+    $permanent = Archive::factory()->create(['status' => ArchiveStatus::Permanent]);
+    $expectedTotal = Archive::where('status', '!=', ArchiveStatus::Permanent)->count();
+
+    $this->actingAs($user)->get(route('admin.archives.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/archives/index')
+            ->where('stats.total', $expectedTotal)
+            ->where('archives.data', fn ($data) => ! collect($data)->pluck('id')->contains($permanent->id)));
+});
+
+test('daftar arsip menampilkan arsip permanen saat difilter', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
+    $permanent = Archive::factory()->create(['status' => ArchiveStatus::Permanent]);
+
+    $this->actingAs($user)->get(route('admin.archives.index', ['status' => 'permanent']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/archives/index')
+            ->where('archives.data', fn ($data) => collect($data)->pluck('id')->contains($permanent->id)));
+});

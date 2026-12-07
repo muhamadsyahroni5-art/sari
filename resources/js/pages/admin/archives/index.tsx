@@ -2,16 +2,27 @@ import ConfirmDialog from '@/components/confirm-dialog';
 import EmptyState from '@/components/empty-state';
 import FlashMessages from '@/components/flash-messages';
 import CardBox from '@/components/shared/CardBox';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { AlertTriangle, Check, CheckCircle2, Clock, Eye, FileArchive, FileText, MapPin, MoreVertical, Pencil, Play, Search, ShieldCheck, Trash2, X } from 'lucide-react';
+    AlertTriangle,
+    Check,
+    CheckCircle2,
+    Clock,
+    Eye,
+    FileArchive,
+    FileText,
+    MapPin,
+    MoreVertical,
+    Pencil,
+    Play,
+    Search,
+    ShieldCheck,
+    Trash2,
+    X,
+} from 'lucide-react';
 import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -147,9 +158,7 @@ export default function ArchivesIndex({
     const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null);
     const [processTarget, setProcessTarget] = useState<{ id: number; name: string; action: string } | null>(null);
 
-    const activeFilterQuery = new URLSearchParams(
-        Object.entries(filters).filter(([, value]) => value) as [string, string][],
-    ).toString();
+    const activeFilterQuery = new URLSearchParams(Object.entries(filters).filter(([, value]) => value) as [string, string][]).toString();
 
     function applyFilter(key: string, value: string) {
         router.get('/admin/archives', { ...filters, [key]: value || undefined, page: 1 }, { preserveState: true, replace: true });
@@ -200,6 +209,7 @@ export default function ArchivesIndex({
         { label: 'Arsip Aktif', href: '/admin/archives/aktif', active: false },
         { label: 'Arsip Inaktif', href: '/admin/archives/inaktif', active: false },
         { label: 'Arsip Vital', href: '/admin/archives?status=vital', active: currentStatus === 'vital' },
+        { label: 'Permanen', href: '/admin/archives?status=permanent', active: currentStatus === 'permanent' },
         { label: 'Konsep', href: '/admin/archives?status=draft', active: currentStatus === 'draft' },
         { label: 'Verifikasi', href: '/admin/archives?status=verification', active: currentStatus === 'verification' },
     ];
@@ -237,7 +247,6 @@ export default function ArchivesIndex({
                                     <FileText className="size-4" />
                                     Excel
                                 </a>
-
                             </div>
                         </div>
                     </div>
@@ -399,10 +408,10 @@ export default function ArchivesIndex({
                                             <th className="text-muted-foreground hidden px-4 py-3 text-xs font-semibold tracking-wider uppercase lg:table-cell">
                                                 No. Item
                                             </th>
-                                            <th className="text-muted-foreground hidden px-4 py-3 text-xs font-semibold tracking-wider uppercase xl:table-cell">Unit</th>
-                                            <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wider uppercase">
-                                                Tahun
+                                            <th className="text-muted-foreground hidden px-4 py-3 text-xs font-semibold tracking-wider uppercase xl:table-cell">
+                                                Unit
                                             </th>
+                                            <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wider uppercase">Tahun</th>
                                             <th className="text-muted-foreground hidden px-4 py-3 text-xs font-semibold tracking-wider uppercase xl:table-cell">
                                                 Akhir Retensi
                                             </th>
@@ -412,9 +421,7 @@ export default function ArchivesIndex({
                                             <th className="text-muted-foreground hidden px-4 py-3 text-xs font-semibold tracking-wider uppercase xl:table-cell">
                                                 Lokasi
                                             </th>
-                                            <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wider uppercase">
-                                                Status
-                                            </th>
+                                            <th className="text-muted-foreground px-4 py-3 text-xs font-semibold tracking-wider uppercase">Status</th>
                                             <th className="text-muted-foreground hidden px-4 py-3 text-xs font-semibold tracking-wider uppercase xl:table-cell">
                                                 Pembuat
                                             </th>
@@ -455,11 +462,17 @@ export default function ArchivesIndex({
                                                     <td className="text-muted-foreground hidden px-4 py-3 lg:table-cell">
                                                         {archive.classification?.nama_klasifikasi ?? '-'}
                                                     </td>
-                                                    <td className="text-muted-foreground hidden px-4 py-3 lg:table-cell">{archive.nomor_item ?? '-'}</td>
-                                                    <td className="text-muted-foreground hidden px-4 py-3 xl:table-cell">{archive.unit?.nama_unit ?? '-'}</td>
+                                                    <td className="text-muted-foreground hidden px-4 py-3 lg:table-cell">
+                                                        {archive.nomor_item ?? '-'}
+                                                    </td>
+                                                    <td className="text-muted-foreground hidden px-4 py-3 xl:table-cell">
+                                                        {archive.unit?.nama_unit ?? '-'}
+                                                    </td>
                                                     <td className="text-muted-foreground px-4 py-3">{archive.tahun}</td>
                                                     <td className="text-muted-foreground hidden px-4 py-3 xl:table-cell">
-                                                        {archive.retention_schedule ? archive.tahun + archive.retention_schedule.retensi_aktif_tahun : '-'}
+                                                        {archive.retention_schedule
+                                                            ? archive.tahun + archive.retention_schedule.retensi_aktif_tahun
+                                                            : '-'}
                                                     </td>
                                                     <td className="text-muted-foreground hidden px-4 py-3 xl:table-cell">
                                                         {archive.jumlah_berkas ? `${archive.jumlah_berkas} ${archive.satuan ?? ''}`.trim() : '-'}
@@ -482,7 +495,9 @@ export default function ArchivesIndex({
                                                             {sm.label}
                                                         </span>
                                                     </td>
-                                                    <td className="text-muted-foreground hidden px-4 py-3 xl:table-cell">{archive.creator?.name ?? '-'}</td>
+                                                    <td className="text-muted-foreground hidden px-4 py-3 xl:table-cell">
+                                                        {archive.creator?.name ?? '-'}
+                                                    </td>
                                                     <td className="px-4 py-3 text-right">
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild>
@@ -492,10 +507,7 @@ export default function ArchivesIndex({
                                                             </DropdownMenuTrigger>
                                                             <DropdownMenuContent align="end" className="min-w-[160px]">
                                                                 <DropdownMenuItem asChild>
-                                                                    <Link
-                                                                        href={`/admin/archives/${archive.id}`}
-                                                                        className="flex items-center gap-2"
-                                                                    >
+                                                                    <Link href={`/admin/archives/${archive.id}`} className="flex items-center gap-2">
                                                                         <Eye className="size-4" />
                                                                         Lihat Detail
                                                                     </Link>
@@ -557,7 +569,7 @@ export default function ArchivesIndex({
                                                                 {canDelete && (
                                                                     <DropdownMenuItem
                                                                         onClick={() => setDeleteTarget({ id: archive.id, name: archive.judul_arsip })}
-                                                                        className="flex items-center gap-2 text-error"
+                                                                        className="text-error flex items-center gap-2"
                                                                     >
                                                                         <Trash2 className="size-4" />
                                                                         Hapus Arsip
