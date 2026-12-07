@@ -274,235 +274,243 @@ export default function BerkasShow({ berkas, securityLevels }: { berkas: Berkas;
                 </CardBox>
 
                 <CardBox title="Tambah Isi Berkas" subtitle="Tambahkan item dokumen ke dalam berkas ini">
-                    <form onSubmit={submitItem} className="p-6">
-                        <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-3">
-                            <div className="space-y-2 lg:col-span-2">
-                                {label('Uraian Informasi Arsip', true)}
-                                <input
-                                    type="text"
-                                    value={data.judul_arsip}
-                                    onChange={(e) => setData('judul_arsip', e.target.value)}
-                                    className={inputClass(errors.judul_arsip)}
-                                    placeholder="Contoh: Surat Keputusan Nomor 123 Tahun 2026"
-                                />
-                                {errorMsg(errors.judul_arsip)}
-                            </div>
-                            <div className="space-y-2">
-                                {label('Tanggal Naskah', true)}
-                                <input
-                                    type="date"
-                                    value={data.tanggal_naskah}
-                                    onChange={(e) => setData('tanggal_naskah', e.target.value)}
-                                    className={inputClass(errors.tanggal_naskah)}
-                                />
-                                {errorMsg(errors.tanggal_naskah)}
-                            </div>
-                            <div className="space-y-2 lg:col-span-3">
-                                {label('Uraian Tambahan', false)}
-                                <textarea
-                                    value={data.uraian}
-                                    onChange={(e) => setData('uraian', e.target.value)}
-                                    rows={2}
-                                    className="form-control-textarea"
-                                />
-                                {errorMsg(errors.uraian)}
-                            </div>
-                            <div className="space-y-2">
-                                {label('Jumlah', true)}
-                                <input
-                                    type="number"
-                                    min={1}
-                                    value={data.jumlah_berkas}
-                                    onChange={(e) => setData('jumlah_berkas', e.target.value)}
-                                    className={inputClass(errors.jumlah_berkas)}
-                                />
-                                {errorMsg(errors.jumlah_berkas)}
-                            </div>
-                            <div className="space-y-2">
-                                {label('Satuan', true)}
-                                <select value={data.satuan} onChange={(e) => setData('satuan', e.target.value)} className={inputClass(errors.satuan)}>
-                                    {['berkas', 'dokumen', 'foto', 'buku', 'map', 'gulungan', 'bendel', 'eksemplar', 'lembar'].map((s) => (
-                                        <option key={s} value={s}>
-                                            {s}
-                                        </option>
-                                    ))}
-                                </select>
-                                {errorMsg(errors.satuan)}
-                            </div>
-                            <div className="space-y-2">
-                                {label('Tingkat Keamanan', true)}
-                                <select
-                                    value={data.security_level_id}
-                                    onChange={(e) => setData('security_level_id', e.target.value)}
-                                    className={inputClass(errors.security_level_id)}
-                                >
-                                    <option value="">Pilih tingkat keamanan</option>
-                                    {securityLevels.map((s) => (
-                                        <option key={s.id} value={s.id}>
-                                            {s.nama_tingkat}
-                                        </option>
-                                    ))}
-                                </select>
-                                {errorMsg(errors.security_level_id)}
-                            </div>
-                            <div className="space-y-2">
-                                {label('Tingkat Perkembangan', true)}
-                                <select
-                                    value={data.tingkat_perkembangan}
-                                    onChange={(e) => setData('tingkat_perkembangan', e.target.value)}
-                                    className={inputClass(errors.tingkat_perkembangan)}
-                                >
-                                    <option value="asli">Asli</option>
-                                    <option value="salinan">Salinan</option>
-                                    <option value="tembusan">Tembusan</option>
-                                </select>
-                                {errorMsg(errors.tingkat_perkembangan)}
-                            </div>
-                            <div className="space-y-2 lg:col-span-3">
-                                {label('Keterangan', false)}
-                                <textarea
-                                    value={data.keterangan}
-                                    onChange={(e) => setData('keterangan', e.target.value)}
-                                    rows={2}
-                                    className="form-control-textarea"
-                                />
-                                {errorMsg(errors.keterangan)}
-                            </div>
-                        </div>
-
-                        {berkas.kategori_arsip === 'vital' && (
-                            <div className="mt-5 space-y-5 border-t pt-5">
-                                <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-3">
-                                    <div className="space-y-2">
-                                        {label('Media Simpan', true)}
-                                        <select
-                                            value={data.media_simpan}
-                                            onChange={(e) => setData('media_simpan', e.target.value)}
-                                            className={inputClass(errors.media_simpan)}
-                                        >
-                                            <option value="">Pilih media simpan</option>
-                                            <option value="kertas">Kertas</option>
-                                            <option value="elektronik">Elektronik</option>
-                                            <option value="film">Film</option>
-                                            <option value="foto">Foto</option>
-                                            <option value="peta">Peta</option>
-                                            <option value="lainnya">Lainnya</option>
-                                        </select>
-                                        {errorMsg(errors.media_simpan)}
-                                    </div>
-                                    <div className="space-y-2">
-                                        {label('Lokasi Simpan Khusus', false)}
-                                        <input
-                                            type="text"
-                                            value={data.lokasi_simpan_khusus}
-                                            onChange={(e) => setData('lokasi_simpan_khusus', e.target.value)}
-                                            className={inputClass(errors.lokasi_simpan_khusus)}
-                                        />
-                                        {errorMsg(errors.lokasi_simpan_khusus)}
-                                    </div>
-                                    <div className="space-y-2">
-                                        {label('Status Hukum', false)}
-                                        <input
-                                            type="text"
-                                            value={data.status_hukum}
-                                            onChange={(e) => setData('status_hukum', e.target.value)}
-                                            className={inputClass(errors.status_hukum)}
-                                        />
-                                        {errorMsg(errors.status_hukum)}
-                                    </div>
-                                    <div className="space-y-2">
-                                        {label('Jangka Simpan', false)}
-                                        <input
-                                            type="text"
-                                            value={data.jangka_simpan}
-                                            onChange={(e) => setData('jangka_simpan', e.target.value)}
-                                            className={inputClass(errors.jangka_simpan)}
-                                        />
-                                        {errorMsg(errors.jangka_simpan)}
-                                    </div>
-                                    <div className="space-y-2 lg:col-span-2">
-                                        {label('Metode Pelindungan', true)}
-                                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                            {[
-                                                { value: 'duplication', label: 'Duplikasi' },
-                                                { value: 'dispersal', label: 'Dispersal' },
-                                                { value: 'digitization', label: 'Digitalisasi/Alih Media' },
-                                                { value: 'insurance', label: 'Asuransi' },
-                                                { value: 'special_storage', label: 'Penyimpanan Khusus' },
-                                            ].map((metode) => (
-                                                <label key={metode.value} className="flex items-center gap-2 text-sm">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={data.metode_pelindungan.includes(metode.value)}
-                                                        onChange={() => toggleMetode(metode.value)}
-                                                        className="accent-primary size-4"
-                                                    />
-                                                    {metode.label}
-                                                </label>
-                                            ))}
-                                        </div>
-                                        {errorMsg(errors.metode_pelindungan)}
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {berkas.kategori_arsip === 'terjaga' && (
-                            <div className="mt-5 grid grid-cols-1 gap-x-8 gap-y-5 border-t pt-5 lg:grid-cols-2">
-                                <div className="space-y-2">
-                                    {label('Kategori Arsip Terjaga', true)}
-                                    <select
-                                        value={data.kategori_terjaga}
-                                        onChange={(e) => setData('kategori_terjaga', e.target.value)}
-                                        className={inputClass(errors.kategori_terjaga)}
-                                    >
-                                        <option value="">Pilih kategori</option>
-                                        <option value="kependudukan">Kependudukan</option>
-                                        <option value="kewilayahan">Kewilayahan</option>
-                                        <option value="kepulauan">Kepulauan</option>
-                                        <option value="perbatasan">Perbatasan</option>
-                                        <option value="perjanjian_internasional">Perjanjian Internasional</option>
-                                        <option value="kontrak_karya">Kontrak Karya</option>
-                                        <option value="masalah_pemerintahan_strategis">Masalah Pemerintahan Strategis</option>
-                                    </select>
-                                    {errorMsg(errors.kategori_terjaga)}
+                    {berkas.status === 'inactive' ? (
+                        <p className="text-muted-foreground p-6 text-sm">Berkas inaktif sudah ditutup. Isi berkas tidak dapat ditambah.</p>
+                    ) : (
+                        <form onSubmit={submitItem} className="p-6">
+                            <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-3">
+                                <div className="space-y-2 lg:col-span-2">
+                                    {label('Uraian Informasi Arsip', true)}
+                                    <input
+                                        type="text"
+                                        value={data.judul_arsip}
+                                        onChange={(e) => setData('judul_arsip', e.target.value)}
+                                        className={inputClass(errors.judul_arsip)}
+                                        placeholder="Contoh: Surat Keputusan Nomor 123 Tahun 2026"
+                                    />
+                                    {errorMsg(errors.judul_arsip)}
                                 </div>
                                 <div className="space-y-2">
-                                    {label('Dasar Penetapan', false)}
+                                    {label('Tanggal Naskah', true)}
+                                    <input
+                                        type="date"
+                                        value={data.tanggal_naskah}
+                                        onChange={(e) => setData('tanggal_naskah', e.target.value)}
+                                        className={inputClass(errors.tanggal_naskah)}
+                                    />
+                                    {errorMsg(errors.tanggal_naskah)}
+                                </div>
+                                <div className="space-y-2 lg:col-span-3">
+                                    {label('Uraian Tambahan', false)}
                                     <textarea
-                                        value={data.dasar_penetapan}
-                                        onChange={(e) => setData('dasar_penetapan', e.target.value)}
+                                        value={data.uraian}
+                                        onChange={(e) => setData('uraian', e.target.value)}
                                         rows={2}
                                         className="form-control-textarea"
                                     />
-                                    {errorMsg(errors.dasar_penetapan)}
+                                    {errorMsg(errors.uraian)}
+                                </div>
+                                <div className="space-y-2">
+                                    {label('Jumlah', true)}
+                                    <input
+                                        type="number"
+                                        min={1}
+                                        value={data.jumlah_berkas}
+                                        onChange={(e) => setData('jumlah_berkas', e.target.value)}
+                                        className={inputClass(errors.jumlah_berkas)}
+                                    />
+                                    {errorMsg(errors.jumlah_berkas)}
+                                </div>
+                                <div className="space-y-2">
+                                    {label('Satuan', true)}
+                                    <select
+                                        value={data.satuan}
+                                        onChange={(e) => setData('satuan', e.target.value)}
+                                        className={inputClass(errors.satuan)}
+                                    >
+                                        {['berkas', 'dokumen', 'foto', 'buku', 'map', 'gulungan', 'bendel', 'eksemplar', 'lembar'].map((s) => (
+                                            <option key={s} value={s}>
+                                                {s}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {errorMsg(errors.satuan)}
+                                </div>
+                                <div className="space-y-2">
+                                    {label('Tingkat Keamanan', true)}
+                                    <select
+                                        value={data.security_level_id}
+                                        onChange={(e) => setData('security_level_id', e.target.value)}
+                                        className={inputClass(errors.security_level_id)}
+                                    >
+                                        <option value="">Pilih tingkat keamanan</option>
+                                        {securityLevels.map((s) => (
+                                            <option key={s.id} value={s.id}>
+                                                {s.nama_tingkat}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {errorMsg(errors.security_level_id)}
+                                </div>
+                                <div className="space-y-2">
+                                    {label('Tingkat Perkembangan', true)}
+                                    <select
+                                        value={data.tingkat_perkembangan}
+                                        onChange={(e) => setData('tingkat_perkembangan', e.target.value)}
+                                        className={inputClass(errors.tingkat_perkembangan)}
+                                    >
+                                        <option value="asli">Asli</option>
+                                        <option value="salinan">Salinan</option>
+                                        <option value="tembusan">Tembusan</option>
+                                    </select>
+                                    {errorMsg(errors.tingkat_perkembangan)}
+                                </div>
+                                <div className="space-y-2 lg:col-span-3">
+                                    {label('Keterangan', false)}
+                                    <textarea
+                                        value={data.keterangan}
+                                        onChange={(e) => setData('keterangan', e.target.value)}
+                                        rows={2}
+                                        className="form-control-textarea"
+                                    />
+                                    {errorMsg(errors.keterangan)}
                                 </div>
                             </div>
-                        )}
 
-                        <div className="mt-5 space-y-2 border-t pt-5">
-                            {label('File Dokumen', berkas.kategori_arsip !== 'biasa')}
-                            <input
-                                type="file"
-                                multiple
-                                onChange={(e) => setData('files', Array.from(e.target.files ?? []))}
-                                className="text-muted-foreground file:bg-lightprimary file:text-primary block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-1.5 file:text-sm file:font-medium"
-                            />
-                            {errorMsg(errors.files)}
-                            <p className="text-muted-foreground text-xs">
-                                {berkas.kategori_arsip === 'biasa' ? 'Opsional untuk arsip biasa.' : 'Wajib untuk arsip vital/terjaga.'}
-                            </p>
-                        </div>
+                            {berkas.kategori_arsip === 'vital' && (
+                                <div className="mt-5 space-y-5 border-t pt-5">
+                                    <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-3">
+                                        <div className="space-y-2">
+                                            {label('Media Simpan', true)}
+                                            <select
+                                                value={data.media_simpan}
+                                                onChange={(e) => setData('media_simpan', e.target.value)}
+                                                className={inputClass(errors.media_simpan)}
+                                            >
+                                                <option value="">Pilih media simpan</option>
+                                                <option value="kertas">Kertas</option>
+                                                <option value="elektronik">Elektronik</option>
+                                                <option value="film">Film</option>
+                                                <option value="foto">Foto</option>
+                                                <option value="peta">Peta</option>
+                                                <option value="lainnya">Lainnya</option>
+                                            </select>
+                                            {errorMsg(errors.media_simpan)}
+                                        </div>
+                                        <div className="space-y-2">
+                                            {label('Lokasi Simpan Khusus', false)}
+                                            <input
+                                                type="text"
+                                                value={data.lokasi_simpan_khusus}
+                                                onChange={(e) => setData('lokasi_simpan_khusus', e.target.value)}
+                                                className={inputClass(errors.lokasi_simpan_khusus)}
+                                            />
+                                            {errorMsg(errors.lokasi_simpan_khusus)}
+                                        </div>
+                                        <div className="space-y-2">
+                                            {label('Status Hukum', false)}
+                                            <input
+                                                type="text"
+                                                value={data.status_hukum}
+                                                onChange={(e) => setData('status_hukum', e.target.value)}
+                                                className={inputClass(errors.status_hukum)}
+                                            />
+                                            {errorMsg(errors.status_hukum)}
+                                        </div>
+                                        <div className="space-y-2">
+                                            {label('Jangka Simpan', false)}
+                                            <input
+                                                type="text"
+                                                value={data.jangka_simpan}
+                                                onChange={(e) => setData('jangka_simpan', e.target.value)}
+                                                className={inputClass(errors.jangka_simpan)}
+                                            />
+                                            {errorMsg(errors.jangka_simpan)}
+                                        </div>
+                                        <div className="space-y-2 lg:col-span-2">
+                                            {label('Metode Pelindungan', true)}
+                                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                                {[
+                                                    { value: 'duplication', label: 'Duplikasi' },
+                                                    { value: 'dispersal', label: 'Dispersal' },
+                                                    { value: 'digitization', label: 'Digitalisasi/Alih Media' },
+                                                    { value: 'insurance', label: 'Asuransi' },
+                                                    { value: 'special_storage', label: 'Penyimpanan Khusus' },
+                                                ].map((metode) => (
+                                                    <label key={metode.value} className="flex items-center gap-2 text-sm">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={data.metode_pelindungan.includes(metode.value)}
+                                                            onChange={() => toggleMetode(metode.value)}
+                                                            className="accent-primary size-4"
+                                                        />
+                                                        {metode.label}
+                                                    </label>
+                                                ))}
+                                            </div>
+                                            {errorMsg(errors.metode_pelindungan)}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
 
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className="bg-primary text-primary-foreground hover:bg-primary-emphasis mt-5 inline-flex items-center gap-2 rounded-md px-6 py-2.5 text-sm font-medium disabled:opacity-50"
-                        >
-                            <Icon icon="solar:add-circle-linear" className="size-4" />
-                            {processing ? 'Menyimpan...' : 'Tambah Isi Berkas'}
-                        </button>
-                    </form>
+                            {berkas.kategori_arsip === 'terjaga' && (
+                                <div className="mt-5 grid grid-cols-1 gap-x-8 gap-y-5 border-t pt-5 lg:grid-cols-2">
+                                    <div className="space-y-2">
+                                        {label('Kategori Arsip Terjaga', true)}
+                                        <select
+                                            value={data.kategori_terjaga}
+                                            onChange={(e) => setData('kategori_terjaga', e.target.value)}
+                                            className={inputClass(errors.kategori_terjaga)}
+                                        >
+                                            <option value="">Pilih kategori</option>
+                                            <option value="kependudukan">Kependudukan</option>
+                                            <option value="kewilayahan">Kewilayahan</option>
+                                            <option value="kepulauan">Kepulauan</option>
+                                            <option value="perbatasan">Perbatasan</option>
+                                            <option value="perjanjian_internasional">Perjanjian Internasional</option>
+                                            <option value="kontrak_karya">Kontrak Karya</option>
+                                            <option value="masalah_pemerintahan_strategis">Masalah Pemerintahan Strategis</option>
+                                        </select>
+                                        {errorMsg(errors.kategori_terjaga)}
+                                    </div>
+                                    <div className="space-y-2">
+                                        {label('Dasar Penetapan', false)}
+                                        <textarea
+                                            value={data.dasar_penetapan}
+                                            onChange={(e) => setData('dasar_penetapan', e.target.value)}
+                                            rows={2}
+                                            className="form-control-textarea"
+                                        />
+                                        {errorMsg(errors.dasar_penetapan)}
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="mt-5 space-y-2 border-t pt-5">
+                                {label('File Dokumen', berkas.kategori_arsip !== 'biasa')}
+                                <input
+                                    type="file"
+                                    multiple
+                                    onChange={(e) => setData('files', Array.from(e.target.files ?? []))}
+                                    className="text-muted-foreground file:bg-lightprimary file:text-primary block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-1.5 file:text-sm file:font-medium"
+                                />
+                                {errorMsg(errors.files)}
+                                <p className="text-muted-foreground text-xs">
+                                    {berkas.kategori_arsip === 'biasa' ? 'Opsional untuk arsip biasa.' : 'Wajib untuk arsip vital/terjaga.'}
+                                </p>
+                            </div>
+
+                            <button
+                                type="submit"
+                                disabled={processing}
+                                className="bg-primary text-primary-foreground hover:bg-primary-emphasis mt-5 inline-flex items-center gap-2 rounded-md px-6 py-2.5 text-sm font-medium disabled:opacity-50"
+                            >
+                                <Icon icon="solar:add-circle-linear" className="size-4" />
+                                {processing ? 'Menyimpan...' : 'Tambah Isi Berkas'}
+                            </button>
+                        </form>
+                    )}
                 </CardBox>
             </div>
         </AppLayout>

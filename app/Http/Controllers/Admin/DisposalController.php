@@ -240,20 +240,33 @@ class DisposalController extends Controller
     {
         $this->authorize('destroy', $archiveDisposal);
 
-        $archiveDisposal->update(['status' => DisposalStatus::Destroyed->value, 'tanggal_destroy' => now()]);
-        if ($archiveDisposal->archive) {
-            $archiveDisposal->archive->delete();
+        $archive = $archiveDisposal->archive;
+
+        if (! $archive || $archive->status !== ArchiveStatus::Inactive) {
+            return back()->with('error', 'Arsip sudah tidak berstatus inaktif dan tidak dapat dimusnahkan.');
         }
 
-        DestructionReport::create([
-            'archive_disposal_id' => $archiveDisposal->id,
-            'nomor_berita_acara' => 'BA-MUSNAH-'.$archiveDisposal->id.'-'.now()->format('Ymd'),
-            'tanggal_musnah' => now(),
-            'cara_musnah' => 'Dihancurkan menggunakan mesin penghancur kertas',
-            'executed_by' => auth()->id(),
-        ]);
-        $this->activityLog->log('destroy', 'disposals', $archiveDisposal);
-        $this->notification->disposalDestroyed($archiveDisposal);
+        DB::transaction(function () use ($archiveDisposal, $archive) {
+            $archiveDisposal->update(['status' => DisposalStatus::Destroyed->value, 'tanggal_destroy' => now()]);
+
+            // Pemusnahan mengeluarkan arsip dari stok lokal sebelum catatannya diarsipkan.
+            $archive->update([
+                'status' => ArchiveStatus::Destroyed,
+                'storage_location_id' => null,
+            ]);
+            $archive->delete();
+
+            DestructionReport::create([
+                'archive_disposal_id' => $archiveDisposal->id,
+                'nomor_berita_acara' => 'BA-MUSNAH-'.$archiveDisposal->id.'-'.now()->format('Ymd'),
+                'tanggal_musnah' => now(),
+                'cara_musnah' => 'Dihancurkan menggunakan mesin penghancur kertas',
+                'executed_by' => auth()->id(),
+            ]);
+
+            $this->activityLog->log('destroy', 'disposals', $archiveDisposal);
+            $this->notification->disposalDestroyed($archiveDisposal);
+        });
 
         return back()->with('success', 'Arsip berhasil dimusnahkan');
     }
@@ -262,17 +275,32 @@ class DisposalController extends Controller
     {
         $this->authorize('transfer', $archiveDisposal);
 
-        $archiveDisposal->update(['status' => DisposalStatus::Transferred->value, 'tanggal_transfer' => now()]);
+        $archive = $archiveDisposal->archive;
 
-        TransferReport::create([
-            'archive_disposal_id' => $archiveDisposal->id,
-            'nomor_berita_acara' => 'BA-SERAH-'.$archiveDisposal->id.'-'.now()->format('Ymd'),
-            'tanggal_serah' => now(),
-            'lembaga_tujuan' => $archiveDisposal->lembaga_tujuan ?? 'Lembaga terkait',
-            'executed_by' => auth()->id(),
-        ]);
-        $this->activityLog->log('transfer', 'disposals', $archiveDisposal);
-        $this->notification->disposalTransferred($archiveDisposal);
+        if (! $archive || $archive->status !== ArchiveStatus::Inactive) {
+            return back()->with('error', 'Arsip sudah tidak berstatus inaktif dan tidak dapat diserahkan.');
+        }
+
+        DB::transaction(function () use ($archiveDisposal, $archive) {
+            $archiveDisposal->update(['status' => DisposalStatus::Transferred->value, 'tanggal_transfer' => now()]);
+
+            // Setelah diserahkan, arsip menjadi permanen dan keluar dari stok lokal.
+            $archive->update([
+                'status' => ArchiveStatus::Permanent,
+                'storage_location_id' => null,
+            ]);
+
+            TransferReport::create([
+                'archive_disposal_id' => $archiveDisposal->id,
+                'nomor_berita_acara' => 'BA-SERAH-'.$archiveDisposal->id.'-'.now()->format('Ymd'),
+                'tanggal_serah' => now(),
+                'lembaga_tujuan' => $archiveDisposal->lembaga_tujuan ?? 'Lembaga terkait',
+                'executed_by' => auth()->id(),
+            ]);
+
+            $this->activityLog->log('transfer', 'disposals', $archiveDisposal);
+            $this->notification->disposalTransferred($archiveDisposal);
+        });
 
         return back()->with('success', 'Arsip berhasil ditransfer');
     }

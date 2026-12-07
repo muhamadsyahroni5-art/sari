@@ -3,7 +3,21 @@ import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { AlertTriangle, ArrowLeft, BookOpen, Building2, Calendar, CheckCircle2, FileText, Layers, Save, Scale, Tag, Trash2, XCircle } from 'lucide-react';
+import {
+    AlertTriangle,
+    ArrowLeft,
+    BookOpen,
+    Building2,
+    Calendar,
+    CheckCircle2,
+    FileText,
+    Layers,
+    Save,
+    Scale,
+    Tag,
+    Trash2,
+    XCircle,
+} from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Penyusutan', href: '/admin/disposals' },
@@ -70,9 +84,7 @@ export default function DisposalsCreate({ archives }: { archives: ArchiveOption[
     const selectedArchive = archives.find((a) => a.id === Number(data.archive_id));
     const jra = selectedArchive?.retention_schedule;
 
-    const eligibleYear = selectedArchive && jra
-        ? selectedArchive.tahun + jra.retensi_aktif_tahun + jra.retensi_inaktif_tahun
-        : null;
+    const eligibleYear = selectedArchive && jra ? selectedArchive.tahun + jra.retensi_aktif_tahun + jra.retensi_inaktif_tahun : null;
 
     const isEligible = eligibleYear !== null && eligibleYear <= new Date().getFullYear();
     const isInactive = selectedArchive?.status === 'inactive';
@@ -160,9 +172,13 @@ export default function DisposalsCreate({ archives }: { archives: ArchiveOption[
                                     </div>
 
                                     {selectedArchive && (
-                                        <div className={`mt-5 rounded-lg border p-5 ${showEligible ? 'border-success/30 bg-success/5' : 'border-error/30 bg-error/5'}`}>
+                                        <div
+                                            className={`mt-5 rounded-lg border p-5 ${showEligible ? 'border-success/30 bg-success/5' : 'border-error/30 bg-error/5'}`}
+                                        >
                                             <div className="mb-4 flex items-center gap-2.5">
-                                                <div className={`flex size-9 items-center justify-center rounded-full ${showEligible ? 'bg-success/15 text-success' : 'bg-error/15 text-error'}`}>
+                                                <div
+                                                    className={`flex size-9 items-center justify-center rounded-full ${showEligible ? 'bg-success/15 text-success' : 'bg-error/15 text-error'}`}
+                                                >
                                                     {showEligible ? <CheckCircle2 className="size-5" /> : <XCircle className="size-5" />}
                                                 </div>
                                                 <div>
@@ -179,21 +195,29 @@ export default function DisposalsCreate({ archives }: { archives: ArchiveOption[
 
                                             <div className="mb-4 space-y-2">
                                                 {!isInactive && (
-                                                    <div className="flex items-center gap-2 rounded-md bg-error/10 px-3 py-2 text-xs text-error">
+                                                    <div className="bg-error/10 text-error flex items-center gap-2 rounded-md px-3 py-2 text-xs">
                                                         <AlertTriangle className="size-3.5 shrink-0" />
-                                                        <span>Status arsip harus <strong>Inaktif</strong> (saat ini: {selectedArchive.status})</span>
+                                                        <span>
+                                                            Status arsip harus <strong>Inaktif</strong> (saat ini: {selectedArchive.status})
+                                                        </span>
                                                     </div>
                                                 )}
                                                 {eligibleYear !== null && !isEligible && (
-                                                    <div className="flex items-center gap-2 rounded-md bg-error/10 px-3 py-2 text-xs text-error">
+                                                    <div className="bg-error/10 text-error flex items-center gap-2 rounded-md px-3 py-2 text-xs">
                                                         <AlertTriangle className="size-3.5 shrink-0" />
-                                                        <span>Retensi aktif ({jra?.retensi_aktif_tahun} th) + inaktif ({jra?.retensi_inaktif_tahun} th) = <strong>tahun {eligibleYear}</strong>, saat ini {new Date().getFullYear()}</span>
+                                                        <span>
+                                                            Retensi aktif ({jra?.retensi_aktif_tahun} th) + inaktif ({jra?.retensi_inaktif_tahun} th)
+                                                            = <strong>tahun {eligibleYear}</strong>, saat ini {new Date().getFullYear()}
+                                                        </span>
                                                     </div>
                                                 )}
                                                 {jra && jra.nasib_akhir === 'dinilai_kembali' && (
-                                                    <div className="flex items-center gap-2 rounded-md bg-warning/10 px-3 py-2 text-xs text-warning">
+                                                    <div className="bg-warning/10 text-warning flex items-center gap-2 rounded-md px-3 py-2 text-xs">
                                                         <AlertTriangle className="size-3.5 shrink-0" />
-                                                        <span>JRA: nasib akhir <strong>Dinilai Kembali</strong> — perlu keputusan panitia penilai</span>
+                                                        <span>
+                                                            JRA: nasib akhir <strong>Dinilai Kembali</strong> — belum didukung untuk usulan
+                                                            penyusutan, perlu keputusan panitia penilai
+                                                        </span>
                                                     </div>
                                                 )}
                                             </div>
@@ -221,7 +245,9 @@ export default function DisposalsCreate({ archives }: { archives: ArchiveOption[
                                                 </div>
                                                 <div>
                                                     <p className="text-muted-foreground text-xs">Jumlah Berkas</p>
-                                                    <p className="mt-0.5 font-medium">{selectedArchive.jumlah_berkas} {selectedArchive.satuan || 'berkas'}</p>
+                                                    <p className="mt-0.5 font-medium">
+                                                        {selectedArchive.jumlah_berkas} {selectedArchive.satuan || 'berkas'}
+                                                    </p>
                                                 </div>
                                                 <div>
                                                     <p className="text-muted-foreground text-xs">Tingkat Perkembangan</p>
@@ -229,7 +255,9 @@ export default function DisposalsCreate({ archives }: { archives: ArchiveOption[
                                                 </div>
                                                 <div>
                                                     <p className="text-muted-foreground text-xs">Nasib Akhir JRA</p>
-                                                    <p className="mt-0.5 font-medium">{jra ? nasibAkhirLabels[jra.nasib_akhir] || jra.nasib_akhir : '-'}</p>
+                                                    <p className="mt-0.5 font-medium">
+                                                        {jra ? nasibAkhirLabels[jra.nasib_akhir] || jra.nasib_akhir : '-'}
+                                                    </p>
                                                 </div>
                                                 <div>
                                                     <p className="text-muted-foreground text-xs">Status Arsip</p>
@@ -260,7 +288,7 @@ export default function DisposalsCreate({ archives }: { archives: ArchiveOption[
                                         <div className="space-y-2">
                                             {label('Nomor Usul', true)}
                                             <div className="relative">
-                                                <Tag className="text-muted-foreground absolute left-3 top-1/2 size-4 -translate-y-1/2" />
+                                                <Tag className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
                                                 <input
                                                     id="nomor_usul"
                                                     type="text"
@@ -275,7 +303,7 @@ export default function DisposalsCreate({ archives }: { archives: ArchiveOption[
                                         <div className="space-y-2">
                                             {label('Jenis Usulan', true)}
                                             <div className="relative">
-                                                <Trash2 className="text-muted-foreground absolute left-3 top-1/2 size-4 -translate-y-1/2" />
+                                                <Trash2 className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
                                                 <select
                                                     id="jenis"
                                                     value={data.jenis}
@@ -288,8 +316,9 @@ export default function DisposalsCreate({ archives }: { archives: ArchiveOption[
                                                 </select>
                                             </div>
                                             {jra && jra.nasib_akhir !== 'musnah' && data.jenis === 'musnah' && (
-                                                <p className="flex items-center gap-1.5 text-xs text-warning">
-                                                    <AlertTriangle className="size-3.5" /> JRA menetapkan: <strong>{nasibAkhirLabels[jra.nasib_akhir]}</strong>, bukan Musnah
+                                                <p className="text-warning flex items-center gap-1.5 text-xs">
+                                                    <AlertTriangle className="size-3.5" /> JRA menetapkan:{' '}
+                                                    <strong>{nasibAkhirLabels[jra.nasib_akhir]}</strong>, bukan Musnah
                                                 </p>
                                             )}
                                             {errorMsg(errors.jenis)}
@@ -299,7 +328,7 @@ export default function DisposalsCreate({ archives }: { archives: ArchiveOption[
                                     <div className="mt-5 space-y-2">
                                         {label('Referensi JRA')}
                                         <div className="relative">
-                                            <BookOpen className="text-muted-foreground absolute left-3 top-1/2 size-4 -translate-y-1/2" />
+                                            <BookOpen className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
                                             <input
                                                 id="referensi_jra"
                                                 type="text"
@@ -331,7 +360,7 @@ export default function DisposalsCreate({ archives }: { archives: ArchiveOption[
                                         <div className="mt-5 space-y-2">
                                             {label('Lembaga Tujuan', true)}
                                             <div className="relative">
-                                                <Building2 className="text-muted-foreground absolute left-3 top-1/2 size-4 -translate-y-1/2" />
+                                                <Building2 className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
                                                 <input
                                                     id="lembaga_tujuan"
                                                     type="text"
@@ -351,41 +380,53 @@ export default function DisposalsCreate({ archives }: { archives: ArchiveOption[
                         <div className="space-y-6">
                             <CardBox title="Panduan ANRI" subtitle="Peraturan ANRI No. 37/2016">
                                 <div className="p-5">
-                                    <div className="space-y-3 text-xs text-muted-foreground">
+                                    <div className="text-muted-foreground space-y-3 text-xs">
                                         <div className="flex items-start gap-2.5">
                                             <div className="bg-info/10 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full">
-                                                <Scale className="size-3.5 text-info" />
+                                                <Scale className="text-info size-3.5" />
                                             </div>
-                                            <p>Arsip yang diusulkan harus berstatus <span className="text-foreground font-medium">Inaktif</span></p>
+                                            <p>
+                                                Arsip yang diusulkan harus berstatus <span className="text-foreground font-medium">Inaktif</span>
+                                            </p>
                                         </div>
                                         <div className="flex items-start gap-2.5">
                                             <div className="bg-info/10 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full">
-                                                <Calendar className="size-3.5 text-info" />
+                                                <Calendar className="text-info size-3.5" />
                                             </div>
-                                            <p>Masa retensi inaktif harus <span className="text-foreground font-medium">terlampaui</span> berdasarkan JRA</p>
+                                            <p>
+                                                Masa retensi inaktif harus <span className="text-foreground font-medium">terlampaui</span> berdasarkan
+                                                JRA
+                                            </p>
                                         </div>
                                         <div className="flex items-start gap-2.5">
                                             <div className="bg-info/10 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full">
-                                                <Trash2 className="size-3.5 text-info" />
+                                                <Trash2 className="text-info size-3.5" />
                                             </div>
-                                            <p>Usul <strong>Musnah</strong>: nasib akhir JRA = <span className="text-foreground font-medium">Musnah</span></p>
+                                            <p>
+                                                Usul <strong>Musnah</strong>: nasib akhir JRA ={' '}
+                                                <span className="text-foreground font-medium">Musnah</span>
+                                            </p>
                                         </div>
                                         <div className="flex items-start gap-2.5">
                                             <div className="bg-info/10 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full">
-                                                <FileText className="size-3.5 text-info" />
+                                                <FileText className="text-info size-3.5" />
                                             </div>
-                                            <p>Usul <strong>Serah</strong>: nasib akhir JRA = <span className="text-foreground font-medium">Permanen</span></p>
+                                            <p>
+                                                Usul <strong>Serah</strong>: nasib akhir JRA ={' '}
+                                                <span className="text-foreground font-medium">Permanen</span>
+                                            </p>
                                         </div>
                                         <div className="flex items-start gap-2.5">
                                             <div className="bg-info/10 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full">
-                                                <Layers className="size-3.5 text-info" />
+                                                <Layers className="text-info size-3.5" />
                                             </div>
                                             <p>Daftar usul minimal: nomor, jenis arsip, tahun, jumlah, tingkat perkembangan, keterangan</p>
                                         </div>
                                     </div>
                                     <div className="bg-muted/30 mt-5 rounded-md border p-3">
                                         <p className="text-muted-foreground text-xs italic">
-                                            Setelah disetujui, panitia penilai akan melakukan verifikasi fisik arsip sebelum eksekusi pemusnahan/penyerahan.
+                                            Setelah disetujui, panitia penilai akan melakukan verifikasi fisik arsip sebelum eksekusi
+                                            pemusnahan/penyerahan.
                                         </p>
                                     </div>
                                 </div>

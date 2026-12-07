@@ -20,11 +20,11 @@ beforeEach(function () {
     $this->securityLevel = SecurityLevel::first();
 });
 
-function makeActiveArchive(): Archive
+function makeActiveArchive(array $overrides = []): Archive
 {
     $securityLevel = SecurityLevel::first();
 
-    return Archive::create([
+    return Archive::create(array_merge([
         'nomor_arsip' => 'BA/2026/'.fake()->unique()->randomNumber(4),
         'kode_klasifikasi' => 'BA',
         'judul_arsip' => 'Arsip Terjaga Test',
@@ -34,7 +34,7 @@ function makeActiveArchive(): Archive
         'security_level_id' => $securityLevel->id,
         'status' => ArchiveStatus::Active,
         'created_by' => User::where('email', 'superadmin@siadi.test')->first()->id,
-    ]);
+    ], $overrides));
 }
 
 function makeGuardedArchive(array $overrides = []): GuardedArchive
@@ -253,12 +253,12 @@ test('guarded archive can be stored by admin_arsip', function () {
 });
 
 test('guarded archive can be stored by petugas_pengolah', function () {
-    $archive = makeActiveArchive();
+    $archive = makeActiveArchive(['kode_unit' => 'UK-008']);
 
     $response = $this->actingAs($this->petugas)->post(route('admin.guarded-archives.store'), [
         'archive_id' => $archive->id,
         'kategori' => 'kepulauan',
-        'unit_pengolah' => 'UK-001',
+        'unit_pengolah' => 'UK-008',
     ]);
 
     $response->assertRedirect();
@@ -768,4 +768,32 @@ test('guarded archive uses soft deletes', function () {
     $guarded->delete();
 
     $this->assertSoftDeleted($guarded);
+});
+
+test('petugas tidak dapat meregistrasi arsip terjaga dari unit lain', function () {
+    $archive = makeActiveArchive();
+
+    $this->actingAs($this->petugas)
+        ->post(route('admin.guarded-archives.store'), [
+            'archive_id' => $archive->id,
+            'kategori' => 'kependudukan',
+            'unit_pengolah' => 'UK-008',
+            'dasar_penetapan' => 'KMA 609',
+        ])
+        ->assertNotFound();
+
+    $this->assertDatabaseMissing('guarded_archives', ['archive_id' => $archive->id]);
+});
+
+test('registrasi arsip terjaga mengubah kategori arsip', function () {
+    $archive = makeActiveArchive();
+
+    $this->actingAs($this->superAdmin)->post(route('admin.guarded-archives.store'), [
+        'archive_id' => $archive->id,
+        'kategori' => 'kependudukan',
+        'unit_pengolah' => 'UK-001',
+        'dasar_penetapan' => 'KMA 609',
+    ])->assertRedirect();
+
+    expect($archive->fresh()->kategori_arsip)->toBe('terjaga');
 });

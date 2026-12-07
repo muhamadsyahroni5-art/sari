@@ -67,16 +67,37 @@ class ArchiveTransferController extends Controller
     {
         $this->authorize('create', ArchiveTransfer::class);
 
-        $archives = Archive::visibleForUser()
-            ->where('status', ArchiveStatus::Active)
-            ->retentionExpired()
-            ->with(['classification:kode_klasifikasi,nama_klasifikasi', 'unit:kode_unit,nama_unit', 'retentionSchedule'])
+        $berkas = ArchiveBerkas::visibleForUser()
+            ->where('status', 'active')
+            ->whereHas('items')
+            ->with([
+                'classification:kode_klasifikasi,nama_klasifikasi',
+                'unit:kode_unit,nama_unit',
+                'retentionSchedule',
+            ])
+            ->withCount('items')
             ->orderBy('kode_unit')
             ->orderBy('kode_klasifikasi')
-            ->get();
+            ->get()
+            ->filter(fn (ArchiveBerkas $berkas) => $berkas->akhir_retensi_aktif !== null
+                && $berkas->akhir_retensi_aktif <= now()->year)
+            ->values()
+            ->map(fn (ArchiveBerkas $berkas) => [
+                'id' => $berkas->id,
+                'nomor_berkas' => $berkas->nomor_berkas,
+                'nama_berkas' => $berkas->nama_berkas,
+                'kode_klasifikasi' => $berkas->kode_klasifikasi,
+                'tahun' => $berkas->tahun,
+                'kode_unit' => $berkas->kode_unit,
+                'jumlah_item' => $berkas->items_count,
+                'akhir_retensi_aktif' => $berkas->akhir_retensi_aktif,
+                'classification' => $berkas->classification,
+                'unit' => $berkas->unit,
+                'retention_schedule' => $berkas->retentionSchedule,
+            ]);
 
         return Inertia::render('admin/transfers/create', [
-            'archives' => $archives,
+            'berkas' => $berkas,
             'storageLocations' => StorageLocation::where('jenis_lokasi', 'inactive')->orderBy('ruang')->get(['id', 'kode_boks', 'ruang', 'rak', 'box']),
         ]);
     }
@@ -86,8 +107,8 @@ class ArchiveTransferController extends Controller
         $this->authorize('create', ArchiveTransfer::class);
 
         $validated = $request->validate([
-            'archive_ids' => ['required', 'array', 'min:1'],
-            'archive_ids.*' => ['integer', 'exists:archives,id'],
+            'berkas_ids' => ['required', 'array', 'min:1'],
+            'berkas_ids.*' => ['integer', 'exists:archive_berkas,id'],
             'tujuan_storage_location_id' => [
                 'required',
                 Rule::exists('storage_locations', 'id')->where('jenis_lokasi', 'inactive'),
@@ -98,39 +119,48 @@ class ArchiveTransferController extends Controller
         ]);
 
         $transfer = DB::transaction(function () use ($validated) {
-            $archives = Archive::visibleForUser()
-                ->whereIn('id', $validated['archive_ids'])
+            $berkas = ArchiveBerkas::visibleForUser()
+                ->whereIn('id', $validated['berkas_ids'])
+                ->with(['items', 'retentionSchedule'])
                 ->lockForUpdate()
                 ->get();
 
-            if ($archives->count() !== count(array_unique($validated['archive_ids']))) {
+            if ($berkas->count() !== count(array_unique($validated['berkas_ids']))) {
                 throw ValidationException::withMessages([
-                    'archive_ids' => 'Sebagian arsip tidak ditemukan atau bukan kewenangan Anda.',
+                    'berkas_ids' => 'Sebagian berkas tidak ditemukan atau bukan kewenangan Anda.',
                 ]);
             }
 
-            if ($archives->contains(fn (Archive $archive) => $archive->status !== ArchiveStatus::Active)) {
+            if ($berkas->contains(fn (ArchiveBerkas $item) => $item->status !== 'active')) {
                 throw ValidationException::withMessages([
-                    'archive_ids' => 'Hanya arsip aktif yang dapat dipindahkan.',
+                    'berkas_ids' => 'Hanya berkas aktif yang dapat dipindahkan.',
                 ]);
             }
 
-            if ($archives->pluck('kode_unit')->unique()->count() > 1) {
+            if ($berkas->contains(fn (ArchiveBerkas $item) => $item->items->isEmpty()
+                || $item->akhir_retensi_aktif === null
+                || $item->akhir_retensi_aktif > now()->year)) {
                 throw ValidationException::withMessages([
-                    'archive_ids' => 'Arsip yang dipindahkan harus berasal dari unit yang sama.',
+                    'berkas_ids' => 'Berkas harus memiliki isi dan masa retensi aktifnya sudah habis.',
+                ]);
+            }
+
+            if ($berkas->pluck('kode_unit')->unique()->count() > 1) {
+                throw ValidationException::withMessages([
+                    'berkas_ids' => 'Berkas yang dipindahkan harus berasal dari unit yang sama.',
                 ]);
             }
 
             $transfer = ArchiveTransfer::create([
                 'nomor_berita_acara' => ArchiveTransfer::generateNomor(),
-                'kode_unit' => $archives->first()->kode_unit,
+                'kode_unit' => $berkas->first()->kode_unit,
                 'status' => TransferStatus::Draft->value,
                 'tujuan_storage_location_id' => $validated['tujuan_storage_location_id'],
                 'catatan' => $validated['catatan'] ?? null,
                 'created_by' => auth()->id(),
             ]);
 
-            $transfer->archives()->attach($archives->pluck('id'));
+            $transfer->archives()->attach($berkas->flatMap(fn (ArchiveBerkas $item) => $item->items)->pluck('id'));
 
             return $transfer;
         });
@@ -218,21 +248,39 @@ class ArchiveTransferController extends Controller
         $this->authorize('complete', $transfer);
 
         DB::transaction(function () use ($transfer) {
-            $transfer->load('archives.berkas');
+            $transfer->load('archives.berkas.retentionSchedule');
 
-            foreach ($transfer->archives as $archive) {
-                $archive->update([
-                    'status' => ArchiveStatus::Inactive,
-                    'storage_location_id' => $transfer->tujuan_storage_location_id,
+            $destination = StorageLocation::whereKey($transfer->tujuan_storage_location_id)
+                ->where('jenis_lokasi', 'inactive')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $destination) {
+                throw ValidationException::withMessages([
+                    'tujuan_storage_location_id' => 'Tujuan pemindahan bukan boks arsip inaktif.',
                 ]);
             }
 
-            $transfer->archives->pluck('berkas')->filter()->unique('id')->each(
-                fn (ArchiveBerkas $berkas) => $berkas->update([
-                    'status' => 'inactive',
-                    'storage_location_id' => $transfer->tujuan_storage_location_id,
-                ])
-            );
+            $berkas = $transfer->archives->pluck('berkas')->filter()->unique('id');
+
+            if ($berkas->contains(fn (ArchiveBerkas $item) => $item->status !== 'active'
+                || $item->akhir_retensi_aktif === null
+                || $item->akhir_retensi_aktif > now()->year)) {
+                throw ValidationException::withMessages([
+                    'berkas_ids' => 'Status atau masa retensi berkas berubah. Perbarui usulan pemindahan.',
+                ]);
+            }
+
+            $berkas->each(fn (ArchiveBerkas $item) => $item->update([
+                'status' => 'inactive',
+                'storage_location_id' => $destination->id,
+            ]));
+
+            // Arsip lama tanpa berkas tetap dipindahkan per item.
+            $transfer->archives->whereNull('berkas_id')->each(fn (Archive $archive) => $archive->update([
+                'status' => ArchiveStatus::Inactive,
+                'storage_location_id' => $destination->id,
+            ]));
 
             $transfer->update([
                 'status' => TransferStatus::Completed->value,

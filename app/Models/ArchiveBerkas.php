@@ -35,18 +35,21 @@ class ArchiveBerkas extends Model
     protected static function booted(): void
     {
         static::updated(function (ArchiveBerkas $berkas) {
-            // Status berkas adalah sumber siklus hidup seluruh isinya.
+            // Status berkas adalah sumber siklus hidup seluruh isinya, kecuali arsip yang sudah final.
             if ($berkas->wasChanged('status')) {
-                $berkas->items()->update(['status' => $berkas->status]);
+                $berkas->items()
+                    ->whereIn('status', ['draft', 'active', 'inactive'])
+                    ->update(['status' => $berkas->status]);
             }
 
             if (! $berkas->wasChanged('storage_location_id')) {
                 return;
             }
 
-            $berkas->items()->get()->each(
-                fn (Archive $item) => $item->update(['storage_location_id' => $berkas->storage_location_id])
-            );
+            $berkas->items()
+                ->whereIn('status', ['draft', 'active', 'inactive'])
+                ->get()
+                ->each(fn (Archive $item) => $item->update(['storage_location_id' => $berkas->storage_location_id]));
         });
     }
 

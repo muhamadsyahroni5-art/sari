@@ -110,8 +110,15 @@ class GuardedArchiveController extends Controller
         $data['tgl_identifikasi'] = $data['tgl_identifikasi'] ?? now()->toDateString();
         $data['created_by'] = auth()->id();
 
+        $archive = Archive::visibleForUser()->findOrFail($data['archive_id']);
+        $data['archive_id'] = $archive->id;
+
         $archive = DB::transaction(function () use ($data) {
             $archive = GuardedArchive::create($data);
+
+            if ($archive->archive && $archive->archive->kategori_arsip === 'biasa') {
+                $archive->archive->update(['kategori_arsip' => 'terjaga']);
+            }
 
             $this->activityLog->log(
                 action: 'created',

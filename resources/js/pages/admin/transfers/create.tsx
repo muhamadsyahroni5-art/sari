@@ -11,18 +11,17 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Buat Usulan', href: '/admin/inaktif-transfers/create' },
 ];
 
-interface ArchiveOption {
+interface BerkasOption {
     id: number;
-    nomor_arsip: string;
-    judul_arsip: string;
+    nomor_berkas: string;
+    nama_berkas: string;
     kode_klasifikasi: string;
     tahun: number;
-    jumlah_berkas: number;
-    satuan: string;
     kode_unit: string;
+    jumlah_item: number;
+    akhir_retensi_aktif: number;
     classification: { nama_klasifikasi: string } | null;
     unit: { nama_unit: string } | null;
-    retention_schedule: { retensi_aktif_tahun: number } | null;
 }
 
 interface StorageLocation {
@@ -34,22 +33,22 @@ interface StorageLocation {
     nomor_berkas: string | null;
 }
 
-export default function TransferCreate({ archives, storageLocations }: { archives: ArchiveOption[]; storageLocations: StorageLocation[] }) {
+export default function TransferCreate({ berkas, storageLocations }: { berkas: BerkasOption[]; storageLocations: StorageLocation[] }) {
     const { props } = usePage();
     const flash = props.flash as Record<string, string> | undefined;
 
     const { data, setData, post, processing, errors } = useForm({
-        archive_ids: [] as number[],
+        berkas_ids: [] as number[],
         tujuan_storage_location_id: '',
         catatan: '',
     });
 
-    function toggleArchive(id: number) {
-        setData('archive_ids', data.archive_ids.includes(id) ? data.archive_ids.filter((archiveId) => archiveId !== id) : [...data.archive_ids, id]);
+    function toggleBerkas(id: number) {
+        setData('berkas_ids', data.berkas_ids.includes(id) ? data.berkas_ids.filter((berkasId) => berkasId !== id) : [...data.berkas_ids, id]);
     }
 
     function toggleAll() {
-        setData('archive_ids', data.archive_ids.length === archives.length ? [] : archives.map((archive) => archive.id));
+        setData('berkas_ids', data.berkas_ids.length === berkas.length ? [] : berkas.map((item) => item.id));
     }
 
     function submit(e: React.FormEvent) {
@@ -57,7 +56,7 @@ export default function TransferCreate({ archives, storageLocations }: { archive
         post('/admin/inaktif-transfers');
     }
 
-    const allSelected = archives.length > 0 && data.archive_ids.length === archives.length;
+    const allSelected = berkas.length > 0 && data.berkas_ids.length === berkas.length;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -73,15 +72,15 @@ export default function TransferCreate({ archives, storageLocations }: { archive
                     </Link>
                     <div>
                         <h1 className="card-title">Buat Usulan Pemindahan</h1>
-                        <p className="text-muted-foreground mt-0.5 text-xs">Pilih arsip aktif yang sudah habis masa retensi aktifnya</p>
+                        <p className="text-muted-foreground mt-0.5 text-xs">Pilih berkas aktif yang sudah habis masa retensi aktifnya</p>
                     </div>
                 </div>
 
                 <FlashMessages success={flash?.success} error={flash?.error} />
 
-                <CardBox title="Arsip yang Dipindahkan" subtitle="Pilih satu atau beberapa arsip dari unit yang sama">
+                <CardBox title="Berkas yang Dipindahkan" subtitle="Satu berkas dipindahkan utuh bersama seluruh isinya">
                     <div className="p-6">
-                        {archives.length > 0 ? (
+                        {berkas.length > 0 ? (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left text-sm">
                                     <thead>
@@ -89,42 +88,35 @@ export default function TransferCreate({ archives, storageLocations }: { archive
                                             <th className="px-3 py-3">
                                                 <input type="checkbox" checked={allSelected} onChange={toggleAll} className="accent-primary size-4" />
                                             </th>
-                                            <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Nomor Arsip</th>
-                                            <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Uraian</th>
+                                            <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Nomor Berkas</th>
+                                            <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Nama Berkas</th>
                                             <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Klasifikasi</th>
                                             <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Tahun</th>
+                                            <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Jumlah Item</th>
                                             <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Akhir Retensi Aktif</th>
                                             <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Unit</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y">
-                                        {archives.map((archive) => (
-                                            <tr key={archive.id} className="hover:bg-muted/20">
+                                        {berkas.map((item) => (
+                                            <tr key={item.id} className="hover:bg-muted/20">
                                                 <td className="px-3 py-3">
                                                     <input
                                                         type="checkbox"
-                                                        checked={data.archive_ids.includes(archive.id)}
-                                                        onChange={() => toggleArchive(archive.id)}
+                                                        checked={data.berkas_ids.includes(item.id)}
+                                                        onChange={() => toggleBerkas(item.id)}
                                                         className="accent-primary size-4"
                                                     />
                                                 </td>
-                                                <td className="px-3 py-3 font-mono text-xs">{archive.nomor_arsip}</td>
-                                                <td className="px-3 py-3">
-                                                    {archive.judul_arsip}
-                                                    <span className="text-muted-foreground block text-[10px]">
-                                                        {archive.jumlah_berkas} {archive.satuan}
-                                                    </span>
-                                                </td>
+                                                <td className="px-3 py-3 font-mono text-xs">{item.nomor_berkas}</td>
+                                                <td className="px-3 py-3">{item.nama_berkas}</td>
                                                 <td className="px-3 py-3 text-xs">
-                                                    {archive.classification?.nama_klasifikasi ?? archive.kode_klasifikasi}
+                                                    {item.classification?.nama_klasifikasi ?? item.kode_klasifikasi}
                                                 </td>
-                                                <td className="px-3 py-3 text-xs">{archive.tahun}</td>
-                                                <td className="px-3 py-3 text-xs">
-                                                    {archive.retention_schedule
-                                                        ? archive.tahun + archive.retention_schedule.retensi_aktif_tahun
-                                                        : '—'}
-                                                </td>
-                                                <td className="px-3 py-3 text-xs">{archive.unit?.nama_unit ?? archive.kode_unit}</td>
+                                                <td className="px-3 py-3 text-xs">{item.tahun}</td>
+                                                <td className="px-3 py-3 text-xs">{item.jumlah_item} item</td>
+                                                <td className="px-3 py-3 text-xs">{item.akhir_retensi_aktif}</td>
+                                                <td className="px-3 py-3 text-xs">{item.unit?.nama_unit ?? item.kode_unit}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -132,10 +124,10 @@ export default function TransferCreate({ archives, storageLocations }: { archive
                             </div>
                         ) : (
                             <div className="border-muted-foreground/20 rounded-lg border border-dashed p-8 text-center">
-                                <p className="text-muted-foreground text-sm">Tidak ada arsip aktif yang sudah habis retensi aktif.</p>
+                                <p className="text-muted-foreground text-sm">Tidak ada berkas aktif yang sudah habis retensi aktif.</p>
                             </div>
                         )}
-                        {errors.archive_ids && <p className="text-error mt-2 text-xs">{errors.archive_ids}</p>}
+                        {errors.berkas_ids && <p className="text-error mt-2 text-xs">{errors.berkas_ids}</p>}
                     </div>
                 </CardBox>
 
@@ -177,7 +169,7 @@ export default function TransferCreate({ archives, storageLocations }: { archive
                 <div className="flex items-center gap-3">
                     <button
                         type="submit"
-                        disabled={processing || data.archive_ids.length === 0}
+                        disabled={processing || data.berkas_ids.length === 0}
                         className="bg-primary text-primary-foreground hover:bg-primary-emphasis inline-flex items-center gap-2 rounded-md px-6 py-2.5 text-sm font-medium disabled:opacity-50"
                     >
                         <Save className="size-4" />

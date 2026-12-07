@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Enums\ArchiveStatus;
+use App\Enums\DisposalStatus;
+use App\Enums\RetentionFinalAction;
 use App\Models\Archive;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -41,6 +43,16 @@ class StoreDisposalRequest extends FormRequest
                 $validator->errors()->add('archive_id', 'Arsip harus berstatus Inaktif sebelum dapat diusulkan penyusutan.');
             }
 
+            if ($archive->disposals()
+                ->whereNotIn('status', [
+                    DisposalStatus::Destroyed->value,
+                    DisposalStatus::Transferred->value,
+                    DisposalStatus::Rejected->value,
+                ])
+                ->exists()) {
+                $validator->errors()->add('archive_id', 'Arsip sudah memiliki usulan penyusutan yang sedang berjalan.');
+            }
+
             $jra = $archive->retentionSchedule;
             if (! $jra) {
                 $validator->errors()->add('archive_id', 'Arsip belum memiliki JRA (Jadwal Retensi Arsip).');
@@ -54,11 +66,11 @@ class StoreDisposalRequest extends FormRequest
             }
 
             $jenis = $this->jenis;
-            if ($jenis === 'musnah' && $jra->nasib_akhir !== 'musnah') {
-                $validator->errors()->add('jenis', 'Berdasarkan JRA, arsip ini tidak dapat dimusnahkan (nasib akhir: '.$jra->nasib_akhir.').');
+            if ($jenis === 'musnah' && $jra->nasib_akhir !== RetentionFinalAction::Musnah) {
+                $validator->errors()->add('jenis', 'Berdasarkan JRA, arsip ini tidak dapat dimusnahkan (nasib akhir: '.$jra->nasib_akhir->value.').');
             }
-            if ($jenis === 'serah' && $jra->nasib_akhir !== 'permanen') {
-                $validator->errors()->add('jenis', 'Berdasarkan JRA, arsip ini tidak dapat diserahkan (nasib akhir: '.$jra->nasib_akhir.'). Hanya arsip dengan status permanen yang dapat diserahkan.');
+            if ($jenis === 'serah' && $jra->nasib_akhir !== RetentionFinalAction::Permanen) {
+                $validator->errors()->add('jenis', 'Berdasarkan JRA, arsip ini tidak dapat diserahkan (nasib akhir: '.$jra->nasib_akhir->value.'). Hanya arsip dengan status permanen yang dapat diserahkan.');
             }
         });
     }

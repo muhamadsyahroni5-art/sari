@@ -259,6 +259,8 @@ test('kepala seksi can approve archive in own unit', function () {
     $archive = Archive::factory()->create([
         'kode_unit' => 'UK-008',
         'status' => 'verification',
+        'tahun' => now()->year,
+        'retention_schedule_id' => RetentionSchedule::where('retensi_aktif_tahun', '>=', 1)->firstOrFail()->id,
         'verified_by' => $kepalaSeksi->id,
         'verified_at' => now(),
     ]);
@@ -278,6 +280,8 @@ test('kepala sub bagian can verify and approve archive in own unit', function ()
     $archive = Archive::factory()->create([
         'kode_unit' => 'UK-008',
         'status' => 'draft',
+        'tahun' => now()->year,
+        'retention_schedule_id' => RetentionSchedule::where('retensi_aktif_tahun', '>=', 1)->firstOrFail()->id,
     ]);
 
     $this->actingAs($kepalaSubBagian)
@@ -322,6 +326,8 @@ test('pimpinan can approve archive from any unit', function () {
     $archive = Archive::factory()->create([
         'kode_unit' => 'UK-008',
         'status' => 'verification',
+        'tahun' => now()->year,
+        'retention_schedule_id' => RetentionSchedule::where('retensi_aktif_tahun', '>=', 1)->firstOrFail()->id,
     ]);
 
     $this->actingAs($pimpinan)
@@ -707,6 +713,39 @@ test('perintah normalisasi menyamakan status arsip dengan berkas', function () {
     expect($archive->fresh()->status)->toBe(ArchiveStatus::Draft);
 
     $this->artisan('app:normalize-archive-status')->assertSuccessful();
+
+    expect($archive->fresh()->status)->toBe(ArchiveStatus::Active);
+});
+
+test('ubah status arsip ditolak jika lokasi simpan tidak cocok', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
+    $location = StorageLocation::factory()->create(['jenis_lokasi' => 'active']);
+    $archive = Archive::factory()->active()->create(['storage_location_id' => $location->id]);
+
+    $this->actingAs($user)
+        ->post(route('admin.archives.change-status', [$archive, 'inactive']))
+        ->assertSessionHasErrors('storage_location_id');
+
+    expect($archive->fresh()->status)->toBe(ArchiveStatus::Active);
+});
+
+test('edit arsip ditolak jika status dan lokasi simpan tidak cocok', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
+    $location = StorageLocation::factory()->create(['jenis_lokasi' => 'active']);
+    $archive = Archive::factory()->active()->create(['storage_location_id' => $location->id]);
+
+    $this->actingAs($user)->put(route('admin.archives.update', $archive), [
+        'nomor_arsip' => $archive->nomor_arsip,
+        'kode_klasifikasi' => $archive->kode_klasifikasi,
+        'judul_arsip' => $archive->judul_arsip,
+        'tahun' => $archive->tahun,
+        'kode_unit' => $archive->kode_unit,
+        'security_level_id' => $archive->security_level_id,
+        'status' => 'inactive',
+        'storage_location_id' => $location->id,
+        'jumlah_berkas' => $archive->jumlah_berkas,
+        'satuan' => $archive->satuan,
+    ])->assertSessionHasErrors('storage_location_id');
 
     expect($archive->fresh()->status)->toBe(ArchiveStatus::Active);
 });

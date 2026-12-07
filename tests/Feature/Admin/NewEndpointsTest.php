@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Archive;
+use App\Models\ArchiveClassification;
 use App\Models\ArchiveDisposal;
 use App\Models\ArchiveTag;
 use App\Models\Digitization;
@@ -8,6 +9,7 @@ use App\Models\Disposition;
 use App\Models\IncomingLetter;
 use App\Models\OcrResult;
 use App\Models\OutgoingLetter;
+use App\Models\RetentionSchedule;
 use App\Models\SavedReport;
 use App\Models\SecurityLevel;
 use App\Models\Unit;
@@ -26,11 +28,11 @@ beforeEach(function () {
     $this->petugas = User::where('email', 'petugas@siadi.test')->first();
 });
 
-function makeArchive(): Archive
+function makeArchive(array $overrides = []): Archive
 {
     $securityLevel = SecurityLevel::first();
 
-    return Archive::create([
+    return Archive::create(array_merge([
         'nomor_arsip' => 'ARSIP-TEST-'.Str::random(6),
         'kode_klasifikasi' => '610',
         'judul_arsip' => 'Arsip Test',
@@ -38,7 +40,7 @@ function makeArchive(): Archive
         'kode_unit' => 'UK-001',
         'security_level_id' => $securityLevel->id,
         'created_by' => User::where('email', 'superadmin@siadi.test')->first()->id,
-    ]);
+    ], $overrides));
 }
 
 function makeDigitization(): Digitization
@@ -84,6 +86,7 @@ function makeDisposition(): Disposition
 function makeDisposal(array $overrides = []): ArchiveDisposal
 {
     $archive = makeArchive();
+    $archive->update(['status' => 'inactive']);
 
     return ArchiveDisposal::create(array_merge([
         'nomor_usul' => 'USUL-TEST-'.Str::random(6),
@@ -344,6 +347,11 @@ test('disposal can be destroyed by super_admin', function () {
         'id' => $archiveDisposal->id,
         'status' => 'destroyed',
     ]);
+    $this->assertSoftDeleted('archives', [
+        'id' => $archiveDisposal->archive_id,
+        'status' => 'destroyed',
+        'storage_location_id' => null,
+    ]);
 });
 
 test('disposal cannot be destroyed by pimpinan', function () {
@@ -371,6 +379,11 @@ test('disposal can be transferred by super_admin', function () {
     $this->assertDatabaseHas('archive_disposals', [
         'id' => $archiveDisposal->id,
         'status' => 'transferred',
+    ]);
+    $this->assertDatabaseHas('archives', [
+        'id' => $archiveDisposal->archive_id,
+        'status' => 'permanent',
+        'storage_location_id' => null,
     ]);
 });
 
@@ -876,4 +889,87 @@ test('agenda surat keluar export pdf generates pdf', function () {
 test('guest redirected for agenda pages', function () {
     $this->get(route('admin.agenda.incoming'))->assertRedirect(route('login'));
     $this->get(route('admin.agenda.outgoing'))->assertRedirect(route('login'));
+});
+
+test('pemusnahan ditolak jika arsip sudah tidak inaktif', function () {
+    $archiveDisposal = makeDisposal();
+    $archiveDisposal->archive->update(['status' => 'permanent']);
+
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.disposals.destroy', $archiveDisposal))
+        ->assertSessionHas('error');
+
+    $this->assertDatabaseHas('archive_disposals', [
+        'id' => $archiveDisposal->id,
+        'status' => 'approved',
+    ]);
+    $this->assertDatabaseHas('archives', [
+        'id' => $archiveDisposal->archive_id,
+        'status' => 'permanent',
+    ]);
+});
+
+test('usulan penyusutan ganda ditolak', function () {
+    $retention = RetentionSchedule::create([
+        'classification_id' => ArchiveClassification::firstOrFail()->id,
+        'kode_klasifikasi' => '610',
+        'jenis_arsip' => 'Uji Ganda '.Str::random(6),
+        'retensi_aktif_tahun' => 1,
+        'retensi_inaktif_tahun' => 1,
+        'nasib_akhir' => 'musnah',
+        'is_active' => true,
+    ]);
+
+    $archive = makeArchive([
+        'tahun' => 2020,
+        'status' => 'inactive',
+        'retention_schedule_id' => $retention->id,
+    ]);
+
+    ArchiveDisposal::create([
+        'nomor_usul' => 'USUL-DUP-'.Str::random(6),
+        'archive_id' => $archive->id,
+        'jenis' => 'musnah',
+        'status' => 'proposed',
+        'alasan' => 'Usulan pertama',
+        'created_by' => $this->superAdmin->id,
+    ]);
+
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.disposals.store'), [
+            'nomor_usul' => 'USUL-DUP-'.Str::random(6),
+            'archive_id' => $archive->id,
+            'jenis' => 'musnah',
+            'alasan' => 'Usulan kedua',
+        ])
+        ->assertSessionHasErrors('archive_id');
+});
+
+test('arsip dengan nasib akhir dinilai kembali belum dapat diusulkan penyusutan', function () {
+    $retention = RetentionSchedule::create([
+        'classification_id' => ArchiveClassification::firstOrFail()->id,
+        'kode_klasifikasi' => '610',
+        'jenis_arsip' => 'Uji Dinilai '.Str::random(6),
+        'retensi_aktif_tahun' => 1,
+        'retensi_inaktif_tahun' => 1,
+        'nasib_akhir' => 'dinilai_kembali',
+        'is_active' => true,
+    ]);
+
+    $archive = makeArchive([
+        'tahun' => 2020,
+        'status' => 'inactive',
+        'retention_schedule_id' => $retention->id,
+    ]);
+
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.disposals.store'), [
+            'nomor_usul' => 'USUL-DK-'.Str::random(6),
+            'archive_id' => $archive->id,
+            'jenis' => 'musnah',
+            'alasan' => 'Uji dinilai kembali',
+        ])
+        ->assertSessionHasErrors('jenis');
+
+    $this->assertDatabaseMissing('archive_disposals', ['archive_id' => $archive->id]);
 });

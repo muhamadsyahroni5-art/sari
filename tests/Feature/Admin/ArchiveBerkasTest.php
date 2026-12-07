@@ -413,3 +413,38 @@ test('ubah status berkas menyinkronkan status seluruh isinya', function () {
     expect($items->map(fn (Archive $item) => $item->fresh()->status->value)->all())
         ->toBe(['inactive', 'inactive']);
 });
+
+test('berkas inaktif tidak dapat ditambah isi', function () {
+    $berkas = makeBerkas(['status' => 'inactive']);
+
+    $this->actingAs($this->user)
+        ->post(route('admin.berkas.items.store', $berkas), [
+            'judul_arsip' => 'Item Baru',
+            'tanggal_naskah' => '2026-06-01',
+            'jumlah_berkas' => 1,
+            'satuan' => 'berkas',
+            'security_level_id' => $this->securityLevel->id,
+        ])
+        ->assertSessionHas('error');
+
+    $this->assertDatabaseMissing('archives', ['judul_arsip' => 'Item Baru']);
+});
+
+test('berkas inaktif tidak dapat dibuka kembali lewat edit', function () {
+    $location = StorageLocation::factory()->create();
+    $berkas = makeBerkas(['status' => 'inactive', 'storage_location_id' => $location->id]);
+
+    $this->actingAs($this->user)
+        ->put(route('admin.berkas.update', $berkas), [
+            'kode_klasifikasi' => 'BA',
+            'nama_berkas' => 'Berkas Uji',
+            'tahun' => 2026,
+            'kode_unit' => 'UK-001',
+            'security_level_id' => $this->securityLevel->id,
+            'storage_location_id' => $location->id,
+            'status' => 'active',
+        ])
+        ->assertSessionHas('error');
+
+    expect($berkas->fresh()->status)->toBe('inactive');
+});

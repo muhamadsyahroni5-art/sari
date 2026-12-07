@@ -513,6 +513,8 @@ class ArchiveController extends Controller
             $data['status'] = $berkas->status;
         }
 
+        $this->ensureLocationMatchesStatus($data['status'], $data['storage_location_id'] ?? null);
+
         DB::transaction(function () use ($archive, $data, $berkas) {
             // Update this item first so the berkas observer does not record its history twice.
             $archive->update($data);
@@ -565,7 +567,9 @@ class ArchiveController extends Controller
             return $blocked;
         }
 
-        $archive->update(['status' => ArchiveStatus::Active]);
+        $archive->loadMissing('retentionSchedule');
+        $status = $archive->retentionSchedule?->statusForYear($archive->tahun) ?? ArchiveStatus::Active;
+        $archive->update(['status' => $status]);
         $this->activityLog->log('approve', 'archives', $archive, 'Arsip '.$archive->nomor_arsip.' approved');
         $this->notification->archiveApproved($archive);
 
@@ -599,6 +603,8 @@ class ArchiveController extends Controller
         if (! in_array($status, [ArchiveStatus::Active->value, ArchiveStatus::Inactive->value], true)) {
             return back()->with('error', 'Status arsip hanya dapat diubah antara aktif dan inaktif.');
         }
+
+        $this->ensureLocationMatchesStatus($status, $archive->storage_location_id);
 
         $archive->update(['status' => $status]);
         $this->activityLog->log('change_status', 'archives', $archive, 'Status changed to '.$status);
@@ -695,6 +701,27 @@ class ArchiveController extends Controller
         }
 
         return back()->with('error', 'Status arsip mengikuti berkas induk. Ubah status melalui halaman berkas.');
+    }
+
+    private function ensureLocationMatchesStatus(string $status, ?int $storageLocationId): void
+    {
+        if ($status === 'draft' || ! $storageLocationId) {
+            return;
+        }
+
+        $jenis = StorageLocation::whereKey($storageLocationId)->value('jenis_lokasi');
+
+        if ($jenis === $status) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'storage_location_id' => match ($jenis) {
+                'active' => 'Arsip inaktif harus disimpan di boks arsip inaktif.',
+                'inactive' => 'Arsip aktif harus disimpan di boks arsip aktif.',
+                default => 'Lokasi simpan tidak valid.',
+            },
+        ]);
     }
 
     /**

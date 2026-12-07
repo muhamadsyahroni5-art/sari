@@ -3,6 +3,7 @@
 use App\Enums\ArchiveStatus;
 use App\Enums\RetentionFinalAction;
 use App\Models\Archive;
+use App\Models\GuardedArchive;
 use App\Models\RetentionSchedule;
 use App\Models\SecurityLevel;
 use App\Models\User;
@@ -1010,4 +1011,63 @@ test('perintah normalisasi memindahkan status vital lama ke kategori', function 
 
     expect($archive->fresh()->kategori_arsip)->toBe('vital')
         ->and($archive->fresh()->status->value)->toBe($schedule->statusForYear(2026)->value);
+});
+
+test('petugas tidak dapat meregistrasi arsip vital dari unit lain', function () {
+    $archive = Archive::create([
+        'nomor_arsip' => 'VR-UNIT-'.Str::random(6),
+        'kode_klasifikasi' => '610',
+        'judul_arsip' => 'Arsip Unit Lain',
+        'tahun' => 2026,
+        'kode_unit' => 'UK-001',
+        'security_level_id' => SecurityLevel::first()->id,
+        'retention_schedule_id' => $this->retentionSchedule->id,
+        'status' => ArchiveStatus::Active,
+        'created_by' => $this->superAdmin->id,
+    ]);
+
+    $this->actingAs($this->petugas)
+        ->post(route('admin.vital-archives.store'), [
+            'archive_id' => $archive->id,
+            'jenis_item_series' => 'Neraca Keuangan',
+            'media_simpan' => 'kertas',
+            'volume' => '1 berkas',
+            'unit_pengolah' => 'UK-008',
+            'metode_pelindungan' => ['duplication'],
+        ])
+        ->assertNotFound();
+
+    $this->assertDatabaseMissing('vital_archive_registers', ['archive_id' => $archive->id]);
+});
+
+test('hapus registrasi vital mengembalikan kategori arsip menjadi biasa', function () {
+    $register = makeVitalRegister();
+    $register->archive->update(['kategori_arsip' => 'vital']);
+
+    $this->actingAs($this->superAdmin)
+        ->delete(route('admin.vital-archives.destroy', $register))
+        ->assertRedirect(route('admin.vital-archives.index'));
+
+    expect($register->archive->fresh()->kategori_arsip)->toBe('biasa');
+});
+
+test('hapus registrasi vital mempertahankan kategori terjaga bila masih ada register terjaga', function () {
+    $register = makeVitalRegister();
+    $register->archive->update(['kategori_arsip' => 'vital']);
+
+    GuardedArchive::create([
+        'archive_id' => $register->archive_id,
+        'kategori' => 'kependudukan',
+        'nomor_register' => 'GA-VITAL-'.Str::random(6),
+        'status' => 'identified',
+        'unit_pengolah' => 'UK-001',
+        'tgl_identifikasi' => now()->toDateString(),
+        'created_by' => $this->superAdmin->id,
+    ]);
+
+    $this->actingAs($this->superAdmin)
+        ->delete(route('admin.vital-archives.destroy', $register))
+        ->assertRedirect(route('admin.vital-archives.index'));
+
+    expect($register->archive->fresh()->kategori_arsip)->toBe('terjaga');
 });

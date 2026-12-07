@@ -232,6 +232,10 @@ class ArchiveBerkasController extends Controller
 
         $this->ensureLocationMatchesStatus($validated['status'] ?? $berkas->status, $validated['storage_location_id'] ?? null);
 
+        if ($berkas->status === 'inactive' && ($validated['status'] ?? $berkas->status) !== 'inactive') {
+            return back()->with('error', 'Berkas inaktif sudah ditutup dan tidak dapat dibuka kembali.');
+        }
+
         $berkas->update($validated);
 
         $this->activityLog->log('update', 'archive_berkas', $berkas, 'Berkas '.$berkas->nomor_berkas.' updated');
@@ -260,6 +264,10 @@ class ArchiveBerkasController extends Controller
     {
         abort_unless($request->user()->can('archives.create'), 403);
         $this->ensureVisible($request, $berkas);
+
+        if ($berkas->status === 'inactive') {
+            return back()->with('error', 'Berkas inaktif sudah ditutup dan tidak dapat ditambah isi.');
+        }
 
         $kategori = $berkas->kategori_arsip;
 

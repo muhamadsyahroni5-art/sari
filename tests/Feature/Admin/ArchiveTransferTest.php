@@ -2,6 +2,7 @@
 
 use App\Enums\ArchiveStatus;
 use App\Models\Archive;
+use App\Models\ArchiveBerkas;
 use App\Models\ArchiveClassification;
 use App\Models\ArchiveDisposal;
 use App\Models\ArchiveFile;
@@ -17,21 +18,24 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(fn () => $this->seed(DatabaseSeeder::class));
 
-function makeExpiredArchive(string $nomor, int $tahun = 2020, string $unit = 'UK-001'): Archive
+function transferRetention(int $retensiAktif = 1): RetentionSchedule
 {
     $classification = ArchiveClassification::where('kode_klasifikasi', 'BA')->firstOrFail();
 
-    $retention = RetentionSchedule::firstOrCreate(
+    return RetentionSchedule::firstOrCreate(
         ['kode_klasifikasi' => 'BA', 'jenis_arsip' => 'Berkas Uji Transfer'],
         [
             'classification_id' => $classification->id,
-            'retensi_aktif_tahun' => 1,
+            'retensi_aktif_tahun' => $retensiAktif,
             'retensi_inaktif_tahun' => 2,
             'nasib_akhir' => 'musnah',
             'is_active' => true,
         ]
     );
+}
 
+function makeExpiredArchive(string $nomor, int $tahun = 2020, string $unit = 'UK-001'): Archive
+{
     return Archive::create([
         'nomor_arsip' => $nomor,
         'kode_klasifikasi' => 'BA',
@@ -39,21 +43,58 @@ function makeExpiredArchive(string $nomor, int $tahun = 2020, string $unit = 'UK
         'tahun' => $tahun,
         'kode_unit' => $unit,
         'security_level_id' => SecurityLevel::where('kode_keamanan', 'SK-TB')->value('id'),
-        'retention_schedule_id' => $retention->id,
+        'retention_schedule_id' => transferRetention()->id,
         'status' => ArchiveStatus::Active,
         'jumlah_berkas' => 1,
         'satuan' => 'berkas',
     ]);
 }
 
+function makeExpiredBerkas(string $nomor, int $tahun = 2020, string $unit = 'UK-001', int $items = 1): ArchiveBerkas
+{
+    $retention = transferRetention();
+    $securityLevelId = SecurityLevel::where('kode_keamanan', 'SK-TB')->value('id');
+
+    $berkas = ArchiveBerkas::create([
+        'nomor_berkas' => 'B/BA/'.$tahun.'/'.$nomor,
+        'nomor_urut' => fake()->unique()->randomNumber(4),
+        'kode_klasifikasi' => 'BA',
+        'nama_berkas' => 'Berkas '.$nomor,
+        'tahun' => $tahun,
+        'kode_unit' => $unit,
+        'security_level_id' => $securityLevelId,
+        'retention_schedule_id' => $retention->id,
+        'status' => 'active',
+    ]);
+
+    for ($i = 1; $i <= $items; $i++) {
+        Archive::create([
+            'nomor_arsip' => $nomor.'-'.$i,
+            'berkas_id' => $berkas->id,
+            'nomor_item' => $i,
+            'kode_klasifikasi' => 'BA',
+            'judul_arsip' => 'Isi Berkas '.$nomor.' '.$i,
+            'tahun' => $tahun,
+            'kode_unit' => $unit,
+            'security_level_id' => $securityLevelId,
+            'retention_schedule_id' => $retention->id,
+            'status' => ArchiveStatus::Active,
+            'jumlah_berkas' => 1,
+            'satuan' => 'berkas',
+        ]);
+    }
+
+    return $berkas;
+}
+
 test('usulan pemindahan inaktif dapat dibuat dengan multi arsip', function () {
     $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
     $destination = StorageLocation::factory()->inactive()->create();
-    $first = makeExpiredArchive('BA/2020/TRF-1');
-    $second = makeExpiredArchive('BA/2020/TRF-2');
+    $first = makeExpiredBerkas('TRF-1');
+    $second = makeExpiredBerkas('TRF-2');
 
     $response = $this->actingAs($user)->post(route('admin.transfers.store'), [
-        'archive_ids' => [$first->id, $second->id],
+        'berkas_ids' => [$first->id, $second->id],
         'tujuan_storage_location_id' => $destination->id,
         'catatan' => 'Pemindahan uji',
     ]);
@@ -68,12 +109,12 @@ test('usulan pemindahan inaktif dapat dibuat dengan multi arsip', function () {
 test('tujuan pemindahan harus boks inaktif', function () {
     $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
     $destination = StorageLocation::factory()->create();
-    $archive = makeExpiredArchive('BA/2020/TRF-AKTIF');
+    $berkas = makeExpiredBerkas('TRF-AKTIF');
 
     $this->actingAs($user)
         ->from(route('admin.transfers.create'))
         ->post(route('admin.transfers.store'), [
-            'archive_ids' => [$archive->id],
+            'berkas_ids' => [$berkas->id],
             'tujuan_storage_location_id' => $destination->id,
         ])
         ->assertSessionHasErrors('tujuan_storage_location_id');
@@ -84,10 +125,10 @@ test('tujuan pemindahan harus boks inaktif', function () {
 test('alur pemindahan inaktif lengkap mengubah status arsip dan lokasi', function () {
     $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
     $destination = StorageLocation::factory()->inactive()->create();
-    $archive = makeExpiredArchive('BA/2020/TRF-FLOW');
+    $berkas = makeExpiredBerkas('TRF-FLOW', items: 2);
 
     $this->actingAs($user)->post(route('admin.transfers.store'), [
-        'archive_ids' => [$archive->id],
+        'berkas_ids' => [$berkas->id],
         'tujuan_storage_location_id' => $destination->id,
     ]);
 
@@ -105,27 +146,27 @@ test('alur pemindahan inaktif lengkap mengubah status arsip dan lokasi', functio
     $this->actingAs($user)->post(route('admin.transfers.complete', $transfer))->assertRedirect();
 
     $transfer->refresh();
-    $archive->refresh();
 
     $this->assertSame('completed', $transfer->status->value);
-    $this->assertSame(ArchiveStatus::Inactive, $archive->status);
-    $this->assertSame($destination->id, $archive->storage_location_id);
+    $this->assertSame(2, $transfer->archives()->count());
+    $this->assertSame(2, $transfer->archives()->where('status', 'inactive')->count());
+    $this->assertSame(2, $transfer->archives()->where('storage_location_id', $destination->id)->count());
     $this->assertNotNull($transfer->tanggal_pindah);
 });
 
 test('arsip dari unit berbeda ditolak', function () {
     $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
     $destination = StorageLocation::factory()->inactive()->create();
-    $first = makeExpiredArchive('BA/2020/TRF-U1', 2020, 'UK-001');
-    $second = makeExpiredArchive('BA/2020/TRF-U2', 2020, 'UK-008');
+    $first = makeExpiredBerkas('TRF-U1', 2020, 'UK-001');
+    $second = makeExpiredBerkas('TRF-U2', 2020, 'UK-008');
 
     $this->actingAs($user)
         ->from(route('admin.transfers.create'))
         ->post(route('admin.transfers.store'), [
-            'archive_ids' => [$first->id, $second->id],
+            'berkas_ids' => [$first->id, $second->id],
             'tujuan_storage_location_id' => $destination->id,
         ])
-        ->assertSessionHasErrors('archive_ids');
+        ->assertSessionHasErrors('berkas_ids');
 
     $this->assertDatabaseCount('archive_transfers', 0);
 });
@@ -133,10 +174,10 @@ test('arsip dari unit berbeda ditolak', function () {
 test('berita acara pemindahan dapat dicetak', function () {
     $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
     $destination = StorageLocation::factory()->inactive()->create();
-    $archive = makeExpiredArchive('BA/2020/TRF-PDF');
+    $berkas = makeExpiredBerkas('TRF-PDF');
 
     $this->actingAs($user)->post(route('admin.transfers.store'), [
-        'archive_ids' => [$archive->id],
+        'berkas_ids' => [$berkas->id],
         'tujuan_storage_location_id' => $destination->id,
     ]);
 
@@ -255,4 +296,47 @@ test('file arsip rahasia tidak dapat diunduh tanpa izin keamanan', function () {
     ]);
 
     $this->actingAs($petugas)->get(route('admin.archive-files.download', $file))->assertForbidden();
+});
+
+test('berkas yang belum habis retensi aktif ditolak', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
+    $destination = StorageLocation::factory()->inactive()->create();
+    $berkas = makeExpiredBerkas('TRF-BARU', 2026);
+
+    $this->actingAs($user)
+        ->from(route('admin.transfers.create'))
+        ->post(route('admin.transfers.store'), [
+            'berkas_ids' => [$berkas->id],
+            'tujuan_storage_location_id' => $destination->id,
+        ])
+        ->assertSessionHasErrors('berkas_ids');
+
+    $this->assertDatabaseCount('archive_transfers', 0);
+});
+
+test('tujuan yang berubah menjadi boks aktif ditolak saat pelaksanaan', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
+    $destination = StorageLocation::factory()->inactive()->create();
+    $activeLocation = StorageLocation::factory()->create();
+    $berkas = makeExpiredBerkas('TRF-TUJUAN');
+
+    $this->actingAs($user)->post(route('admin.transfers.store'), [
+        'berkas_ids' => [$berkas->id],
+        'tujuan_storage_location_id' => $destination->id,
+    ]);
+
+    $transfer = ArchiveTransfer::firstOrFail();
+
+    $this->actingAs($user)->post(route('admin.transfers.submit', $transfer));
+    $this->actingAs($user)->post(route('admin.transfers.verify', $transfer));
+    $this->actingAs($user)->post(route('admin.transfers.approve', $transfer));
+
+    $transfer->update(['tujuan_storage_location_id' => $activeLocation->id]);
+
+    $this->actingAs($user)
+        ->post(route('admin.transfers.complete', $transfer))
+        ->assertSessionHasErrors('tujuan_storage_location_id');
+
+    expect($berkas->fresh()->status)->toBe('active')
+        ->and($transfer->fresh()->status->value)->toBe('approved');
 });

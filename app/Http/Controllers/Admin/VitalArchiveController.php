@@ -119,7 +119,7 @@ class VitalArchiveController extends Controller
         $data['nomor_register'] = 'VR-'.now()->format('Y').'-'.str_pad($lastNumber + 1, 5, '0', STR_PAD_LEFT);
         $data['created_by'] = auth()->id();
 
-        $archive = Archive::with('retentionSchedule')->findOrFail($data['archive_id']);
+        $archive = Archive::visibleForUser()->with('retentionSchedule')->findOrFail($data['archive_id']);
 
         if (! $archive->retentionSchedule) {
             return back()->withErrors(['archive_id' => 'Arsip belum memiliki JRA, tidak dapat diregistrasi sebagai arsip vital.'])->withInput();
@@ -235,6 +235,7 @@ class VitalArchiveController extends Controller
             $vitalArchiveRegister->delete();
 
             $archive->update([
+                'kategori_arsip' => $archive->guardedArchive()->exists() ? 'terjaga' : 'biasa',
                 'kriteria_vital' => null,
                 'tgl_penetapan_vital' => null,
                 'dasar_penetapan_vital' => null,
