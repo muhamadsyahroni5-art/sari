@@ -8,7 +8,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Arsip Dinamis', href: '/admin/berkas' },
-    { title: 'Item Arsip', href: '/admin/berkas/items' },
+    { title: 'Isi Berkas', href: '/admin/berkas/items' },
 ];
 
 interface Item {
@@ -63,7 +63,7 @@ export default function BerkasItems({
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Item Arsip" />
+            <Head title="Isi Berkas" />
             <div className="flex flex-col gap-6">
                 <CardBox>
                     <div className="flex items-center gap-4 p-6">
@@ -71,7 +71,7 @@ export default function BerkasItems({
                             <Icon icon="solar:document-add-linear" className="size-7" />
                         </span>
                         <div>
-                            <h1 className="card-title text-xl">Item Arsip</h1>
+                            <h1 className="card-title text-xl">Isi Berkas</h1>
                             <p className="text-muted-foreground mt-0.5 text-xs">Seluruh item arsip yang tergabung dalam berkas</p>
                         </div>
                     </div>
@@ -130,7 +130,9 @@ export default function BerkasItems({
                                             <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Nomor Berkas</th>
                                             <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Nama Berkas</th>
                                             <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">No Item</th>
-                                            <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Uraian Informasi Arsip</th>
+                                            <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">
+                                                Uraian Informasi Arsip
+                                            </th>
                                             <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Tahun</th>
                                             <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Jumlah</th>
                                             <th className="text-muted-foreground px-3 py-3 text-xs font-semibold uppercase">Keamanan</th>
@@ -140,7 +142,7 @@ export default function BerkasItems({
                                     <tbody className="divide-y">
                                         {items.data.map((item, index) => (
                                             <tr key={item.id} className="hover:bg-muted/20">
-                                                <td className="px-3 py-3 text-muted-foreground">{items.from + index}</td>
+                                                <td className="text-muted-foreground px-3 py-3">{items.from + index}</td>
                                                 <td className="px-3 py-3">
                                                     <code className="bg-muted/50 rounded px-2 py-0.5 font-mono text-xs">
                                                         {item.classification?.kode_klasifikasi ?? '—'}
