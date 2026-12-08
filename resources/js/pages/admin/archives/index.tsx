@@ -1,6 +1,7 @@
 import ConfirmDialog from '@/components/confirm-dialog';
 import EmptyState from '@/components/empty-state';
 import FlashMessages from '@/components/flash-messages';
+import ArchiveTabs from '@/components/archive-tabs';
 import CardBox from '@/components/shared/CardBox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/app-layout';
@@ -203,17 +204,6 @@ export default function ArchivesIndex({
         { label: 'Perlu Verifikasi', value: stats.verification, text: 'text-info', bg: 'from-info/20 to-info/5', ringBg: 'from-info/20 to-info/5' },
     ];
 
-    const currentStatus = filters?.status;
-    const tabs = [
-        { label: 'Semua Arsip', href: '/admin/archives', active: !currentStatus },
-        { label: 'Arsip Aktif', href: '/admin/archives/aktif', active: false },
-        { label: 'Arsip Inaktif', href: '/admin/archives/inaktif', active: false },
-        { label: 'Arsip Vital', href: '/admin/archives?status=vital', active: currentStatus === 'vital' },
-        { label: 'Permanen', href: '/admin/archives?status=permanent', active: currentStatus === 'permanent' },
-        { label: 'Konsep', href: '/admin/archives?status=draft', active: currentStatus === 'draft' },
-        { label: 'Verifikasi', href: '/admin/archives?status=verification', active: currentStatus === 'verification' },
-    ];
-
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Semua Arsip" />
@@ -290,19 +280,7 @@ export default function ArchivesIndex({
                     })}
                 </div>
 
-                <div className="bg-muted flex w-fit gap-1 rounded-lg p-1">
-                    {tabs.map((tab) => (
-                        <Link
-                            key={tab.label}
-                            href={tab.href}
-                            className={`rounded-md px-4 py-2 text-sm font-medium transition-all ${
-                                tab.active ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                            }`}
-                        >
-                            {tab.label}
-                        </Link>
-                    ))}
-                </div>
+                <ArchiveTabs />
 
                 <CardBox>
                     <div className="p-6">
