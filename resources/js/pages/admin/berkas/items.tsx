@@ -8,7 +8,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Arsip Dinamis', href: '/admin/berkas' },
-    { title: 'Daftar Isi Berkas', href: '/admin/berkas/items' },
+    { title: 'Item Arsip', href: '/admin/berkas/items' },
 ];
 
 interface Item {
@@ -63,7 +63,7 @@ export default function BerkasItems({
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Daftar Isi Berkas" />
+            <Head title="Item Arsip" />
             <div className="flex flex-col gap-6">
                 <CardBox>
                     <div className="flex items-center gap-4 p-6">
@@ -71,7 +71,7 @@ export default function BerkasItems({
                             <Icon icon="solar:document-add-linear" className="size-7" />
                         </span>
                         <div>
-                            <h1 className="card-title text-xl">Daftar Isi Berkas</h1>
+                            <h1 className="card-title text-xl">Item Arsip</h1>
                             <p className="text-muted-foreground mt-0.5 text-xs">Seluruh item arsip yang tergabung dalam berkas</p>
                         </div>
                     </div>

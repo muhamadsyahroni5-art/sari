@@ -2,7 +2,7 @@ import { useTheme } from '@/components/theme-provider';
 import { type SharedData } from '@/types';
 import { Icon } from '@iconify/react';
 import { Link, usePage } from '@inertiajs/react';
-import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import SimpleBar from 'simplebar-react';
 import 'simplebar-react/dist/simplebar.min.css';
 import { AMMenuItem, AMSidebar } from 'tailwind-sidebar';
@@ -23,45 +23,38 @@ const menuData: SidebarItem[] = [
     { title: 'Dashboard Utama', url: '/admin/dashboard', icon: 'solar:widget-2-linear', perm: 'dashboard.view', exact: true },
     { title: 'Dashboard Pimpinan', url: '/admin/dashboard/pimpinan', icon: 'solar:user-check-linear', perm: 'dashboard.executive', exact: true },
     { title: 'Dashboard Arsip', url: '/admin/dashboard/arsip', icon: 'solar:archive-linear', perm: 'dashboard.analytics', exact: true },
+    { title: 'Dashboard Surat', url: '/admin/dashboard/surat', icon: 'solar:chart-square-linear', perm: 'incoming_letters.view', exact: true },
+    { title: 'Laporan', url: '/admin/reports', icon: 'solar:chart-2-linear', perm: 'reports.view' },
 
-    { heading: 'ARSIP DINAMIS' },
-    { title: 'Semua Arsip', url: '/admin/archives', icon: 'solar:archive-linear', perm: 'archives.view', exact: true },
+    { heading: 'ARSIP' },
+    { title: 'Daftar Arsip', url: '/admin/archives', icon: 'solar:archive-linear', perm: 'archives.view' },
     { title: 'Daftar Berkas', url: '/admin/berkas', icon: 'solar:folder-with-files-linear', perm: 'archives.view', exact: true },
-    { title: 'Daftar Isi Berkas', url: '/admin/berkas/items', icon: 'solar:document-add-linear', perm: 'archives.view' },
-    { title: 'Arsip Aktif', url: '/admin/archives/aktif', icon: 'solar:notebook-linear', perm: 'archives.view' },
-    { title: 'Arsip Inaktif', url: '/admin/archives/inaktif', icon: 'solar:folder-linear', perm: 'archives.view' },
+    { title: 'Item Arsip', url: '/admin/berkas/items', icon: 'solar:document-add-linear', perm: 'archives.view' },
     { title: 'Pemindahan Inaktif', url: '/admin/inaktif-transfers', icon: 'solar:transfer-horizontal-linear', perm: 'archives.view' },
+    { title: 'Peminjaman Arsip', url: '/admin/borrows', icon: 'solar:book-linear', perm: 'borrows.view' },
+    { title: 'Usulan Penyusutan', url: '/admin/disposals', icon: 'solar:trash-bin-trash-linear', perm: 'disposals.view' },
 
-    { heading: 'KMA 609 TAHUN 2024' },
+    { heading: 'ARSIP VITAL & TERJAGA' },
     { title: 'Arsip Vital', url: '/admin/vital-archives', icon: 'solar:shield-star-linear', perm: 'vital_archives.view' },
-    { title: '  Persetujuan', url: '/admin/vital-archives/edit-requests', icon: 'solar:pen-new-square-linear', perm: 'vital_archives.export' },
+    { title: 'Persetujuan Vital', url: '/admin/vital-archives/edit-requests', icon: 'solar:pen-new-square-linear', perm: 'vital_archives.export' },
     { title: 'Arsip Terjaga', url: '/admin/guarded-archives', icon: 'solar:lock-linear', perm: 'guarded_archives.view' },
 
     { heading: 'ALIH MEDIA' },
-    { title: 'Registrasi', url: '/admin/digitizations', icon: 'solar:monitor-linear', perm: 'digitizations.view' },
-    { title: 'OCR Results', url: '/admin/ocr-results', icon: 'solar:scanner-linear', perm: 'ocr.view' },
+    { title: 'Registrasi Alih Media', url: '/admin/digitizations', icon: 'solar:monitor-linear', perm: 'digitizations.view' },
+    { title: 'Hasil OCR', url: '/admin/ocr-results', icon: 'solar:scanner-linear', perm: 'ocr.view' },
 
     { heading: 'SURAT MENYURAT' },
-    { title: 'Dashboard Surat', url: '/admin/dashboard/surat', icon: 'solar:chart-square-linear', perm: 'incoming_letters.view', exact: true },
     { title: 'Surat Masuk', url: '/admin/incoming-letters', icon: 'solar:letter-linear', perm: 'incoming_letters.view' },
     { title: 'Surat Keluar', url: '/admin/outgoing-letters', icon: 'solar:send-square-linear', perm: 'outgoing_letters.view' },
     { title: 'Disposisi', url: '/admin/dispositions', icon: 'solar:notes-linear', perm: 'dispositions.view' },
     { title: 'Agenda Surat Masuk', url: '/admin/agenda/surat-masuk', icon: 'solar:book-bookmark-linear', perm: 'incoming_letters.view' },
     { title: 'Agenda Surat Keluar', url: '/admin/agenda/surat-keluar', icon: 'solar:notebook-linear', perm: 'outgoing_letters.view' },
 
-    { heading: 'PEMINJAMAN & PENYUSUTAN' },
-    { title: 'Peminjaman Arsip', url: '/admin/borrows', icon: 'solar:book-linear', perm: 'borrows.view' },
-    { title: 'Usulan Penyusutan', url: '/admin/disposals', icon: 'solar:trash-bin-trash-linear', perm: 'disposals.view' },
-
-    { heading: 'LAPORAN & EXPORT' },
-    { title: 'Dashboard Laporan', url: '/admin/reports', icon: 'solar:chart-2-linear', perm: 'reports.view', exact: true },
-
     { heading: 'MASTER DATA' },
     { title: 'Unit Kerja', url: '/admin/units', icon: 'solar:buildings-linear', perm: 'units.view' },
     { title: 'Jabatan', url: '/admin/positions', icon: 'solar:users-group-rounded-linear', perm: 'positions.view' },
     { title: 'Klasifikasi Arsip', url: '/admin/classifications', icon: 'solar:book-bookmark-linear', perm: 'classifications.view' },
     { title: 'JRA', url: '/admin/retentions', icon: 'solar:document-text-linear', perm: 'retentions.view' },
-    { title: 'Import JRA', url: '/admin/retentions/import', icon: 'solar:upload-linear', perm: 'retentions.create' },
     { title: 'SKKA', url: '/admin/security-levels', icon: 'solar:shield-linear', perm: 'security_levels.view' },
     { title: 'Tag Arsip', url: '/admin/tags', icon: 'solar:tag-linear', perm: 'tags.view' },
     { title: 'Lokasi Penyimpanan', url: '/admin/storage-locations', icon: 'solar:map-point-linear', perm: 'storage_locations.view' },
@@ -72,9 +65,8 @@ const menuData: SidebarItem[] = [
     { title: 'Audit Trail', url: '/admin/audit-logs', icon: 'solar:clock-circle-linear', perm: 'audit_logs.view' },
 
     { heading: 'SISTEM' },
-    { title: 'User', url: '/admin/users', icon: 'solar:users-group-rounded-linear', perm: 'users.view' },
+    { title: 'Pengguna', url: '/admin/users', icon: 'solar:users-group-rounded-linear', perm: 'users.view' },
     { title: 'Role', url: '/admin/roles', icon: 'solar:shield-check-linear', perm: 'roles.view' },
-
     { title: 'Pengaturan', url: '/admin/settings', icon: 'solar:settings-linear', perm: 'settings.view' },
 ];
 
@@ -111,12 +103,21 @@ function SidebarGroup({
     title,
     items,
     renderItems,
+    defaultOpen = false,
 }: {
     title: string;
     items: SidebarItem[];
     renderItems: (items: SidebarItem[]) => ReactNode;
+    defaultOpen?: boolean;
 }) {
-    const [open, setOpen] = useState(() => groupOpenState.get(title) ?? true);
+    const [open, setOpen] = useState(() => groupOpenState.get(title) ?? defaultOpen);
+
+    // Buka grup yang memuat halaman aktif agar pengguna tidak mencari menu yang tersembunyi.
+    useEffect(() => {
+        if (defaultOpen) {
+            setOpen(true);
+        }
+    }, [defaultOpen]);
 
     const toggle = () => {
         setOpen((value) => {
@@ -225,6 +226,7 @@ export const AppSidebar = memo(function AppSidebar({ onClose }: { onClose?: () =
                                 title={section.title}
                                 items={items}
                                 renderItems={renderItems}
+                                defaultOpen={items.some((item) => item.url && isActive(item.url, item.exact))}
                             />
                         );
                     })}
