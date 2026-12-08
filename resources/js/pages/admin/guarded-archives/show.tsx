@@ -3,9 +3,9 @@ import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import { formatDate } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Icon } from '@iconify/react';
-import { ArrowLeft, CheckCircle, Edit, FileText, Upload } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Edit, FileText, Trash2, Upload } from 'lucide-react';
 import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -42,6 +42,16 @@ const statusOrder: Record<string, number> = { identified: 0, filed: 1, reported:
 export default function GuardedArchivesShow({ archive }: { archive: any }) {
     const currentStep = statusOrder[archive.status] ?? 0;
     const [showSubmitForm, setShowSubmitForm] = useState(false);
+    const permissions = (usePage().props.auth as { permissions?: string[] } | undefined)?.permissions ?? [];
+    const canDelete = permissions.includes('guarded_archives.delete');
+
+    function handleDelete() {
+        if (!confirm('Hapus registrasi arsip terjaga ini? Kategori arsip akan dikembalikan.')) {
+            return;
+        }
+
+        router.delete(`/admin/guarded-archives/${archive.id}`);
+    }
 
     function handleFiled() {
         router.post(`/admin/guarded-archives/${archive.id}/filed`, {}, { preserveScroll: true });
@@ -80,6 +90,15 @@ export default function GuardedArchivesShow({ archive }: { archive: any }) {
                         >
                             <Edit className="size-3.5" /> Edit
                         </Link>
+                        {canDelete && (
+                            <button
+                                type="button"
+                                onClick={handleDelete}
+                                className="text-error hover:bg-lighterror inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all"
+                            >
+                                <Trash2 className="size-3.5" /> Hapus
+                            </button>
+                        )}
                     </div>
                 </div>
 

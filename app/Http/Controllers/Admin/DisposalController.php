@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\ArchiveStatus;
 use App\Enums\DisposalStatus;
+use App\Enums\RetentionFinalAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreDisposalRequest;
 use App\Models\Archive;
@@ -122,6 +123,10 @@ class DisposalController extends Controller
                 abort(422, 'Arsip vital tidak dapat diusulkan penyusutan.');
             }
 
+            if ($data['jenis'] === 'musnah' && $archive->guardedArchive()->exists()) {
+                abort(422, 'Arsip terjaga tidak dapat dimusnahkan.');
+            }
+
             if ($archive->status !== ArchiveStatus::Inactive) {
                 abort(422, 'Arsip harus berstatus Inaktif sebelum dapat diusulkan penyusutan.');
             }
@@ -137,10 +142,13 @@ class DisposalController extends Controller
             }
 
             $jenis = $data['jenis'];
-            if ($jenis === 'musnah' && $jra->nasib_akhir !== 'musnah') {
+            if ($jra->nasib_akhir === RetentionFinalAction::DinilaiKembali) {
+                if (blank($data['referensi_jra'] ?? null)) {
+                    abort(422, 'JRA menetapkan Dinilai Kembali. Referensi berita acara penilaian kembali wajib diisi.');
+                }
+            } elseif ($jenis === 'musnah' && $jra->nasib_akhir !== RetentionFinalAction::Musnah) {
                 abort(422, 'Berdasarkan JRA, arsip ini tidak dapat dimusnahkan.');
-            }
-            if ($jenis === 'serah' && $jra->nasib_akhir !== 'permanen') {
+            } elseif ($jenis === 'serah' && $jra->nasib_akhir !== RetentionFinalAction::Permanen) {
                 abort(422, 'Berdasarkan JRA, arsip ini tidak dapat diserahkan.');
             }
 

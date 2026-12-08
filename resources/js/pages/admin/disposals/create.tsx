@@ -97,10 +97,17 @@ export default function DisposalsCreate({ archives }: { archives: ArchiveOption[
         if (arch?.retention_schedule) {
             const j = arch.retention_schedule;
             const ref = `${j.jenis_arsip} — ${nasibAkhirLabels[j.nasib_akhir] || j.nasib_akhir} (Aktif: ${j.retensi_aktif_tahun} th, Inaktif: ${j.retensi_inaktif_tahun} th)`;
-            setData('referensi_jra', ref);
 
             if (j.nasib_akhir === 'musnah') {
                 setData('jenis', 'musnah');
+                setData('referensi_jra', ref);
+            } else if (j.nasib_akhir === 'permanen') {
+                setData('jenis', 'serah');
+                setData('referensi_jra', ref);
+            } else {
+                // Dinilai kembali: jenis mengikuti hasil penilaian panitia, referensinya wajib diisi manual.
+                setData('jenis', '');
+                setData('referensi_jra', '');
             }
         } else {
             setData('referensi_jra', '');
@@ -215,8 +222,8 @@ export default function DisposalsCreate({ archives }: { archives: ArchiveOption[
                                                     <div className="bg-warning/10 text-warning flex items-center gap-2 rounded-md px-3 py-2 text-xs">
                                                         <AlertTriangle className="size-3.5 shrink-0" />
                                                         <span>
-                                                            JRA: nasib akhir <strong>Dinilai Kembali</strong> — belum didukung untuk usulan
-                                                            penyusutan, perlu keputusan panitia penilai
+                                                            JRA: nasib akhir <strong>Dinilai Kembali</strong> — pilih jenis sesuai hasil penilaian
+                                                            panitia, lalu isi referensi berita acara penilaian kembali
                                                         </span>
                                                     </div>
                                                 )}
@@ -315,7 +322,7 @@ export default function DisposalsCreate({ archives }: { archives: ArchiveOption[
                                                     <option value="serah">Serah (Arsip Statis)</option>
                                                 </select>
                                             </div>
-                                            {jra && jra.nasib_akhir !== 'musnah' && data.jenis === 'musnah' && (
+                                            {jra && jra.nasib_akhir === 'permanen' && data.jenis === 'musnah' && (
                                                 <p className="text-warning flex items-center gap-1.5 text-xs">
                                                     <AlertTriangle className="size-3.5" /> JRA menetapkan:{' '}
                                                     <strong>{nasibAkhirLabels[jra.nasib_akhir]}</strong>, bukan Musnah
@@ -326,7 +333,7 @@ export default function DisposalsCreate({ archives }: { archives: ArchiveOption[
                                     </div>
 
                                     <div className="mt-5 space-y-2">
-                                        {label('Referensi JRA')}
+                                        {label('Referensi JRA', jra?.nasib_akhir === 'dinilai_kembali')}
                                         <div className="relative">
                                             <BookOpen className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
                                             <input
@@ -335,10 +342,18 @@ export default function DisposalsCreate({ archives }: { archives: ArchiveOption[
                                                 value={data.referensi_jra}
                                                 onChange={(e) => setData('referensi_jra', e.target.value)}
                                                 className={`${inputClass(errors.referensi_jra)} pl-10`}
-                                                placeholder="Otomatis terisi setelah pilih arsip"
+                                                placeholder={
+                                                    jra?.nasib_akhir === 'dinilai_kembali'
+                                                        ? 'Nomor berita acara penilaian kembali'
+                                                        : 'Otomatis terisi setelah pilih arsip'
+                                                }
                                             />
                                         </div>
-                                        <p className="text-muted-foreground text-xs">Terisi otomatis dari JRA, dapat diedit</p>
+                                        <p className="text-muted-foreground text-xs">
+                                            {jra?.nasib_akhir === 'dinilai_kembali'
+                                                ? 'Wajib diisi dengan referensi keputusan panitia penilai'
+                                                : 'Terisi otomatis dari JRA, dapat diedit'}
+                                        </p>
                                         {errorMsg(errors.referensi_jra)}
                                     </div>
 

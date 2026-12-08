@@ -192,14 +192,24 @@ class GuardedArchiveController extends Controller
     {
         $this->authorize('delete', $guardedArchive);
 
-        $guardedArchive->delete();
+        DB::transaction(function () use ($guardedArchive) {
+            $archive = $guardedArchive->archive;
+            $guardedArchive->delete();
 
-        $this->activityLog->log(
-            action: 'deleted',
-            module: 'guarded_archives',
-            subject: $guardedArchive,
-            description: 'Hapus arsip terjaga',
-        );
+            // Registrasi terjaga dihapus: kategori arsip kembali ke vital bila masih ada, selain itu biasa.
+            if ($archive) {
+                $archive->update([
+                    'kategori_arsip' => $archive->vitalRegister()->exists() ? 'vital' : 'biasa',
+                ]);
+            }
+
+            $this->activityLog->log(
+                action: 'deleted',
+                module: 'guarded_archives',
+                subject: $guardedArchive,
+                description: 'Hapus arsip terjaga',
+            );
+        });
 
         return redirect()->route('admin.guarded-archives.index')
             ->with('success', 'Arsip terjaga berhasil dihapus.');

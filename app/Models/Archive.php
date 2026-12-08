@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ArchiveStatus;
+use App\Enums\BorrowStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -251,6 +252,20 @@ class Archive extends Model
         }
 
         return $query;
+    }
+
+    public function isCurrentlyBorrowed(): bool
+    {
+        return static::whereKey($this->getKey())->currentlyBorrowed()->exists();
+    }
+
+    public function scopeCurrentlyBorrowed(Builder $query): Builder
+    {
+        return $query->whereHas('borrows', fn (Builder $borrowQuery) => $borrowQuery->whereIn('status', [
+            BorrowStatus::Approved->value,
+            BorrowStatus::Borrowed->value,
+            BorrowStatus::Overdue->value,
+        ]));
     }
 
     public function scopeRetentionExpired(Builder $query): Builder

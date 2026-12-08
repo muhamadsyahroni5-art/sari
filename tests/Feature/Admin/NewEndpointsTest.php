@@ -1,11 +1,13 @@
 <?php
 
 use App\Models\Archive;
+use App\Models\ArchiveBorrow;
 use App\Models\ArchiveClassification;
 use App\Models\ArchiveDisposal;
 use App\Models\ArchiveTag;
 use App\Models\Digitization;
 use App\Models\Disposition;
+use App\Models\GuardedArchive;
 use App\Models\IncomingLetter;
 use App\Models\OcrResult;
 use App\Models\OutgoingLetter;
@@ -945,21 +947,47 @@ test('usulan penyusutan ganda ditolak', function () {
         ->assertSessionHasErrors('archive_id');
 });
 
-test('arsip dengan nasib akhir dinilai kembali belum dapat diusulkan penyusutan', function () {
-    $retention = RetentionSchedule::create([
+function makeRetention(string $nasibAkhir): RetentionSchedule
+{
+    return RetentionSchedule::create([
         'classification_id' => ArchiveClassification::firstOrFail()->id,
         'kode_klasifikasi' => '610',
-        'jenis_arsip' => 'Uji Dinilai '.Str::random(6),
+        'jenis_arsip' => 'Uji '.Str::random(8),
         'retensi_aktif_tahun' => 1,
         'retensi_inaktif_tahun' => 1,
-        'nasib_akhir' => 'dinilai_kembali',
+        'nasib_akhir' => $nasibAkhir,
         'is_active' => true,
     ]);
+}
 
+test('usulan penyusutan musnah dapat dibuat sesuai JRA', function () {
     $archive = makeArchive([
         'tahun' => 2020,
         'status' => 'inactive',
-        'retention_schedule_id' => $retention->id,
+        'retention_schedule_id' => makeRetention('musnah')->id,
+    ]);
+
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.disposals.store'), [
+            'nomor_usul' => 'USUL-MUSNAH-'.Str::random(6),
+            'archive_id' => $archive->id,
+            'jenis' => 'musnah',
+            'alasan' => 'Masa retensi habis',
+        ])
+        ->assertRedirect(route('admin.disposals.index'))
+        ->assertSessionHas('success');
+
+    $this->assertDatabaseHas('archive_disposals', [
+        'archive_id' => $archive->id,
+        'jenis' => 'musnah',
+    ]);
+});
+
+test('usulan dinilai kembali wajib menyertakan referensi penilaian', function () {
+    $archive = makeArchive([
+        'tahun' => 2020,
+        'status' => 'inactive',
+        'retention_schedule_id' => makeRetention('dinilai_kembali')->id,
     ]);
 
     $this->actingAs($this->superAdmin)
@@ -969,7 +997,92 @@ test('arsip dengan nasib akhir dinilai kembali belum dapat diusulkan penyusutan'
             'jenis' => 'musnah',
             'alasan' => 'Uji dinilai kembali',
         ])
+        ->assertSessionHasErrors('referensi_jra');
+
+    $this->assertDatabaseMissing('archive_disposals', ['archive_id' => $archive->id]);
+});
+
+test('usulan dinilai kembali dapat dibuat dengan referensi penilaian', function () {
+    $archive = makeArchive([
+        'tahun' => 2020,
+        'status' => 'inactive',
+        'retention_schedule_id' => makeRetention('dinilai_kembali')->id,
+    ]);
+
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.disposals.store'), [
+            'nomor_usul' => 'USUL-DK-'.Str::random(6),
+            'archive_id' => $archive->id,
+            'jenis' => 'serah',
+            'alasan' => 'Hasil penilaian kembali: diserahkan',
+            'referensi_jra' => 'BA Penilaian Kembali No. 1/2026',
+            'lembaga_tujuan' => 'ANRI',
+        ])
+        ->assertRedirect(route('admin.disposals.index'))
+        ->assertSessionHas('success');
+
+    $this->assertDatabaseHas('archive_disposals', [
+        'archive_id' => $archive->id,
+        'jenis' => 'serah',
+        'referensi_jra' => 'BA Penilaian Kembali No. 1/2026',
+    ]);
+});
+
+test('arsip terjaga tidak dapat diusulkan dimusnahkan', function () {
+    $archive = makeArchive([
+        'tahun' => 2020,
+        'status' => 'inactive',
+        'retention_schedule_id' => makeRetention('musnah')->id,
+    ]);
+
+    GuardedArchive::create([
+        'archive_id' => $archive->id,
+        'kategori' => 'kependudukan',
+        'nomor_register' => 'GA-USUL-'.Str::random(6),
+        'status' => 'identified',
+        'unit_pengolah' => $archive->kode_unit,
+        'tgl_identifikasi' => now()->toDateString(),
+        'created_by' => $this->superAdmin->id,
+    ]);
+
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.disposals.store'), [
+            'nomor_usul' => 'USUL-GA-'.Str::random(6),
+            'archive_id' => $archive->id,
+            'jenis' => 'musnah',
+            'alasan' => 'Uji arsip terjaga',
+        ])
         ->assertSessionHasErrors('jenis');
+
+    $this->assertDatabaseMissing('archive_disposals', ['archive_id' => $archive->id]);
+});
+
+test('usulan tetap menampilkan arsip setelah dimusnahkan', function () {
+    $archiveDisposal = makeDisposal();
+    $judul = $archiveDisposal->archive->judul_arsip;
+
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.disposals.destroy', $archiveDisposal));
+
+    expect($archiveDisposal->fresh()->archive?->judul_arsip)->toBe($judul);
+});
+
+test('arsip yang sedang dipinjam tidak dapat diusulkan penyusutan', function () {
+    $archive = makeArchive([
+        'tahun' => 2020,
+        'status' => 'inactive',
+        'retention_schedule_id' => makeRetention('musnah')->id,
+    ]);
+    ArchiveBorrow::factory()->borrowed()->create(['archive_id' => $archive->id]);
+
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.disposals.store'), [
+            'nomor_usul' => 'USUL-PINJAM-'.Str::random(6),
+            'archive_id' => $archive->id,
+            'jenis' => 'musnah',
+            'alasan' => 'Uji arsip dipinjam',
+        ])
+        ->assertSessionHasErrors('archive_id');
 
     $this->assertDatabaseMissing('archive_disposals', ['archive_id' => $archive->id]);
 });

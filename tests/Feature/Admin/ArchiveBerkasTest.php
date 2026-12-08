@@ -2,6 +2,7 @@
 
 use App\Models\Archive;
 use App\Models\ArchiveBerkas;
+use App\Models\ArchiveBorrow;
 use App\Models\SecurityLevel;
 use App\Models\StorageLocation;
 use App\Models\User;
@@ -447,4 +448,25 @@ test('berkas inaktif tidak dapat dibuka kembali lewat edit', function () {
         ->assertSessionHas('error');
 
     expect($berkas->fresh()->status)->toBe('inactive');
+});
+
+test('berkas dengan arsip yang sedang dipinjam tidak dapat dinonaktifkan', function () {
+    $location = StorageLocation::factory()->inactive()->create();
+    $berkas = makeBerkas(['status' => 'active', 'storage_location_id' => $location->id]);
+    $item = Archive::factory()->active()->create(['berkas_id' => $berkas->id]);
+    ArchiveBorrow::factory()->borrowed()->create(['archive_id' => $item->id]);
+
+    $this->actingAs($this->user)
+        ->put(route('admin.berkas.update', $berkas), [
+            'kode_klasifikasi' => 'BA',
+            'nama_berkas' => 'Berkas Uji',
+            'tahun' => 2026,
+            'kode_unit' => 'UK-001',
+            'security_level_id' => $this->securityLevel->id,
+            'storage_location_id' => $location->id,
+            'status' => 'inactive',
+        ])
+        ->assertSessionHas('error');
+
+    expect($berkas->fresh()->status)->toBe('active');
 });

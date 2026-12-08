@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\ArchiveStatus;
+use App\Models\Archive;
 use App\Models\ReportSchedule;
 use App\Models\ReportTemplate;
 use App\Models\SavedReport;
@@ -8,6 +10,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use OpenSpout\Reader\XLSX\Reader;
 
 beforeEach(fn () => $this->seed(DatabaseSeeder::class));
 
@@ -476,4 +479,37 @@ test('schedule store validates format and frequency', function () {
         ]);
 
     $response->assertSessionHasErrors(['format', 'frequency']);
+});
+
+test('laporan arsip ditolak menyertakan arsip yang sudah dimusnahkan', function () {
+    $archive = Archive::factory()->create([
+        'nomor_arsip' => 'MUSNAH-REPORT-001',
+        'status' => ArchiveStatus::Destroyed,
+    ]);
+    $archive->delete();
+
+    $response = $this->actingAs($this->superAdmin)->post(route('admin.reports.export-excel'), [
+        'type' => 'archives',
+        'status' => 'ditolak',
+    ]);
+
+    $response->assertOk();
+
+    $reader = new Reader;
+    $reader->open($response->getFile()->getPathname());
+
+    $values = [];
+    foreach ($reader->getSheetIterator() as $sheet) {
+        foreach ($sheet->getRowIterator() as $row) {
+            foreach ($row->getCells() as $cell) {
+                $values[] = $cell->getValue();
+            }
+        }
+
+        break;
+    }
+
+    $reader->close();
+
+    expect(collect($values)->contains('MUSNAH-REPORT-001'))->toBeTrue();
 });

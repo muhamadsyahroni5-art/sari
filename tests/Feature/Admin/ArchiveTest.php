@@ -3,6 +3,7 @@
 use App\Enums\ArchiveStatus;
 use App\Models\Archive;
 use App\Models\ArchiveBerkas;
+use App\Models\ArchiveBorrow;
 use App\Models\ArchiveClassification;
 use App\Models\GuardedArchive;
 use App\Models\RetentionSchedule;
@@ -770,4 +771,32 @@ test('daftar arsip menampilkan arsip permanen saat difilter', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/archives/index')
             ->where('archives.data', fn ($data) => collect($data)->pluck('id')->contains($permanent->id)));
+});
+
+test('status arsip permanen tidak dapat diubah manual', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
+    $location = StorageLocation::factory()->inactive()->create();
+    $archive = Archive::factory()->create([
+        'status' => ArchiveStatus::Permanent,
+        'storage_location_id' => $location->id,
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('admin.archives.change-status', [$archive, 'inactive']))
+        ->assertSessionHas('error');
+
+    expect($archive->fresh()->status)->toBe(ArchiveStatus::Permanent);
+});
+
+test('arsip yang sedang dipinjam tidak dapat dinonaktifkan', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
+    $location = StorageLocation::factory()->inactive()->create();
+    $archive = Archive::factory()->active()->create(['storage_location_id' => $location->id]);
+    ArchiveBorrow::factory()->borrowed()->create(['archive_id' => $archive->id]);
+
+    $this->actingAs($user)
+        ->post(route('admin.archives.change-status', [$archive, 'inactive']))
+        ->assertSessionHas('error');
+
+    expect($archive->fresh()->status)->toBe(ArchiveStatus::Active);
 });

@@ -39,6 +39,15 @@ class StoreDisposalRequest extends FormRequest
                 $validator->errors()->add('archive_id', 'Arsip vital tidak dapat diusulkan penyusutan.');
             }
 
+            $jenis = $this->jenis;
+            if ($jenis === 'musnah' && $archive->guardedArchive()->exists()) {
+                $validator->errors()->add('jenis', 'Arsip terjaga tidak dapat dimusnahkan. Gunakan alur penyerahan arsip terjaga.');
+            }
+
+            if ($archive->isCurrentlyBorrowed()) {
+                $validator->errors()->add('archive_id', 'Arsip sedang dipinjam dan belum dapat diusulkan penyusutan.');
+            }
+
             if ($archive->status !== ArchiveStatus::Inactive) {
                 $validator->errors()->add('archive_id', 'Arsip harus berstatus Inaktif sebelum dapat diusulkan penyusutan.');
             }
@@ -65,11 +74,14 @@ class StoreDisposalRequest extends FormRequest
                 $validator->errors()->add('archive_id', 'Masa retensi arsip belum terlampaui (retensi aktif '.$jra->retensi_aktif_tahun.' th + inaktif '.$jra->retensi_inaktif_tahun.' th = '.$eligibleYear.', saat ini '.now()->year.').');
             }
 
-            $jenis = $this->jenis;
-            if ($jenis === 'musnah' && $jra->nasib_akhir !== RetentionFinalAction::Musnah) {
+            if ($jra->nasib_akhir === RetentionFinalAction::DinilaiKembali) {
+                // Penilaian kembali menentukan nasib akhir, jadi referensi keputusan panitia wajib dicatat.
+                if (blank($this->referensi_jra)) {
+                    $validator->errors()->add('referensi_jra', 'JRA menetapkan Dinilai Kembali. Isi referensi berita acara penilaian kembali.');
+                }
+            } elseif ($jenis === 'musnah' && $jra->nasib_akhir !== RetentionFinalAction::Musnah) {
                 $validator->errors()->add('jenis', 'Berdasarkan JRA, arsip ini tidak dapat dimusnahkan (nasib akhir: '.$jra->nasib_akhir->value.').');
-            }
-            if ($jenis === 'serah' && $jra->nasib_akhir !== RetentionFinalAction::Permanen) {
+            } elseif ($jenis === 'serah' && $jra->nasib_akhir !== RetentionFinalAction::Permanen) {
                 $validator->errors()->add('jenis', 'Berdasarkan JRA, arsip ini tidak dapat diserahkan (nasib akhir: '.$jra->nasib_akhir->value.'). Hanya arsip dengan status permanen yang dapat diserahkan.');
             }
         });

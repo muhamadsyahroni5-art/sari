@@ -373,6 +373,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role_or_permission:
         Route::get('guarded-archives/{guardedArchive}', [GuardedArchiveController::class, 'show'])->name('guarded-archives.show');
         Route::get('guarded-archives/{guardedArchive}/edit', [GuardedArchiveController::class, 'edit'])->name('guarded-archives.edit');
         Route::put('guarded-archives/{guardedArchive}', [GuardedArchiveController::class, 'update'])->name('guarded-archives.update');
+        Route::delete('guarded-archives/{guardedArchive}', [GuardedArchiveController::class, 'destroy'])->name('guarded-archives.destroy');
         Route::post('guarded-archives/{guardedArchive}/filed', [GuardedArchiveController::class, 'filed'])->name('guarded-archives.filed');
         Route::post('guarded-archives/{guardedArchive}/report', [GuardedArchiveController::class, 'report'])->name('guarded-archives.report');
         Route::post('guarded-archives/{guardedArchive}/submit', [GuardedArchiveController::class, 'submit'])->name('guarded-archives.submit');

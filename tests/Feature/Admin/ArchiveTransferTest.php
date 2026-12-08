@@ -3,6 +3,7 @@
 use App\Enums\ArchiveStatus;
 use App\Models\Archive;
 use App\Models\ArchiveBerkas;
+use App\Models\ArchiveBorrow;
 use App\Models\ArchiveClassification;
 use App\Models\ArchiveDisposal;
 use App\Models\ArchiveFile;
@@ -339,4 +340,18 @@ test('tujuan yang berubah menjadi boks aktif ditolak saat pelaksanaan', function
 
     expect($berkas->fresh()->status)->toBe('active')
         ->and($transfer->fresh()->status->value)->toBe('approved');
+});
+
+test('berkas dengan arsip yang sedang dipinjam tidak dapat dipindahkan', function () {
+    $user = User::where('email', 'superadmin@siadi.test')->firstOrFail();
+    $destination = StorageLocation::factory()->inactive()->create();
+    $berkas = makeExpiredBerkas('TRF-PINJAM');
+    ArchiveBorrow::factory()->borrowed()->create(['archive_id' => $berkas->items()->firstOrFail()->id]);
+
+    $this->actingAs($user)->post(route('admin.transfers.store'), [
+        'berkas_ids' => [$berkas->id],
+        'tujuan_storage_location_id' => $destination->id,
+    ])->assertSessionHasErrors('berkas_ids');
+
+    $this->assertDatabaseCount('archive_transfers', 0);
 });

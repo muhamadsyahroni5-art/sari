@@ -7,6 +7,7 @@ use App\Models\Archive;
 use App\Models\GuardedArchive;
 use App\Models\SecurityLevel;
 use App\Models\User;
+use App\Models\VitalArchiveRegister;
 use Database\Seeders\DatabaseSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -796,4 +797,49 @@ test('registrasi arsip terjaga mengubah kategori arsip', function () {
     ])->assertRedirect();
 
     expect($archive->fresh()->kategori_arsip)->toBe('terjaga');
+});
+
+test('registrasi arsip terjaga dapat dihapus dan kategori arsip dikembalikan', function () {
+    $guarded = makeGuardedArchive();
+    $guarded->archive->update(['kategori_arsip' => 'terjaga']);
+
+    $this->actingAs($this->superAdmin)
+        ->delete(route('admin.guarded-archives.destroy', $guarded))
+        ->assertRedirect(route('admin.guarded-archives.index'));
+
+    $this->assertSoftDeleted('guarded_archives', ['id' => $guarded->id]);
+    expect($guarded->archive->fresh()->kategori_arsip)->toBe('biasa');
+});
+
+test('hapus registrasi terjaga mempertahankan kategori vital bila register vital masih ada', function () {
+    $guarded = makeGuardedArchive();
+    $guarded->archive->update(['kategori_arsip' => 'terjaga']);
+
+    VitalArchiveRegister::create([
+        'archive_id' => $guarded->archive_id,
+        'nomor_register' => 'VR-GA-'.fake()->unique()->numerify('#####'),
+        'unit_pengolah' => 'UK-001',
+        'nomor_urut' => fake()->unique()->numberBetween(1000, 9999),
+        'jenis_item_series' => 'Arsip Terjaga Vital',
+        'media_simpan' => 'kertas',
+        'volume' => '1 berkas',
+        'metode_pelindungan' => ['duplication'],
+        'created_by' => $this->superAdmin->id,
+    ]);
+
+    $this->actingAs($this->superAdmin)
+        ->delete(route('admin.guarded-archives.destroy', $guarded))
+        ->assertRedirect(route('admin.guarded-archives.index'));
+
+    expect($guarded->archive->fresh()->kategori_arsip)->toBe('vital');
+});
+
+test('petugas tidak dapat menghapus registrasi arsip terjaga', function () {
+    $guarded = makeGuardedArchive();
+
+    $this->actingAs($this->petugas)
+        ->delete(route('admin.guarded-archives.destroy', $guarded))
+        ->assertForbidden();
+
+    $this->assertNotSoftDeleted('guarded_archives', ['id' => $guarded->id]);
 });

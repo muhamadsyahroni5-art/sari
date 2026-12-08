@@ -236,6 +236,11 @@ class ArchiveBerkasController extends Controller
             return back()->with('error', 'Berkas inaktif sudah ditutup dan tidak dapat dibuka kembali.');
         }
 
+        $targetStatus = $validated['status'] ?? $berkas->status;
+        if ($targetStatus === 'inactive' && Archive::where('berkas_id', $berkas->id)->currentlyBorrowed()->exists()) {
+            return back()->with('error', 'Berkas berisi arsip yang sedang dipinjam dan belum dapat dinonaktifkan.');
+        }
+
         $berkas->update($validated);
 
         $this->activityLog->log('update', 'archive_berkas', $berkas, 'Berkas '.$berkas->nomor_berkas.' updated');

@@ -602,9 +602,17 @@ class ArchiveController extends Controller
             return $blocked;
         }
 
+        if (! in_array($archive->status, [ArchiveStatus::Draft, ArchiveStatus::Active, ArchiveStatus::Inactive, ArchiveStatus::Verification], true)) {
+            return back()->with('error', 'Status arsip yang sudah final tidak dapat diubah.');
+        }
+
         // Pemusnahan dan penyerahan hanya lewat alur disposal, bukan ubah status manual.
         if (! in_array($status, [ArchiveStatus::Active->value, ArchiveStatus::Inactive->value], true)) {
             return back()->with('error', 'Status arsip hanya dapat diubah antara aktif dan inaktif.');
+        }
+
+        if ($status === ArchiveStatus::Inactive->value && $archive->isCurrentlyBorrowed()) {
+            return back()->with('error', 'Arsip sedang dipinjam dan tidak dapat dinonaktifkan.');
         }
 
         $this->ensureLocationMatchesStatus($status, $archive->storage_location_id);

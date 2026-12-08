@@ -145,6 +145,12 @@ class ArchiveTransferController extends Controller
                 ]);
             }
 
+            if (Archive::whereIn('berkas_id', $berkas->pluck('id'))->currentlyBorrowed()->exists()) {
+                throw ValidationException::withMessages([
+                    'berkas_ids' => 'Berkas berisi arsip yang sedang dipinjam dan belum dapat dipindahkan.',
+                ]);
+            }
+
             if ($berkas->pluck('kode_unit')->unique()->count() > 1) {
                 throw ValidationException::withMessages([
                     'berkas_ids' => 'Berkas yang dipindahkan harus berasal dari unit yang sama.',
@@ -258,6 +264,12 @@ class ArchiveTransferController extends Controller
             if (! $destination) {
                 throw ValidationException::withMessages([
                     'tujuan_storage_location_id' => 'Tujuan pemindahan bukan boks arsip inaktif.',
+                ]);
+            }
+
+            if (Archive::whereIn('id', $transfer->archives->pluck('id'))->currentlyBorrowed()->exists()) {
+                throw ValidationException::withMessages([
+                    'berkas_ids' => 'Ada arsip yang sedang dipinjam. Selesaikan peminjaman sebelum memindahkan.',
                 ]);
             }
 

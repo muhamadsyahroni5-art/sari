@@ -173,7 +173,10 @@ class ReportController extends Controller
         } : null;
 
         return match ($type) {
-            'archives' => Archive::visibleForUser()->select(['nomor_arsip', 'judul_arsip', 'kode_klasifikasi', 'kode_unit', 'status', 'tahun'])
+            'archives' => Archive::visibleForUser()
+                // Arsip yang dimusnahkan soft-deleted, jadi laporan "ditolak" perlu menyertakannya.
+                ->when(in_array('destroyed', $archiveFilter ?? [], true), fn ($q) => $q->withTrashed())
+                ->select(['nomor_arsip', 'judul_arsip', 'kode_klasifikasi', 'kode_unit', 'status', 'tahun'])
                 ->with(['classification' => fn ($q) => $q->select(['kode_klasifikasi', 'nama_klasifikasi']), 'unit' => fn ($q) => $q->select(['kode_unit', 'nama_unit'])])
                 ->when($archiveFilter, fn ($q) => $q->whereIn('status', $archiveFilter))
                 ->when($status === 'vital', fn ($q) => $q->where('kategori_arsip', 'vital'))

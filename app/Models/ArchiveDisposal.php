@@ -35,7 +35,8 @@ class ArchiveDisposal extends Model
 
     public function archive()
     {
-        return $this->belongsTo(Archive::class);
+        // Arsip yang dimusnahkan soft-deleted; relasi tetap harus terbaca untuk jejak audit.
+        return $this->belongsTo(Archive::class)->withTrashed();
     }
 
     public function creator()
