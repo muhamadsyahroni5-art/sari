@@ -1,3 +1,4 @@
+import DashboardTabs from '@/components/dashboard-tabs';
 import CardBox from '@/components/shared/CardBox';
 import { Badge } from '@/components/ui/badge';
 import AppLayout from '@/layouts/app-layout';
@@ -34,8 +35,8 @@ const guardStatusLabels: Record<string, string> = { identified: 'Teridentifikasi
 
 export default function DashboardArsip({
     archiveStats, storageInfo, recentArchives, monthlyArchiveTrend, topUnits, topClassifications,
-    securityLevelDistribution, retentionAlerts, recentArchiveActivities, digitalPerUnit,
-    verificationProgress, vitalArchiveStats, guardedArchiveStats, kma609Compliance,
+    securityLevelDistribution, retentionAlerts, recentArchiveActivities,
+    vitalArchiveStats, guardedArchiveStats, kma609Compliance,
 }: {
     archiveStats: ArchiveStats; storageInfo: StorageInfo; recentArchives: RecentArchive[];
     monthlyArchiveTrend: TrendData; topUnits: TopUnit[]; topClassifications: Record<string, number>;
@@ -61,7 +62,6 @@ export default function DashboardArsip({
     const kma = kma609Compliance;
     const vitalStats = vitalArchiveStats;
     const guardStats = guardedArchiveStats;
-    const verif = verificationProgress;
 
     const lineOpts: ApexOptions = useMemo(() => ({ chart: { type: 'line', toolbar: { show: false }, fontFamily: "'DM Sans', sans-serif" }, stroke: { curve: 'smooth', width: 3 }, colors: ['#5D87FF'], dataLabels: { enabled: false }, markers: { size: 4 }, xaxis: { categories: monthlyArchiveTrend?.labels ?? [], labels: { style: { colors: '#5a6a85bf', fontSize: '10px' }, rotate: -45 }, axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { labels: { style: { colors: '#5a6a85bf', fontSize: '11px' } }, min: 0 }, grid: { borderColor: '#dfe5ef', strokeDashArray: 5 } }), [monthlyArchiveTrend]);
     const barOpts: ApexOptions = useMemo(() => ({ chart: { type: 'bar', toolbar: { show: false }, fontFamily: "'DM Sans', sans-serif" }, colors: ['#49BEFF'], plotOptions: { bar: { borderRadius: 4, columnWidth: '60%' } }, dataLabels: { enabled: false }, xaxis: { categories: yearCategories, labels: { style: { colors: '#5a6a85bf', fontSize: '10px' } }, axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { labels: { style: { colors: '#5a6a85bf', fontSize: '10px' } } }, grid: { borderColor: '#dfe5ef', strokeDashArray: 5 } }), [yearCategories]);
@@ -72,6 +72,7 @@ export default function DashboardArsip({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard Arsip" />
             <div className="flex flex-col gap-6">
+                <DashboardTabs />
                 <CardBox>
                     <div className="flex items-center gap-4 p-6">
                         <span className="from-primary/20 to-primary/5 text-primary flex size-14 items-center justify-center rounded-xl bg-gradient-to-br">

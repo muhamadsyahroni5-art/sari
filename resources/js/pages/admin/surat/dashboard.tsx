@@ -1,3 +1,4 @@
+import DashboardTabs from '@/components/dashboard-tabs';
 import CardBox from '@/components/shared/CardBox';
 import { Badge } from '@/components/ui/badge';
 import AppLayout from '@/layouts/app-layout';
@@ -175,6 +176,7 @@ export default function SuratDashboard({ stats, incomingByStatus, outgoingByStat
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard Surat" />
             <div className="flex flex-col gap-6">
+                <DashboardTabs />
                 <CardBox>
                     <div className="flex items-center justify-between p-6">
                         <div className="flex items-center gap-4">

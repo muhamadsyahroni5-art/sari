@@ -1,3 +1,4 @@
+import DashboardTabs from '@/components/dashboard-tabs';
 import CardBox from '@/components/shared/CardBox';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
@@ -85,6 +86,7 @@ export default function DashboardAdmin({ summary, archiveStats }: DashboardProps
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard" />
             <div className="flex flex-col gap-6">
+                <DashboardTabs />
                 <CardBox>
                     <div className="items-center justify-between p-6 sm:flex">
                         <div>

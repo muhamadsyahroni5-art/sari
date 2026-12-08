@@ -1,3 +1,4 @@
+import DashboardTabs from '@/components/dashboard-tabs';
 import CardBox from '@/components/shared/CardBox';
 import { Badge } from '@/components/ui/badge';
 import AppLayout from '@/layouts/app-layout';
@@ -81,7 +82,7 @@ const typeConfig: Record<string, { label: string; color: 'default' | 'secondary'
 
 export default function DashboardPimpinan({
     summary, pendingApprovals, recentLogs, monthlyArchiveTrend, monthlyDigitizationTrend,
-    monthlySuratTrend, storageInfo, topUnits, overdueBorrows,
+    storageInfo, topUnits, overdueBorrows,
 }: Props) {
     const approvals = pendingApprovals ?? [];
     const logs = recentLogs ?? [];
@@ -122,6 +123,7 @@ export default function DashboardPimpinan({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard Pimpinan" />
             <div className="flex flex-col gap-6">
+                <DashboardTabs />
                 <CardBox>
                     <div className="items-center justify-between p-6 sm:flex">
                         <div className="flex items-center gap-4">

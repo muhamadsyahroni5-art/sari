@@ -20,10 +20,7 @@ interface SidebarItem {
 
 const menuData: SidebarItem[] = [
     { heading: 'DASHBOARD' },
-    { title: 'Dashboard Utama', url: '/admin/dashboard', icon: 'solar:widget-2-linear', perm: 'dashboard.view', exact: true },
-    { title: 'Dashboard Pimpinan', url: '/admin/dashboard/pimpinan', icon: 'solar:user-check-linear', perm: 'dashboard.executive', exact: true },
-    { title: 'Dashboard Arsip', url: '/admin/dashboard/arsip', icon: 'solar:archive-linear', perm: 'dashboard.analytics', exact: true },
-    { title: 'Dashboard Surat', url: '/admin/dashboard/surat', icon: 'solar:chart-square-linear', perm: 'incoming_letters.view', exact: true },
+    { title: 'Dashboard', url: '/admin/dashboard', icon: 'solar:widget-2-linear', perm: 'dashboard.view' },
 
     { heading: 'ARSIP' },
     { title: 'Daftar Arsip', url: '/admin/archives', icon: 'solar:archive-linear', perm: 'archives.view' },
