@@ -1,16 +1,22 @@
 import { AppSidebar } from '@/components/app-sidebar';
 import { useTheme } from '@/components/theme-provider';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { type SharedData } from '@/types';
 import { Icon } from '@iconify/react';
+import { router, usePage } from '@inertiajs/react';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Messages from './header-messages';
 import Profile from './header-profile';
 
 export function AppHeader() {
     const { theme, setTheme } = useTheme();
+    const { auth } = usePage<SharedData>().props;
     const [isSticky, setIsSticky] = useState(false);
     const [isOpen, setIsOpen] = useState(false);
+    const [search, setSearch] = useState('');
+    const searchRef = useRef<HTMLInputElement>(null);
+    const canSearchArchives = auth.permissions?.includes('archives.view');
 
     useEffect(() => {
         const handleScroll = () => {
@@ -33,6 +39,26 @@ export function AppHeader() {
         };
     }, []);
 
+    useEffect(() => {
+        const focusSearch = (event: KeyboardEvent) => {
+            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+                event.preventDefault();
+                searchRef.current?.focus();
+            }
+        };
+
+        window.addEventListener('keydown', focusSearch);
+
+        return () => window.removeEventListener('keydown', focusSearch);
+    }, []);
+
+    const submitSearch = (event: React.FormEvent) => {
+        event.preventDefault();
+        const value = search.trim();
+
+        router.get('/admin/archives', value ? { search: value } : {}, { preserveState: false });
+    };
+
     const toggleMode = useCallback(() => {
         setTheme(theme === 'light' ? 'dark' : 'light');
     }, [theme, setTheme]);
@@ -48,17 +74,22 @@ export function AppHeader() {
                         <Icon icon="tabler:menu-2" height={20} />
                     </span>
 
-                    <div className="hidden items-center gap-2 xl:flex">
-                        <div className="border-border flex items-center rounded-md border bg-white px-3 py-2 dark:bg-transparent">
-                            <Icon icon="tabler:search" height={18} className="text-muted-foreground shrink-0" />
-                            <input
-                                type="text"
-                                placeholder="Search..."
-                                className="text-foreground placeholder:text-muted-foreground w-48 border-none bg-transparent px-2 text-sm outline-none"
-                            />
-                            <span className="text-muted-foreground border-border rounded border px-1.5 py-0.5 text-xs">⌘K</span>
-                        </div>
-                    </div>
+                    {canSearchArchives && (
+                        <form onSubmit={submitSearch} className="hidden items-center gap-2 xl:flex">
+                            <div className="border-border flex items-center rounded-md border bg-white px-3 py-2 dark:bg-transparent">
+                                <Icon icon="tabler:search" height={18} className="text-muted-foreground shrink-0" />
+                                <input
+                                    ref={searchRef}
+                                    type="search"
+                                    value={search}
+                                    onChange={(event) => setSearch(event.target.value)}
+                                    placeholder="Cari arsip..."
+                                    className="text-foreground placeholder:text-muted-foreground w-48 border-none bg-transparent px-2 text-sm outline-none"
+                                />
+                                <span className="text-muted-foreground border-border rounded border px-1.5 py-0.5 text-xs">⌘K</span>
+                            </div>
+                        </form>
+                    )}
 
                     <div className="!hidden xl:!block">
                         <div className="flex items-center gap-0">

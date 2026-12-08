@@ -28,7 +28,7 @@ import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Arsip', href: '/admin/archives' },
-    { title: 'Semua Arsip', href: '/admin/archives' },
+    { title: 'Daftar Arsip', href: '/admin/archives' },
 ];
 
 interface Classification {
@@ -206,7 +206,7 @@ export default function ArchivesIndex({
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Semua Arsip" />
+            <Head title="Daftar Arsip" />
             <div className="flex flex-col gap-6">
                 <CardBox>
                     <div className="p-6">
@@ -216,7 +216,7 @@ export default function ArchivesIndex({
                                     <FileArchive className="text-primary size-7" />
                                 </span>
                                 <div>
-                                    <h1 className="card-title text-xl">Arsip</h1>
+                                    <h1 className="card-title text-xl">Daftar Arsip</h1>
                                     <p className="text-muted-foreground mt-0.5 text-xs">Kelola seluruh arsip dinamis — KMA 808/2024</p>
                                 </div>
                             </div>

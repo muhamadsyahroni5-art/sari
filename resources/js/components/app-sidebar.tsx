@@ -31,8 +31,8 @@ const menuData: SidebarItem[] = [
     { title: 'Usulan Penyusutan', url: '/admin/disposals', icon: 'solar:trash-bin-trash-linear', perm: 'disposals.view' },
 
     { heading: 'ARSIP VITAL & TERJAGA' },
-    { title: 'Arsip Vital', url: '/admin/vital-archives', icon: 'solar:shield-star-linear', perm: 'vital_archives.view' },
-    { title: 'Persetujuan Vital', url: '/admin/vital-archives/edit-requests', icon: 'solar:pen-new-square-linear', perm: 'vital_archives.export' },
+    { title: 'Registrasi Arsip Vital', url: '/admin/vital-archives', icon: 'solar:shield-star-linear', perm: 'vital_archives.view' },
+    { title: 'Persetujuan Edit Vital', url: '/admin/vital-archives/edit-requests', icon: 'solar:pen-new-square-linear', perm: 'vital_archives.export' },
     { title: 'Arsip Terjaga', url: '/admin/guarded-archives', icon: 'solar:lock-linear', perm: 'guarded_archives.view' },
 
     { heading: 'ALIH MEDIA' },
@@ -47,7 +47,7 @@ const menuData: SidebarItem[] = [
     { title: 'Agenda Surat Keluar', url: '/admin/agenda/surat-keluar', icon: 'solar:notebook-linear', perm: 'outgoing_letters.view' },
 
     { heading: 'LAPORAN' },
-    { title: 'Dashboard Laporan', url: '/admin/reports', icon: 'solar:chart-2-linear', perm: 'reports.view' },
+    { title: 'Laporan & Export', url: '/admin/reports', icon: 'solar:chart-2-linear', perm: 'reports.view' },
     { title: 'Buat Laporan', url: '/admin/reports/generate', icon: 'solar:file-text-linear', perm: 'reports.view' },
     { title: 'Laporan Tersimpan', url: '/admin/reports/saved', icon: 'solar:folder-check-linear', perm: 'reports.view' },
     { title: 'Jadwal Laporan', url: '/admin/reports/schedules', icon: 'solar:calendar-linear', perm: 'reports.view' },

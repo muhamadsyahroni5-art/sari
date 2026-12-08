@@ -14,7 +14,7 @@ import { formatDate } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Alih Media', href: '/admin/ocr-results' },
-    { title: 'OCR Results', href: '/admin/ocr-results' },
+    { title: 'Hasil OCR', href: '/admin/ocr-results' },
 ];
 
 interface DigitizationArchive {
@@ -64,7 +64,7 @@ export default function OcrResultsIndex({ ocrResults, stats, filters }: { ocrRes
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="OCR Results" />
+            <Head title="Hasil OCR" />
             <div className="flex flex-col gap-6">
                 <CardBox>
                     <div className="p-6">
